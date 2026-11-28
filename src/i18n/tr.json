@@ -1,6 +1,6 @@
 {
-  "plugin.loaded": "Some Settings yüklendi",
-  "plugin.unloaded": "Some Settings bellekten kaldırıldı",
+  "plugin.loaded": "Bazı Ayarlar yüklendi",
+  "plugin.unloaded": "Bazı Ayarlar bellekten kaldırıldı",
   "category.ai": "Yapay zekâ",
   "category.editor": "Düzenleyici",
   "category.docTree": "Belge ağacı",

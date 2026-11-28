@@ -1,6 +1,6 @@
 {
-  "plugin.loaded": "Some Settings geladen",
-  "plugin.unloaded": "Some Settings ontladen",
+  "plugin.loaded": "Enkele instellingen geladen",
+  "plugin.unloaded": "Enkele instellingen ontladen",
   "category.ai": "AI",
   "category.editor": "Teksteditor",
   "category.docTree": "Documentboom",

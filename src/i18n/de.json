@@ -1,6 +1,6 @@
 {
-  "plugin.loaded": "Some Settings geladen",
-  "plugin.unloaded": "Some Settings entladen",
+  "plugin.loaded": "Einige Einstellungen geladen",
+  "plugin.unloaded": "Einige Einstellungen entladen",
   "category.ai": "Künstliche Intelligenz",
   "category.editor": "Editor",
   "category.docTree": "Dokumentenbaum",

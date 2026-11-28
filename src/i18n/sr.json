@@ -1,6 +1,6 @@
 {
-  "plugin.loaded": "Some Settings je učitan",
-  "plugin.unloaded": "Some Settings je isključen",
+  "plugin.loaded": "Dodatak Neka podešavanja je učitan",
+  "plugin.unloaded": "Dodatak Neka podešavanja je isključen",
   "category.ai": "Veštačka inteligencija",
   "category.editor": "Uređivač",
   "category.docTree": "Stablo dokumenata",
