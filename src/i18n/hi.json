@@ -1,6 +1,6 @@
 {
-  "plugin.loaded": "Some Settings लोड हो गया",
-  "plugin.unloaded": "Some Settings अनलोड हो गया",
+  "plugin.loaded": "कुछ सेटिंग्स लोड हो गया",
+  "plugin.unloaded": "कुछ सेटिंग्स अनलोड हो गया",
   "category.ai": "कृत्रिम बुद्धिमत्ता",
   "category.editor": "संपादक",
   "category.docTree": "दस्तावेज़ ट्री",
