@@ -1,6 +1,6 @@
 {
-  "plugin.loaded": "โหลด Some Settings แล้ว",
-  "plugin.unloaded": "ยกเลิกการโหลด Some Settings แล้ว",
+  "plugin.loaded": "โหลดการตั้งค่าบางอย่างแล้ว",
+  "plugin.unloaded": "ยกเลิกการโหลดการตั้งค่าบางอย่างแล้ว",
   "category.ai": "AI",
   "category.editor": "ตัวแก้ไข",
   "category.docTree": "แผนผังเอกสาร",
