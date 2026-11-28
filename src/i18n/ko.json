@@ -1,6 +1,6 @@
 {
-  "plugin.loaded": "Some Settings가 로드되었습니다",
-  "plugin.unloaded": "Some Settings가 언로드되었습니다",
+  "plugin.loaded": "몇 가지 설정이 로드되었습니다",
+  "plugin.unloaded": "몇 가지 설정이 언로드되었습니다",
   "category.ai": "AI",
   "category.editor": "편집기",
   "category.docTree": "문서 트리",
