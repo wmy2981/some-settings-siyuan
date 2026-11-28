@@ -2,9 +2,10 @@
  * 移动端抽屉高度按内容自适应（`mobile-sheet-auto-height`）的单元测试。
  *
  * 宿主把高度写成**内联** `height` / `max-height`（半屏或整屏），所以这个功能是
- * 「看到内联值变了就改回 auto + 56% 封顶」。测试要覆盖四层：
- * 目标值怎么算（完整视口高、可用高度、安全区）、两条必须放手的边界（拖到全屏、抽屉正在关闭）、
- * 面板的发现方式（挂载时扫描、插入时发现、每 2 秒兜底），以及卸载后的干净退出。
+ * 「看到内联值变了就改回 auto + 56% 封顶，顶到上限时回退为确定像素高」。测试要覆盖五层：
+ * 目标值怎么算（完整视口高、可用高度、安全区）、封顶后回退定高与异步撑高锁高、
+ * 三条必须放手的边界（拖到全屏、抽屉正在关闭、OCR 抽屉）、面板的发现方式（挂载时扫描、
+ * 插入时发现、每 2 秒兜底），以及卸载后的干净退出。
  *
  * jsdom 的 `getBoundingClientRect()` 恒为 0、也没有 `window.siyuan`，
  * 所以需要真实几何的用例都自己补桩。
@@ -56,7 +57,10 @@ interface SheetFixture {
  * 造一个宿主刚摆好的抽屉：高度与上限都是宿主算出来的半屏。
  * `height` 是面板外层的实际高度（可用高度减去内边距），`padding` 模拟安全区。
  */
-const sheet = (options: {height?: number; padding?: number; hostHeight?: number;} = {}): SheetFixture => {
+const sheet = (
+    options: {height?: number; padding?: number; hostHeight?: number; contentHeight?: number; scrollHeight?: number;} =
+        {},
+): SheetFixture => {
     const height = options.height ?? VIEWPORT;
     const hostHeight = options.hostHeight ?? VIEWPORT / 2;
     const dialog = document.createElement("div");
@@ -70,6 +74,15 @@ const sheet = (options: {height?: number; padding?: number; hostHeight?: number;
     body.className = "b3-dialog__container mobile-sheet-panel";
     body.style.height = `${hostHeight}px`;
     body.style.maxHeight = `${hostHeight}px`;
+    if (options.contentHeight !== undefined) {
+        Object.defineProperty(body, "getBoundingClientRect", {
+            configurable: true,
+            value: () => rect(options.contentHeight!),
+        });
+    }
+    if (options.scrollHeight !== undefined) {
+        Object.defineProperty(body, "scrollHeight", {configurable: true, get: () => options.scrollHeight!});
+    }
     overlay.append(body);
     dialog.append(overlay);
     document.body.append(dialog);
@@ -96,6 +109,7 @@ describe("Drawers fit their content on mobile", () => {
         document.body.innerHTML = "";
         vi.useRealTimers();
         delete (window as unknown as {siyuan?: unknown;}).siyuan;
+        vi.unstubAllGlobals();
     });
 
     const mount = (): HostHarness => {
@@ -110,6 +124,116 @@ describe("Drawers fit their content on mobile", () => {
         // 768 * 0.56 = 430.08，取整到 430
         expect(panel.style.height).toBe("auto");
         expect(panel.style.maxHeight).toBe("430px");
+    });
+
+    it("Falls back to a definite height when rendered content hits the cap", () => {
+        const {sheet: panel} = sheet({contentHeight: 430});
+        mount();
+
+        expect(panel.style.height).toBe("430px");
+        expect(panel.style.maxHeight).toBe("430px");
+    });
+
+    it("Falls back to a definite height when scrollHeight reaches or exceeds the cap", () => {
+        const {sheet: panel} = sheet({contentHeight: 200, scrollHeight: 620});
+        mount();
+
+        expect(panel.style.height).toBe("430px");
+        expect(panel.style.maxHeight).toBe("430px");
+    });
+
+    it("Keeps auto height when rendered content stays below the cap", () => {
+        const {sheet: panel} = sheet({contentHeight: 240, scrollHeight: 240});
+        mount();
+
+        expect(panel.style.height).toBe("auto");
+        expect(panel.style.maxHeight).toBe("430px");
+    });
+
+    it("Locks a sheet to definite height when async content grows it to the cap", () => {
+        let currentHeight = 240;
+        const callbacks: ResizeObserverCallback[] = [];
+        class FakeResizeObserver {
+            constructor(callback: ResizeObserverCallback) {
+                callbacks.push(callback);
+            }
+
+            observe = vi.fn();
+            unobserve = vi.fn();
+            disconnect = vi.fn();
+        }
+        vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+
+        const {sheet: panel} = sheet();
+        Object.defineProperty(panel, "getBoundingClientRect", {
+            configurable: true,
+            value: () => rect(currentHeight),
+        });
+        mount();
+
+        expect(panel.style.height).toBe("auto");
+        expect(panel.style.maxHeight).toBe("430px");
+
+        // 模拟异步图片加载完成后抽屉被撑到封顶高度
+        currentHeight = 430;
+        callbacks.forEach((callback) => callback([], {} as ResizeObserver));
+
+        expect(panel.style.height).toBe("430px");
+        expect(panel.style.maxHeight).toBe("430px");
+    });
+
+    it("Returns to auto height when content shrinks below the cap and the host rewrites styles", async () => {
+        let currentHeight = 430;
+        const {sheet: panel} = sheet();
+        Object.defineProperty(panel, "getBoundingClientRect", {
+            configurable: true,
+            value: () => rect(currentHeight),
+        });
+        mount();
+
+        expect(panel.style.height).toBe("430px");
+        expect(panel.style.maxHeight).toBe("430px");
+
+        // 内容变短后宿主重算写回半屏，插件重新探测并回到 auto
+        currentHeight = 220;
+        panel.style.height = "384px";
+        panel.style.maxHeight = "384px";
+        await tick();
+
+        expect(panel.style.height).toBe("auto");
+        expect(panel.style.maxHeight).toBe("430px");
+    });
+
+    it("Leaves the OCR drawer untouched", async () => {
+        const {sheet: panel} = sheet();
+        const ocr = document.createElement("div");
+        ocr.className = "b3-dialog__content image-ocr";
+        panel.append(ocr);
+        mount();
+
+        expect(panel.style.height).toBe("384px");
+        expect(panel.style.maxHeight).toBe("384px");
+
+        // 宿主重算或定时复扫后依然不介入 OCR 抽屉
+        panel.style.height = "360px";
+        panel.style.maxHeight = "360px";
+        await vi.advanceTimersByTimeAsync(2000);
+        await tick();
+
+        expect(panel.style.height).toBe("360px");
+        expect(panel.style.maxHeight).toBe("360px");
+    });
+
+    it("Leaves an OCR drawer opened after mounting untouched", async () => {
+        mount();
+        const {sheet: panel} = sheet();
+        const ocr = document.createElement("div");
+        ocr.className = "b3-dialog__content image-ocr";
+        panel.append(ocr);
+        await tick();
+
+        expect(panel.style.height).toBe("384px");
+        expect(panel.style.maxHeight).toBe("384px");
     });
 
     it("Fits a drawer that is opened after mounting", async () => {
@@ -232,7 +356,7 @@ describe("Drawers fit their content on mobile", () => {
 
         expect(panel.style.height).toBe("384px");
 
-        // 宿主稍后才把面板绑成抽屉
+        // 宿主稍后才把面板标成抽屉
         panel.classList.add("mobile-sheet-panel");
         await vi.advanceTimersByTimeAsync(2000);
         await tick();
