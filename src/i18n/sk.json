@@ -1,6 +1,6 @@
 {
-  "plugin.loaded": "Doplnok Some Settings bol načítaný",
-  "plugin.unloaded": "Doplnok Some Settings bol uvoľnený z pamäte",
+  "plugin.loaded": "Doplnok Niekoľko nastavení bol načítaný",
+  "plugin.unloaded": "Doplnok Niekoľko nastavení bol uvoľnený z pamäte",
   "category.ai": "AI",
   "category.editor": "Editor",
   "category.docTree": "Strom dokumentov",
