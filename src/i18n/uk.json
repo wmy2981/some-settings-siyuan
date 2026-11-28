@@ -1,6 +1,6 @@
 {
-  "plugin.loaded": "Some Settings завантажено",
-  "plugin.unloaded": "Some Settings вивантажено",
+  "plugin.loaded": "Деякі налаштування завантажено",
+  "plugin.unloaded": "Деякі налаштування вивантажено",
   "category.ai": "ШІ",
   "category.editor": "Редактор",
   "category.docTree": "Дерево документів",
