@@ -1,6 +1,6 @@
 {
-  "plugin.loaded": "Some Settings загружен",
-  "plugin.unloaded": "Some Settings выгружен",
+  "plugin.loaded": "Плагин «Некоторые настройки» загружен",
+  "plugin.unloaded": "Плагин «Некоторые настройки» выгружен",
   "category.ai": "Искусственный интеллект",
   "category.editor": "Редактор",
   "category.docTree": "Дерево документов",
