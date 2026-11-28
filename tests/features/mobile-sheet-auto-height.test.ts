@@ -4,8 +4,8 @@
  * 宿主把高度写成**内联** `height` / `max-height`（半屏或整屏），所以这个功能是
  * 「看到内联值变了就改回 auto + 56% 封顶，顶到上限时回退为确定像素高」。测试要覆盖五层：
  * 目标值怎么算（完整视口高、可用高度、安全区）、封顶后回退定高与异步撑高锁高、
- * 两条必须放手的边界（拖到全屏、抽屉正在关闭）、面板的发现方式（挂载时扫描、插入时发现、
- * 每 2 秒兜底），以及卸载后的干净退出。
+ * 三条必须放手的边界（拖到全屏、抽屉正在关闭、OCR 抽屉）、面板的发现方式（挂载时扫描、
+ * 插入时发现、每 2 秒兜底），以及卸载后的干净退出。
  *
  * jsdom 的 `getBoundingClientRect()` 恒为 0、也没有 `window.siyuan`，
  * 所以需要真实几何的用例都自己补桩。
@@ -154,10 +154,7 @@ describe("Drawers fit their content on mobile", () => {
         let currentHeight = 240;
         const callbacks: ResizeObserverCallback[] = [];
         class FakeResizeObserver {
-            private readonly callback: ResizeObserverCallback;
-
             constructor(callback: ResizeObserverCallback) {
-                this.callback = callback;
                 callbacks.push(callback);
             }
 
@@ -205,6 +202,38 @@ describe("Drawers fit their content on mobile", () => {
 
         expect(panel.style.height).toBe("auto");
         expect(panel.style.maxHeight).toBe("430px");
+    });
+
+    it("Leaves the OCR drawer untouched", async () => {
+        const {sheet: panel} = sheet();
+        const ocr = document.createElement("div");
+        ocr.className = "b3-dialog__content image-ocr";
+        panel.append(ocr);
+        mount();
+
+        expect(panel.style.height).toBe("384px");
+        expect(panel.style.maxHeight).toBe("384px");
+
+        // 宿主重算或定时复扫后依然不介入 OCR 抽屉
+        panel.style.height = "360px";
+        panel.style.maxHeight = "360px";
+        await vi.advanceTimersByTimeAsync(2000);
+        await tick();
+
+        expect(panel.style.height).toBe("360px");
+        expect(panel.style.maxHeight).toBe("360px");
+    });
+
+    it("Leaves an OCR drawer opened after mounting untouched", async () => {
+        mount();
+        const {sheet: panel} = sheet();
+        const ocr = document.createElement("div");
+        ocr.className = "b3-dialog__content image-ocr";
+        panel.append(ocr);
+        await tick();
+
+        expect(panel.style.height).toBe("384px");
+        expect(panel.style.maxHeight).toBe("384px");
     });
 
     it("Fits a drawer that is opened after mounting", async () => {

@@ -8,11 +8,12 @@
  * 当内容在 `auto` 下已经顶到上限时，再把 `height` 写回确定的像素值 `cap`：
  * 保留 `height: auto` 会让 `.b3-dialog__body` 的高度变成不确定值，使 `.b3-dialog__content`
  * 的 `flex: 1`（`flex-basis: 0%`）退化为按内容固有高度分配，连带把 `flex-shrink: 1`
- * 的底部操作栏 `.mobile-sheet-action-bar` 挤扁（例如 OCR 抽屉露出预览图并挤掉取消/保存按钮）。
+ * 的底部操作栏 `.mobile-sheet-action-bar` 挤扁。
  *
- * 两条边界不能碰：
+ * 三条边界不能碰：
  * - 用户已经把抓手拖到全屏（宿主把上限放到了可用高度）时，高度归用户所有，保持原样；
- * - 抽屉正在关闭（`data-dialog-closing`）时宿主已经冻结了高度，再改会让退出动画重排。
+ * - 抽屉正在关闭（`data-dialog-closing`）时宿主已经冻结了高度，再改会让退出动画重排；
+ * - OCR 抽屉（包含 `.image-ocr`）保持宿主原本的半屏高度，避免 56% 上限把预览图撑出来。
  */
 import type {
     FeatureHost,
@@ -23,6 +24,8 @@ import type {
 const SHEET_SELECTOR = ".mobile-sheet-panel";
 /** 面板外层：宿主在它身上写 top / bottom / 高度，并承担安全区的内边距。 */
 const OVERLAY_SELECTOR = ".mobile-sheet-layout";
+/** OCR 抽屉内容区：跳过自适应与 56% 封顶，完全交还宿主。 */
+const OCR_CONTENT_SELECTOR = ".image-ocr";
 /** 3.8.11 及以前的标准上限：完整视口高的 56%。 */
 const STANDARD_RATIO = 0.56;
 const RESCAN_INTERVAL_MS = 2000;
@@ -64,6 +67,8 @@ const isExpanded = (hostMaxHeight: number, available: number, full: number): boo
 
 const isClosing = (sheet: HTMLElement): boolean => Boolean(sheet.closest('[data-dialog-closing="true"]'));
 
+const isOcrSheet = (sheet: HTMLElement): boolean => Boolean(sheet.querySelector(OCR_CONTENT_SELECTOR));
+
 /** 内容在 `height: auto` 下是否已经顶到上限。 */
 const hitsCap = (sheet: HTMLElement, capPx: number): boolean =>
     capPx > 0 && (sheet.scrollHeight >= capPx || sheet.getBoundingClientRect().height >= capPx - 1);
@@ -74,9 +79,10 @@ const signatureOf = (sheet: HTMLElement): string => `${sheet.style.height}|${she
 export const mountMobileSheetAutoHeight = (host: FeatureHost): FeatureInstance => {
     const watchers = new Map<HTMLElement, SheetWatcher>();
     const seen = new WeakMap<HTMLElement, string>();
+    const skipped = new WeakSet<HTMLElement>();
 
     const fix = (sheet: HTMLElement, force = false) => {
-        if (!sheet.isConnected || isClosing(sheet)) {
+        if (!sheet.isConnected || isClosing(sheet) || isOcrSheet(sheet)) {
             return;
         }
         // 抓手拖动只改 transform / transition，值没变就不必量尺寸
@@ -117,13 +123,20 @@ export const mountMobileSheetAutoHeight = (host: FeatureHost): FeatureInstance =
         if (watchers.has(sheet)) {
             return;
         }
+        if (isOcrSheet(sheet)) {
+            if (!skipped.has(sheet)) {
+                skipped.add(sheet);
+                host.log.info("skipped an OCR sheet");
+            }
+            return;
+        }
         const style = new MutationObserver(() => fix(sheet));
         style.observe(sheet, {attributes: true, attributeFilter: ["style"]});
         const resize = typeof ResizeObserver === "undefined" ?
             undefined :
             new ResizeObserver(() => {
                 // 仅在当前仍为 auto 时复检：异步内容（如图片加载完）把抽屉撑到上限后补锁为定高
-                if (!sheet.isConnected || isClosing(sheet) || sheet.style.height !== "auto") {
+                if (!sheet.isConnected || isClosing(sheet) || isOcrSheet(sheet) || sheet.style.height !== "auto") {
                     return;
                 }
                 const before = sheet.style.height;
