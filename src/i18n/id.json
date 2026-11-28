@@ -1,6 +1,6 @@
 {
-  "plugin.loaded": "Some Settings dimuat",
-  "plugin.unloaded": "Some Settings dilepas",
+  "plugin.loaded": "Beberapa Pengaturan dimuat",
+  "plugin.unloaded": "Beberapa Pengaturan dilepas",
   "category.ai": "AI",
   "category.editor": "Editor",
   "category.docTree": "Pohon dokumen",
