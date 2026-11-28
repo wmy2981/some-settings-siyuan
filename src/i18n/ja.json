@@ -1,6 +1,6 @@
 {
-  "plugin.loaded": "Some Settings を読み込みました",
-  "plugin.unloaded": "Some Settings をアンロードしました",
+  "plugin.loaded": "いくつかの設定を読み込みました",
+  "plugin.unloaded": "いくつかの設定をアンロードしました",
   "category.ai": "AI",
   "category.editor": "エディタ",
   "category.docTree": "ドキュメントツリー",
