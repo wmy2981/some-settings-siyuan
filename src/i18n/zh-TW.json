@@ -237,6 +237,8 @@
   "feature.firstDocIcon.emoji": "首次圖示",
   "feature.firstDocIcon.emojiTip": "填一個 emoji；留空則不寫入任何圖示",
   "feature.firstDocIcon.emojiPlaceholder": "例如 📄",
+  "feature.editorLinkModifierClick.title": "連結與區塊引用需 Ctrl/⌘ + 點擊才跳轉",
+  "feature.editorLinkModifierClick.description": "內文裡的網頁連結、區塊連結和區塊引用點擊後不再跳轉，游標留在文字裡；按住 Ctrl（macOS 為 ⌘）點擊才開啟。右鍵選單、懸停預覽和拖選文字不受影響，唯讀文件與預覽模式照常。可與「外部連結跳轉前確認」同時開啟，外部連結在修飾鍵點擊後仍會先問一次。",
   "feature.externalLinkConfirm.title": "外部連結跳轉前確認",
   "feature.externalLinkConfirm.description": "跳轉 http/https 連結前彈出視窗確認，視窗中顯示完整連結。",
   "feature.externalLinkConfirm.dialogTitle": "開啟外部連結？",

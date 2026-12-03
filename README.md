@@ -22,6 +22,7 @@ Categories follow the native SiYuan feature each setting affects, and match the 
 ### Editor
 
 * Never remember the code language
+* Open links in the editor with Ctrl/Cmd + click
 * Confirm before opening a web link
 * File size and metadata in the asset menu
 * Create a file in assets from the slash menu

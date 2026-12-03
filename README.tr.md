@@ -23,6 +23,7 @@ Kategoriler, her ayarın etkilediği yerel SiYuan özelliğine göre belirlenir 
 
 * Kod dilini hiç anımsama
 * Web bağlantısı açmadan önce onayla
+* Düzenleyicideki bağlantıları Ctrl/⌘ + tıklama ile aç
 * Varlık menüsünde dosya boyutu ve meta veriler
 * Eğik çizgi menüsünden assets içinde dosya oluştur
 * Kayıt bildirimi yerine yüzen pencere

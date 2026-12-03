@@ -237,6 +237,8 @@
   "feature.firstDocIcon.emoji": "Eerste pictogram",
   "feature.firstDocIcon.emojiTip": "Voer één emoji in; laat leeg om geen pictogram te schrijven",
   "feature.firstDocIcon.emojiPlaceholder": "Bijvoorbeeld 📄",
+  "feature.editorLinkModifierClick.title": "Links in de editor openen met Ctrl/⌘ + klik",
+  "feature.editorLinkModifierClick.description": "In bewerkbare documenten navigeert een gewone klik op een weblink, bloklink of blokverwijzing niet meer; de cursor blijft in de tekst. Houd Ctrl (⌘ op macOS) ingedrukt en klik om te openen. Contextmenu, voorvertoning bij zweven en tekstselectie blijven ongewijzigd; alleen-lezen documenten en de voorvertoningsmodus gedragen zich zoals gewoonlijk. Te combineren met ‘Bevestigen voor het openen van een weblink’: staat die aan, dan vraagt een externe link nog steeds eerst toestemming.",
   "feature.externalLinkConfirm.title": "Bevestigen voor het openen van een weblink",
   "feature.externalLinkConfirm.description": "Vraagt om bevestiging voordat een http/https-link wordt geopend en toont de volledige URL.",
   "feature.externalLinkConfirm.dialogTitle": "Deze externe link openen?",

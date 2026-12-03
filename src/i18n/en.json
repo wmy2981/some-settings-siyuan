@@ -237,6 +237,8 @@
   "feature.firstDocIcon.emoji": "First icon",
   "feature.firstDocIcon.emojiTip": "Enter a single emoji; leave empty to write no icon",
   "feature.firstDocIcon.emojiPlaceholder": "For example 📄",
+  "feature.editorLinkModifierClick.title": "Open links in the editor with Ctrl/Cmd + click",
+  "feature.editorLinkModifierClick.description": "In editable documents a plain click on a web link, block link or block ref no longer navigates; the caret stays in the text. Hold Ctrl (⌘ on macOS) and click to open it. The context menu, hover preview and text selection are unaffected, and read-only documents and preview mode behave as usual. Works together with “Confirm before opening a web link”: with that on, an external link still asks first.",
   "feature.externalLinkConfirm.title": "Confirm before opening a web link",
   "feature.externalLinkConfirm.description": "Asks before opening an http/https link and shows the full URL.",
   "feature.externalLinkConfirm.dialogTitle": "Open this external link?",

@@ -237,6 +237,8 @@
   "feature.firstDocIcon.emoji": "İlk simge",
   "feature.firstDocIcon.emojiTip": "Tek bir emoji girin; simge yazılmaması için boş bırakın",
   "feature.firstDocIcon.emojiPlaceholder": "Örneğin 📄",
+  "feature.editorLinkModifierClick.title": "Düzenleyicideki bağlantıları Ctrl/⌘ + tıklama ile aç",
+  "feature.editorLinkModifierClick.description": "Düzenlenebilir belgelerde bir web bağlantısına, blok bağlantısına veya blok başvurusuna normal tıklama artık geçiş yapmaz; imleç metinde kalır. Açmak için Ctrl (macOS’ta ⌘) tuşunu basılı tutup tıklayın. Bağlam menüsü, üzerine gelince görünen önizleme ve metin seçimi etkilenmez; salt okunur belgeler ile önizleme kipi her zamanki gibi çalışır. “Web bağlantısı açmadan önce onayla” ile birlikte kullanılabilir: bu seçenek açıkken dış bağlantı yine de önce sorar.",
   "feature.externalLinkConfirm.title": "Web bağlantısı açmadan önce onayla",
   "feature.externalLinkConfirm.description": "Bir http/https bağlantısı açmadan önce onay ister ve URL'nin tamamını gösterir.",
   "feature.externalLinkConfirm.dialogTitle": "Bu harici bağlantı açılsın mı?",

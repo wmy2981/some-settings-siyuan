@@ -24,6 +24,7 @@ de configurações.
 
 * Nunca lembrar a linguagem do código
 * Confirmar antes de abrir um link da web
+* Abrir links no editor com Ctrl/⌘ + clique
 * Tamanho e metadados do arquivo no menu do ativo
 * Criar um arquivo em assets pelo menu slash
 * Uma janela flutuante no lugar do aviso de gravação

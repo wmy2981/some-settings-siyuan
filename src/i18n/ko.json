@@ -237,6 +237,8 @@
   "feature.firstDocIcon.emoji": "첫 아이콘",
   "feature.firstDocIcon.emojiTip": "emoji 하나를 입력하세요. 비워 두면 아이콘을 넣지 않습니다",
   "feature.firstDocIcon.emojiPlaceholder": "예: 📄",
+  "feature.editorLinkModifierClick.title": "편집기에서 Ctrl/⌘ + 클릭으로 링크 열기",
+  "feature.editorLinkModifierClick.description": "편집 가능한 문서에서 웹 링크, 블록 링크, 블록 참조를 일반 클릭하면 더 이상 이동하지 않고 커서가 텍스트에 그대로 남습니다. Ctrl(macOS에서는 ⌘)을 누른 채 클릭하면 열립니다. 컨텍스트 메뉴, 마우스 올리기 미리보기, 텍스트 선택은 그대로이며 읽기 전용 문서와 미리보기 모드는 평소처럼 동작합니다. “웹 링크를 열기 전 확인”과 함께 사용할 수 있습니다. 그 기능이 켜져 있으면 외부 링크는 여전히 먼저 묻습니다.",
   "feature.externalLinkConfirm.title": "웹 링크를 열기 전 확인",
   "feature.externalLinkConfirm.description": "http/https 링크를 열기 전에 확인 창을 띄우고 전체 URL을 보여 줍니다.",
   "feature.externalLinkConfirm.dialogTitle": "이 외부 링크를 열까요?",

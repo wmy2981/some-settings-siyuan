@@ -237,6 +237,8 @@
   "feature.firstDocIcon.emoji": "Biểu tượng đầu tiên",
   "feature.firstDocIcon.emojiTip": "Nhập một emoji; để trống để không ghi biểu tượng nào",
   "feature.firstDocIcon.emojiPlaceholder": "Ví dụ 📄",
+  "feature.editorLinkModifierClick.title": "Mở liên kết trong trình soạn bằng Ctrl/⌘ + nhấp",
+  "feature.editorLinkModifierClick.description": "Trong tài liệu có thể chỉnh sửa, nhấp chuột thường vào liên kết web, liên kết khối hoặc tham chiếu khối sẽ không chuyển đi nữa; con trỏ vẫn ở lại trong văn bản. Giữ Ctrl (⌘ trên macOS) và nhấp để mở. Menu ngữ cảnh, xem trước khi rê chuột và chọn văn bản không bị ảnh hưởng; tài liệu chỉ đọc và chế độ xem trước vẫn hoạt động như thường. Có thể dùng cùng với “Xác nhận trước khi mở liên kết web”: khi bật tùy chọn đó, liên kết ngoài vẫn hỏi trước khi mở.",
   "feature.externalLinkConfirm.title": "Xác nhận trước khi mở liên kết web",
   "feature.externalLinkConfirm.description": "Hỏi trước khi mở liên kết http/https và hiện đầy đủ URL.",
   "feature.externalLinkConfirm.dialogTitle": "Mở liên kết ngoài này?",

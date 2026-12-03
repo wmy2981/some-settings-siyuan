@@ -237,6 +237,8 @@
   "feature.firstDocIcon.emoji": "Prvá ikona",
   "feature.firstDocIcon.emojiTip": "Zadajte jedno emoji; ak necháte prázdne, ikona sa nezapíše",
   "feature.firstDocIcon.emojiPlaceholder": "Napríklad 📄",
+  "feature.editorLinkModifierClick.title": "Otvárať odkazy v editore cez Ctrl/⌘ + klik",
+  "feature.editorLinkModifierClick.description": "V upravovateľných dokumentoch sa obyčajným kliknutím na webový odkaz, odkaz na blok alebo referenciu na blok už neprechádza ďalej; kurzor zostane v texte. Otvorte ho podržaním Ctrl (⌘ v macOS) a kliknutím. Kontextové menu, náhľad pri prejdení myšou a výber textu sa nemenia; dokumenty len na čítanie a režim náhľadu sa správajú ako zvyčajne. Dá sa kombinovať s „Potvrdenie pred otvorením webového odkazu“: pri zapnutej voľbe externý odkaz stále najprv požiada o potvrdenie.",
   "feature.externalLinkConfirm.title": "Potvrdenie pred otvorením webového odkazu",
   "feature.externalLinkConfirm.description": "Pred otvorením odkazu http/https sa opýta a ukáže celú URL.",
   "feature.externalLinkConfirm.dialogTitle": "Otvoriť tento externý odkaz?",

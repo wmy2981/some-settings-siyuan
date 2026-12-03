@@ -237,6 +237,8 @@
   "feature.firstDocIcon.emoji": "Erstes Symbol",
   "feature.firstDocIcon.emojiTip": "Ein einzelnes Emoji eingeben; leer lassen, um kein Symbol zu schreiben",
   "feature.firstDocIcon.emojiPlaceholder": "Zum Beispiel 📄",
+  "feature.editorLinkModifierClick.title": "Links im Editor mit Strg/⌘ + Klick öffnen",
+  "feature.editorLinkModifierClick.description": "In bearbeitbaren Dokumenten navigiert ein einfacher Klick auf einen Weblink, Blocklink oder Blockverweis nicht mehr; der Cursor bleibt im Text. Zum Öffnen Strg (⌘ unter macOS) gedrückt halten und klicken. Kontextmenü, Vorschau beim Daraufzeigen und Textauswahl bleiben unverändert, schreibgeschützte Dokumente und der Vorschaumodus verhalten sich wie sonst. Lässt sich mit „Vor dem Öffnen eines Weblinks nachfragen“ kombinieren: Ist es aktiv, fragt ein externer Link weiterhin vorher nach.",
   "feature.externalLinkConfirm.title": "Vor dem Öffnen eines Weblinks nachfragen",
   "feature.externalLinkConfirm.description": "Fragt nach, bevor ein http-/https-Link geöffnet wird, und zeigt die vollständige URL.",
   "feature.externalLinkConfirm.dialogTitle": "Diesen externen Link öffnen?",

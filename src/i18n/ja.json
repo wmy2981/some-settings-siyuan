@@ -237,6 +237,8 @@
   "feature.firstDocIcon.emoji": "最初のアイコン",
   "feature.firstDocIcon.emojiTip": "絵文字を 1 つ入力してください。空欄にするとアイコンを書き込みません",
   "feature.firstDocIcon.emojiPlaceholder": "例：📄",
+  "feature.editorLinkModifierClick.title": "エディタ内のリンクを Ctrl/⌘ + クリックで開く",
+  "feature.editorLinkModifierClick.description": "編集可能な文書では、Web リンク・ブロックへのリンク・ブロック参照をクリックしても移動しなくなり、カーソルは文字の中に留まります。Ctrl（macOS は ⌘）を押しながらクリックすると開きます。右クリックメニュー、ホバー プレビュー、文字列の選択には影響せず、読み取り専用の文書とプレビューモードはこれまでどおりです。「Web リンクを開く前に確認」と併用できます。有効な場合、外部リンクは開く前に引き続き確認を求めます。",
   "feature.externalLinkConfirm.title": "Web リンクを開く前に確認",
   "feature.externalLinkConfirm.description": "http/https リンクを開く前に確認し、URL 全体を表示します。",
   "feature.externalLinkConfirm.dialogTitle": "この外部リンクを開きますか？",

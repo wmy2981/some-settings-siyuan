@@ -237,6 +237,8 @@
   "feature.firstDocIcon.emoji": "Pierwsza ikona",
   "feature.firstDocIcon.emojiTip": "Wpisz jedno emoji; pozostaw puste, aby nie zapisywać ikony",
   "feature.firstDocIcon.emojiPlaceholder": "Na przykład 📄",
+  "feature.editorLinkModifierClick.title": "Otwieraj linki w edytorze przez Ctrl/⌘ + kliknięcie",
+  "feature.editorLinkModifierClick.description": "W edytowalnych dokumentach zwykłe kliknięcie linku internetowego, linku do bloku lub odwołania do bloku nie powoduje już przejścia; kursor zostaje w tekście. Przytrzymaj Ctrl (⌘ w macOS) i kliknij, aby otworzyć. Menu kontekstowe, podgląd po najechaniu i zaznaczanie tekstu pozostają bez zmian; dokumenty tylko do odczytu i tryb podglądu działają jak dotąd. Można łączyć z „Potwierdź przed otwarciem łącza internetowego”: przy włączonej opcji link zewnętrzny nadal najpierw prosi o potwierdzenie.",
   "feature.externalLinkConfirm.title": "Potwierdź przed otwarciem łącza internetowego",
   "feature.externalLinkConfirm.description": "Pyta przed otwarciem łącza http/https i pokazuje pełny adres URL.",
   "feature.externalLinkConfirm.dialogTitle": "Otworzyć to łącze zewnętrzne?",

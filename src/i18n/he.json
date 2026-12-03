@@ -237,6 +237,8 @@
   "feature.firstDocIcon.emoji": "אייקון ראשון",
   "feature.firstDocIcon.emojiTip": "הזינו אימוג׳י אחד; השאירו ריק כדי לא לכתוב אייקון",
   "feature.firstDocIcon.emojiPlaceholder": "למשל 📄",
+  "feature.editorLinkModifierClick.title": "פתיחת קישורים בעורך עם Ctrl/⌘ + לחיצה",
+  "feature.editorLinkModifierClick.description": "במסמכים הניתנים לעריכה, לחיצה רגילה על קישור אינטרנט, קישור לבלוק או הפניה לבלוק כבר לא מנווטת; הסמן נשאר בטקסט. יש להחזיק Ctrl (⌘ ב-macOS) וללחוץ כדי לפתוח. תפריט הלחיצה הימנית, התצוגה המקדימה בריחוף ובחירת טקסט אינם מושפעים; מסמכים לקריאה בלבד ומצב תצוגה מקדימה פועלים כרגיל. אפשר לשלב עם „אישור לפני פתיחת קישור אינטרנט”: כשאפשרות זו פעילה, קישור חיצוני עדיין שואל קודם.",
   "feature.externalLinkConfirm.title": "אישור לפני פתיחת קישור אינטרנט",
   "feature.externalLinkConfirm.description": "שואל לפני פתיחת קישור http/https ומציג את הכתובת המלאה.",
   "feature.externalLinkConfirm.dialogTitle": "לפתוח את הקישור החיצוני הזה?",

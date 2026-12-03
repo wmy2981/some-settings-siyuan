@@ -237,6 +237,8 @@
   "feature.firstDocIcon.emoji": "Ikon pertama",
   "feature.firstDocIcon.emojiTip": "Masukkan satu emoji; biarkan kosong agar tidak ada ikon yang ditulis",
   "feature.firstDocIcon.emojiPlaceholder": "Contohnya 📄",
+  "feature.editorLinkModifierClick.title": "Buka tautan di editor dengan Ctrl/⌘ + klik",
+  "feature.editorLinkModifierClick.description": "Di dokumen yang bisa diedit, klik biasa pada tautan web, tautan blok, atau referensi blok tidak lagi berpindah halaman; kursor tetap di teks. Tahan Ctrl (⌘ di macOS) lalu klik untuk membukanya. Menu konteks, pratinjau saat mengarahkan kursor, dan pemilihan teks tidak terpengaruh; dokumen hanya-baca dan mode pratinjau tetap seperti biasa. Bisa dipadukan dengan “Konfirmasi sebelum membuka tautan web”: jika opsi itu aktif, tautan eksternal tetap bertanya dulu.",
   "feature.externalLinkConfirm.title": "Konfirmasi sebelum membuka tautan web",
   "feature.externalLinkConfirm.description": "Meminta konfirmasi sebelum membuka tautan http/https dan menampilkan URL lengkapnya.",
   "feature.externalLinkConfirm.dialogTitle": "Buka tautan eksternal ini?",

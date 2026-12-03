@@ -237,6 +237,8 @@
   "feature.firstDocIcon.emoji": "الأيقونة الأولى",
   "feature.firstDocIcon.emojiTip": "أدخل رمزًا تعبيريًا واحدًا؛ واتركه فارغًا لعدم كتابة أي أيقونة",
   "feature.firstDocIcon.emojiPlaceholder": "مثال: 📄",
+  "feature.editorLinkModifierClick.title": "افتح الروابط في المحرر بـ Ctrl/⌘ + نقرة",
+  "feature.editorLinkModifierClick.description": "في المستندات القابلة للتحرير، لم يعد النقر العادي على رابط ويب أو رابط كتلة أو مرجع كتلة ينقل إليه؛ يبقى المؤشر داخل النص. اضغط Ctrl (⌘ على macOS) مع النقر لفتحه. قائمة السياق والمعاينة عند التمرير وتحديد النص لا تتأثر، وتعمل المستندات للقراءة فقط ووضع المعاينة كالمعتاد. يمكن استخدامه مع «التأكيد قبل فتح رابط ويب»: عند تفعيله يظل الرابط الخارجي يسأل أولًا.",
   "feature.externalLinkConfirm.title": "التأكيد قبل فتح رابط ويب",
   "feature.externalLinkConfirm.description": "يسأل قبل فتح رابط http/https ويعرض عنوان URL كاملًا.",
   "feature.externalLinkConfirm.dialogTitle": "هل تريد فتح هذا الرابط الخارجي؟",

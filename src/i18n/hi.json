@@ -237,6 +237,8 @@
   "feature.firstDocIcon.emoji": "पहला आइकन",
   "feature.firstDocIcon.emojiTip": "एक इमोजी दर्ज करें; कोई आइकन न लिखने के लिए खाली छोड़ें",
   "feature.firstDocIcon.emojiPlaceholder": "उदाहरण के लिए 📄",
+  "feature.editorLinkModifierClick.title": "एडिटर में Ctrl/⌘ + क्लिक से लिंक खोलें",
+  "feature.editorLinkModifierClick.description": "संपादन योग्य दस्तावेज़ों में वेब लिंक, ब्लॉक लिंक या ब्लॉक संदर्भ पर साधारण क्लिक से अब पेज नहीं बदलता; कर्सर पाठ में ही रहता है। खोलने के लिए Ctrl (macOS पर ⌘) दबाकर क्लिक करें। संदर्भ मेनू, होवर पूर्वावलोकन और पाठ चयन अपरिवर्तित रहते हैं; केवल-पढ़ने योग्य दस्तावेज़ और पूर्वावलोकन मोड हमेशा की तरह काम करते हैं। इसे “वेब लिंक खोलने से पहले पुष्टि करें” के साथ एक साथ रखा जा सकता है: वह विकल्प चालू होने पर बाहरी लिंक पहले पूछता ही है।",
   "feature.externalLinkConfirm.title": "वेब लिंक खोलने से पहले पुष्टि करें",
   "feature.externalLinkConfirm.description": "http/https लिंक खोलने से पहले पूछता है और पूरा URL दिखाता है।",
   "feature.externalLinkConfirm.dialogTitle": "यह बाहरी लिंक खोलें?",

@@ -237,6 +237,8 @@
   "feature.firstDocIcon.emoji": "Première icône",
   "feature.firstDocIcon.emojiTip": "Saisissez un seul émoji ; laisser vide pour n’écrire aucune icône",
   "feature.firstDocIcon.emojiPlaceholder": "Par exemple 📄",
+  "feature.editorLinkModifierClick.title": "Ouvrir les liens de l’éditeur avec Ctrl/⌘ + clic",
+  "feature.editorLinkModifierClick.description": "Dans un document modifiable, un simple clic sur un lien web, un lien de bloc ou une référence de bloc ne navigue plus ; le curseur reste dans le texte. Maintenez Ctrl (⌘ sous macOS) et cliquez pour ouvrir. Le menu contextuel, l’aperçu au survol et la sélection de texte ne changent pas ; les documents en lecture seule et le mode aperçu se comportent comme d’habitude. Se combine avec « Confirmer avant d’ouvrir un lien web » : si cette option est active, un lien externe demande toujours avant de s’ouvrir.",
   "feature.externalLinkConfirm.title": "Confirmer avant d’ouvrir un lien web",
   "feature.externalLinkConfirm.description": "Demande confirmation avant d’ouvrir un lien http/https et affiche l’URL complète.",
   "feature.externalLinkConfirm.dialogTitle": "Ouvrir ce lien externe ?",

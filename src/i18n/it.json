@@ -237,6 +237,8 @@
   "feature.firstDocIcon.emoji": "Prima icona",
   "feature.firstDocIcon.emojiTip": "Inserisci una sola emoji; lascia vuoto per non scrivere alcuna icona",
   "feature.firstDocIcon.emojiPlaceholder": "Ad esempio 📄",
+  "feature.editorLinkModifierClick.title": "Apri i link nell’editor con Ctrl/⌘ + clic",
+  "feature.editorLinkModifierClick.description": "Nei documenti modificabili un semplice clic su un link web, un link a un blocco o un riferimento a blocco non naviga più; il cursore resta nel testo. Tieni premuto Ctrl (⌘ su macOS) e fai clic per aprirlo. Menu contestuale, anteprima al passaggio del mouse e selezione del testo restano invariati; i documenti in sola lettura e la modalità anteprima si comportano come al solito. Si può combinare con «Chiedi conferma prima di aprire un link web»: con quell’opzione attiva, un link esterno chiede comunque conferma prima di aprirsi.",
   "feature.externalLinkConfirm.title": "Chiedi conferma prima di aprire un link web",
   "feature.externalLinkConfirm.description": "Chiede conferma prima di aprire un link http/https e mostra l'URL completo.",
   "feature.externalLinkConfirm.dialogTitle": "Aprire questo link esterno?",

@@ -237,6 +237,8 @@
   "feature.firstDocIcon.emoji": "ไอคอนแรก",
   "feature.firstDocIcon.emojiTip": "ป้อนอีโมจิหนึ่งตัว เว้นว่างเพื่อไม่ใส่ไอคอน",
   "feature.firstDocIcon.emojiPlaceholder": "ตัวอย่าง 📄",
+  "feature.editorLinkModifierClick.title": "เปิดลิงก์ในตัวแก้ไขด้วย Ctrl/⌘ + คลิก",
+  "feature.editorLinkModifierClick.description": "ในเอกสารที่แก้ไขได้ การคลิกธรรมดาบนลิงก์เว็บ ลิงก์บล็อก หรือการอ้างอิงบล็อกจะไม่เปิดหน้าใหม่อีกต่อไป เคอร์เซอร์จะอยู่ที่ข้อความเดิม กด Ctrl (⌘ ใน macOS) ค้างแล้วคลิกเพื่อเปิด เมนูคลิกขวา ตัวอย่างเมื่อวางเมาส์ และการเลือกข้อความไม่เปลี่ยนแปลง เอกสารแบบอ่านอย่างเดียวและโหมดตัวอย่างทำงานเหมือนเดิม ใช้ร่วมกับ “ยืนยันก่อนเปิดลิงก์เว็บ” ได้: เมื่อเปิดตัวเลือกนั้น ลิงก์ภายนอกจะยังถามก่อนเปิด",
   "feature.externalLinkConfirm.title": "ยืนยันก่อนเปิดลิงก์เว็บ",
   "feature.externalLinkConfirm.description": "ถามก่อนเปิดลิงก์ http/https และแสดง URL ทั้งหมด",
   "feature.externalLinkConfirm.dialogTitle": "เปิดลิงก์ภายนอกนี้หรือไม่?",

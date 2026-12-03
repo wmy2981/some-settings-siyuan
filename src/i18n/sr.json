@@ -237,6 +237,8 @@
   "feature.firstDocIcon.emoji": "Prva ikonica",
   "feature.firstDocIcon.emojiTip": "Unesite jedan emoji; ostavite prazno da se ne upiše ikonica",
   "feature.firstDocIcon.emojiPlaceholder": "Na primer 📄",
+  "feature.editorLinkModifierClick.title": "Otvaraj veze u editoru sa Ctrl/⌘ + klik",
+  "feature.editorLinkModifierClick.description": "U dokumentima koji se mogu uređivati običan klik na veb vezu, vezu ka bloku ili referencu na blok više ne otvara ništa; kursor ostaje u tekstu. Držite Ctrl (⌘ na macOS-u) i kliknite da otvorite. Kontekstni meni, pregled pri prelasku miša i izbor teksta se ne menjaju; dokumenti samo za čitanje i režim pregleda rade kao i obično. Može se kombinovati sa „Potvrdi pre otvaranja veb veze“: kada je ta opcija uključena, spoljna veza i dalje prvo traži potvrdu.",
   "feature.externalLinkConfirm.title": "Potvrdi pre otvaranja veb veze",
   "feature.externalLinkConfirm.description": "Pita pre otvaranja http/https veze i prikazuje pun URL.",
   "feature.externalLinkConfirm.dialogTitle": "Otvoriti ovu spoljnu vezu?",
