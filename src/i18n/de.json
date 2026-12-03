@@ -82,6 +82,8 @@
   "feature.modalBlur.radius": "Unschärferadius",
   "feature.exitMaskBlur.title": "Sofortige Unschärfe des Beenden-Bildschirms",
   "feature.exitMaskBlur.description": "SiYuan blendet die Unschärfe des Beenden-Hintergrunds über fünf Sekunden ein; diese Funktion hält sofort dieselbe Gaußsche Unschärfe wie bei den anderen Fortschrittsmasken.",
+  "feature.editorFontSizeWheel.title": "Ctrl + Mausrad ändert die Editor-Schriftgröße",
+  "feature.editorFontSizeWheel.description": "Strg (⌘ unter macOS) gedrückt halten und über dem Editor scrollen, um die Editor-Schriftgröße von SiYuan zu ändern (9–72); nach dem Scrollen wird gespeichert und kurz gemeldet.",
   "feature.docTreeOpenedAccent.title": "Akzentfarbe für das geöffnete Dokument",
   "feature.docTreeOpenedAccent.description": "Zeichnet am linken Rand des aktuell geöffneten Dokuments im Dokumentenbaum einen Akzentstreifen; die Farbe ist einstellbar.",
   "feature.docTreeOpenedAccent.color": "Akzentfarbe",

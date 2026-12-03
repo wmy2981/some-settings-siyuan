@@ -82,6 +82,8 @@
   "feature.modalBlur.radius": "Raggio di sfocatura",
   "feature.exitMaskBlur.title": "Mantieni sfocata la schermata di uscita",
   "feature.exitMaskBlur.description": "SiYuan introduce in cinque secondi la sfocatura di sfondo della schermata di uscita; questa opzione la mantiene subito con la stessa sfocatura gaussiana degli altri pannelli di avanzamento.",
+  "feature.editorFontSizeWheel.title": "Ctrl + rotella per cambiare la dimensione del carattere dell'editor",
+  "feature.editorFontSizeWheel.description": "Tieni premuto Ctrl (⌘ su macOS) e scorri sopra l'editor per cambiare la dimensione del carattere dell'editor di SiYuan (9–72); al termine del gesto la dimensione viene salvata e mostrata.",
   "feature.docTreeOpenedAccent.title": "Barra di evidenza per la nota aperta",
   "feature.docTreeOpenedAccent.description": "Disegna una barra di evidenza sul bordo sinistro della nota attualmente aperta nell'albero dei documenti; il colore è configurabile.",
   "feature.docTreeOpenedAccent.color": "Colore di evidenza",

@@ -82,6 +82,8 @@
   "feature.modalBlur.radius": "Polomer rozmazania",
   "feature.exitMaskBlur.title": "Ponechať rozmazanie na obrazovke ukončenia",
   "feature.exitMaskBlur.description": "SiYuan zavádza rozmazanie pozadia na obrazovke ukončenia počas piatich sekúnd; toto nastavenie hneď nastaví rovnaké Gaussovské rozmazanie ako pri ostatných prekrytiach priebehu.",
+  "feature.editorFontSizeWheel.title": "Ctrl + koliesko myši mení veľkosť písma editora",
+  "feature.editorFontSizeWheel.description": "Podržte Ctrl (⌘ v macOS) a posúvajte nad editorom, aby ste zmenili veľkosť písma editora SiYuan (9–72); po skončení gesta sa hodnota uloží a zobrazí.",
   "feature.docTreeOpenedAccent.title": "Zvýraznenie otvoreného dokumentu",
   "feature.docTreeOpenedAccent.description": "Nakreslí na ľavý okraj aktuálne otvoreného dokumentu v strome dokumentov zvýrazňujúci prúžok; farba je nastaviteľná.",
   "feature.docTreeOpenedAccent.color": "Farba zvýraznenia",

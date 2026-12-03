@@ -82,6 +82,8 @@
   "feature.modalBlur.radius": "धुँधलेपन की त्रिज्या",
   "feature.exitMaskBlur.title": "बाहर निकलने की स्क्रीन धुँधली रखें",
   "feature.exitMaskBlur.description": "SiYuan बाहर निकलने की स्क्रीन का पृष्ठभूमि धुँधलापन पाँच सेकंड में धीरे-धीरे लाता है; यह अन्य प्रगति ओवरले जैसा ही गॉसियन धुँधलापन तुरंत लागू रखता है।",
+  "feature.editorFontSizeWheel.title": "Ctrl + व्हील से एडिटर का फ़ॉन्ट आकार बदलें",
+  "feature.editorFontSizeWheel.description": "Ctrl (macOS पर ⌘) दबाकर एडिटर पर स्क्रॉल करें; SiYuan के एडिटर फ़ॉन्ट आकार (9–72) बदल जाता है, स्क्रॉल रुकते ही सहेजा जाता है और सूचना दिखती है।",
   "feature.docTreeOpenedAccent.title": "खुले नोट के लिए एक्सेंट",
   "feature.docTreeOpenedAccent.description": "दस्तावेज़ ट्री में वर्तमान में खुले नोट के बाएँ किनारे पर एक एक्सेंट पट्टी बनाता है; रंग बदला जा सकता है।",
   "feature.docTreeOpenedAccent.color": "एक्सेंट रंग",

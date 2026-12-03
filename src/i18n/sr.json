@@ -82,6 +82,8 @@
   "feature.modalBlur.radius": "Jačina zamućenja",
   "feature.exitMaskBlur.title": "Zadrži zamućenje na ekranu izlaska",
   "feature.exitMaskBlur.description": "SiYuan postepeno uvodi zamućenje pozadine ekrana izlaska tokom pet sekundi; ovo odmah zadržava isto Gausovo zamućenje kao ostali preklopi napretka.",
+  "feature.editorFontSizeWheel.title": "Ctrl + točkić miša menja veličinu fonta uređivača",
+  "feature.editorFontSizeWheel.description": "Držite Ctrl (⌘ na macOS) i skrolujte iznad uređivača da promenite veličinu fonta uređivača SiYuan-a (9–72); posle gesta se vrednost čuva i prikazuje.",
   "feature.docTreeOpenedAccent.title": "Naglasak za otvoreni dokument",
   "feature.docTreeOpenedAccent.description": "Iscrtava traku naglaska na levoj ivici trenutno otvorenog dokumenta u stablu dokumenata; boja je podesiva.",
   "feature.docTreeOpenedAccent.color": "Boja naglaska",

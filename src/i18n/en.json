@@ -82,6 +82,8 @@
   "feature.modalBlur.radius": "Blur radius",
   "feature.exitMaskBlur.title": "Keep the exit screen blurred",
   "feature.exitMaskBlur.description": "SiYuan fades the exit screen's backdrop blur in over five seconds; this keeps the same Gaussian blur as the other progress overlays right away.",
+  "feature.editorFontSizeWheel.title": "Ctrl + wheel to change the editor font size",
+  "feature.editorFontSizeWheel.description": "Hold Ctrl (⌘ on macOS) and scroll over the editor to change SiYuan's editor font size (9–72); the size is saved and announced once the gesture stops.",
   "feature.docTreeOpenedAccent.title": "Accent for the opened note",
   "feature.docTreeOpenedAccent.description": "Draws an accent bar on the left edge of the currently opened note in the document tree; the colour is configurable.",
   "feature.docTreeOpenedAccent.color": "Accent colour",

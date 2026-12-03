@@ -82,6 +82,8 @@
   "feature.modalBlur.radius": "ぼかし半径",
   "feature.exitMaskBlur.title": "終了画面のぼかしを維持",
   "feature.exitMaskBlur.description": "SiYuan は終了画面の背景ぼかしを 5 秒かけて徐々にかけます。この機能では、他の進捗オーバーレイと同じガウスぼかしを最初から適用します。",
+  "feature.editorFontSizeWheel.title": "Ctrl + ホイールでエディターの文字サイズを変更",
+  "feature.editorFontSizeWheel.description": "Ctrl（macOS は ⌘）を押しながらエディター上でスクロールすると、SiYuan のエディター文字サイズ（9–72）が変わります。スクロールが止まると保存して通知します。",
   "feature.docTreeOpenedAccent.title": "開いているドキュメントのアクセント",
   "feature.docTreeOpenedAccent.description": "ドキュメントツリーで現在開いているドキュメントの左端にアクセントバーを描画します。色は変更できます。",
   "feature.docTreeOpenedAccent.color": "アクセントの色",

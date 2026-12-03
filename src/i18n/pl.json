@@ -82,6 +82,8 @@
   "feature.modalBlur.radius": "Promień rozmycia",
   "feature.exitMaskBlur.title": "Zachowaj rozmycie ekranu wyjścia",
   "feature.exitMaskBlur.description": "SiYuan pojawia rozmycie tła ekranu wyjścia w ciągu pięciu sekund; ta opcja od razu zachowuje to samo rozmycie gaussowskie co pozostałe nakładki postępu.",
+  "feature.editorFontSizeWheel.title": "Ctrl + kółko myszy zmienia rozmiar czcionki edytora",
+  "feature.editorFontSizeWheel.description": "Przytrzymaj Ctrl (⌘ na macOS) i przewijaj nad edytorem, aby zmienić rozmiar czcionki edytora SiYuan (9–72); po zakończeniu gestu wartość jest zapisywana i wyświetlana.",
   "feature.docTreeOpenedAccent.title": "Akcent dla otwartej notatki",
   "feature.docTreeOpenedAccent.description": "Rysuje pasek akcentu na lewej krawędzi aktualnie otwartej notatki w drzewie dokumentów; kolor można skonfigurować.",
   "feature.docTreeOpenedAccent.color": "Kolor akcentu",

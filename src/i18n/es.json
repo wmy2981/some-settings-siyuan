@@ -82,6 +82,8 @@
   "feature.modalBlur.radius": "Radio del desenfoque",
   "feature.exitMaskBlur.title": "Mantener desenfocada la pantalla de salida",
   "feature.exitMaskBlur.description": "SiYuan introduce el desenfoque de fondo de la pantalla de salida a lo largo de cinco segundos; esta opción mantiene desde el principio el mismo desenfoque gaussiano que las demás capas de progreso.",
+  "feature.editorFontSizeWheel.title": "Ctrl + rueda para cambiar el tamaño de letra del editor",
+  "feature.editorFontSizeWheel.description": "Mantén Ctrl (⌘ en macOS) y desplázate sobre el editor para cambiar el tamaño de letra del editor de SiYuan (9–72); al parar se guarda y se muestra un aviso.",
   "feature.docTreeOpenedAccent.title": "Acento para la nota abierta",
   "feature.docTreeOpenedAccent.description": "Dibuja una barra de acento en el borde izquierdo de la nota abierta en este momento en el árbol de documentos; el color se puede configurar.",
   "feature.docTreeOpenedAccent.color": "Color del acento",

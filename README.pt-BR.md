@@ -49,6 +49,7 @@ de configurações.
 
 * Desfoque atrás das caixas de diálogo
 * Manter a tela de saída desfocada
+* Ctrl + roda do mouse muda o tamanho da fonte do editor
 * Painel de comandos do desktop mais enxuto
 * Desfoque atrás da barra de encaixe do celular
 * Barras do celular mais suaves

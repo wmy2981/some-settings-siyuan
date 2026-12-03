@@ -82,6 +82,8 @@
   "feature.modalBlur.radius": "Vervagingsstraal",
   "feature.exitMaskBlur.title": "Het afsluitscherm vervaagd houden",
   "feature.exitMaskBlur.description": "SiYuan laat de achtergrondvervaging van het afsluitscherm in vijf seconden invloeien; dit houdt meteen dezelfde Gaussische vervaging aan als de andere voortgangsoverlays.",
+  "feature.editorFontSizeWheel.title": "Ctrl + scrollwiel wijzigt de lettergrootte van de editor",
+  "feature.editorFontSizeWheel.description": "Houd Ctrl (⌘ op macOS) ingedrukt en scroll boven de editor om de lettergrootte van de SiYuan-editor te wijzigen (9–72); na het scrollen wordt de waarde opgeslagen en kort getoond.",
   "feature.docTreeOpenedAccent.title": "Accent voor het geopende document",
   "feature.docTreeOpenedAccent.description": "Tekent een accentbalk aan de linkerrand van het momenteel geopende document in de documentboom; de kleur is instelbaar.",
   "feature.docTreeOpenedAccent.color": "Accentkleur",

@@ -48,6 +48,7 @@ Kategoriler, her ayarın etkilediği yerel SiYuan özelliğine göre belirlenir 
 
 * İletişim kutularının arkasında bulanıklık
 * Çıkış ekranı bulanıklığını koru
+* Ctrl + tekerlek ile editör yazı boyutunu değiştir
 * Daha ince masaüstü komut paneli
 * Mobil dock çubuğunun arkasında bulanıklık
 * Daha akıcı mobil çubuklar

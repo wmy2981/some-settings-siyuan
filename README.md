@@ -48,6 +48,7 @@ Categories follow the native SiYuan feature each setting affects, and match the 
 
 * Blur behind modals
 * Keep the exit screen blurred
+* Ctrl + wheel to change the editor font size
 * Slimmer desktop command panel
 * Blur behind the mobile dock bar
 * Smoother mobile bars

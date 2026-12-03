@@ -82,6 +82,8 @@
   "feature.modalBlur.radius": "Радіус розмиття",
   "feature.exitMaskBlur.title": "Тримати екран виходу розмитим",
   "feature.exitMaskBlur.description": "SiYuan вводить розмиття тла екрана виходу поступово за п’ять секунд; ця функція одразу дає те саме гаусове розмиття, що й інші накладки прогресу.",
+  "feature.editorFontSizeWheel.title": "Ctrl + колесо миші змінює розмір шрифту редактора",
+  "feature.editorFontSizeWheel.description": "Утримуйте Ctrl (⌘ на macOS) і прокручуйте над редактором, щоб змінити розмір шрифту редактора SiYuan (9–72); після жесту значення зберігається та показується.",
   "feature.docTreeOpenedAccent.title": "Акцент для відкритої нотатки",
   "feature.docTreeOpenedAccent.description": "Малює акцентну смугу біля лівого краю поточно відкритої нотатки в дереві документів; колір можна налаштувати.",
   "feature.docTreeOpenedAccent.color": "Колір акценту",

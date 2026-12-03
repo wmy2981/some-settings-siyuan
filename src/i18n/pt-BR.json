@@ -82,6 +82,8 @@
   "feature.modalBlur.radius": "Raio do desfoque",
   "feature.exitMaskBlur.title": "Manter a tela de saída desfocada",
   "feature.exitMaskBlur.description": "O SiYuan aplica aos poucos, ao longo de cinco segundos, o desfoque de fundo da tela de saída; esta opção mantém desde o início o mesmo desfoque gaussiano das outras sobreposições de progresso.",
+  "feature.editorFontSizeWheel.title": "Ctrl + roda do mouse para mudar o tamanho da fonte do editor",
+  "feature.editorFontSizeWheel.description": "Segure Ctrl (⌘ no macOS) e role sobre o editor para mudar o tamanho da fonte do editor do SiYuan (9–72); ao parar, o valor é salvo e exibido.",
   "feature.docTreeOpenedAccent.title": "Destaque para a nota aberta",
   "feature.docTreeOpenedAccent.description": "Desenha uma barra de destaque na borda esquerda da nota aberta no momento na árvore de documentos; a cor é configurável.",
   "feature.docTreeOpenedAccent.color": "Cor de destaque",

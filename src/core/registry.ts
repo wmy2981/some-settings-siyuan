@@ -26,6 +26,7 @@ import devtoolsHotkey from "../features/devtools-hotkey";
 import docTreeIndent from "../features/doc-tree-indent";
 import docTreeOpenedAccent from "../features/doc-tree-opened-accent";
 import docTreeTitleMarkdown from "../features/doc-tree-title-markdown";
+import editorFontSizeWheel from "../features/editor-font-size-wheel";
 import exitConfirm from "../features/exit-confirm";
 import exitMaskBlur from "../features/exit-mask-blur";
 import externalLinkConfirm from "../features/external-link-confirm";
@@ -82,6 +83,7 @@ export const FEATURES: FeatureDefinition[] = [
     exitConfirm,
     modalBlur,
     exitMaskBlur,
+    editorFontSizeWheel,
     docTreeOpenedAccent,
     docTreeIndent,
     docTreeTitleMarkdown,

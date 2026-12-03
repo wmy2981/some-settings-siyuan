@@ -82,6 +82,8 @@
   "feature.modalBlur.radius": "Radius blur",
   "feature.exitMaskBlur.title": "Layar keluar selalu diburamkan",
   "feature.exitMaskBlur.description": "SiYuan memudarkan blur latar layar keluar secara bertahap selama lima detik; opsi ini langsung menerapkan blur Gaussian yang sama seperti pada hamparan progres lainnya.",
+  "feature.editorFontSizeWheel.title": "Ctrl + roda mouse untuk mengubah ukuran font editor",
+  "feature.editorFontSizeWheel.description": "Tahan Ctrl (⌘ di macOS) dan gulir di atas editor untuk mengubah ukuran font editor SiYuan (9–72); setelah berhenti, nilai disimpan dan ditampilkan.",
   "feature.docTreeOpenedAccent.title": "Warna aksen dokumen yang terbuka",
   "feature.docTreeOpenedAccent.description": "Menggambar garis aksen di tepi kiri dokumen yang sedang terbuka di pohon dokumen; warnanya dapat diatur.",
   "feature.docTreeOpenedAccent.color": "Warna aksen",

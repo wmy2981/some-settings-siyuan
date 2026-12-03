@@ -82,6 +82,8 @@
   "feature.modalBlur.radius": "Bulanıklık yarıçapı",
   "feature.exitMaskBlur.title": "Çıkış ekranı bulanıklığını koru",
   "feature.exitMaskBlur.description": "SiYuan çıkış ekranının arka plan bulanıklığını beş saniye içinde yavaşça devreye alır; bu özellik diğer ilerleme katmanlarındaki aynı Gauss bulanıklığını hemen uygular.",
+  "feature.editorFontSizeWheel.title": "Ctrl + tekerlek editör yazı boyutunu değiştirir",
+  "feature.editorFontSizeWheel.description": "Ctrl (macOS'ta ⌘) basılıyken editörün üzerinde kaydırın; SiYuan editör yazı boyutu (9–72) değişir, hareket durunca kaydedilir ve bildirilir.",
   "feature.docTreeOpenedAccent.title": "Açık nota vurgu",
   "feature.docTreeOpenedAccent.description": "Belge ağacında açık olan notanın sol kenarına bir vurgu çubuğu çizer; rengi ayarlanabilir.",
   "feature.docTreeOpenedAccent.color": "Vurgu rengi",

@@ -82,6 +82,8 @@
   "feature.modalBlur.radius": "Rayon de flou",
   "feature.exitMaskBlur.title": "Garder l’écran de sortie flou",
   "feature.exitMaskBlur.description": "SiYuan fait apparaître en cinq secondes le flou d’arrière-plan de l’écran de sortie ; cette option applique tout de suite le même flou gaussien que les autres superpositions de progression.",
+  "feature.editorFontSizeWheel.title": "Ctrl + molette pour changer la taille de police de l'éditeur",
+  "feature.editorFontSizeWheel.description": "Maintenez Ctrl (⌘ sous macOS) et faites défiler au-dessus de l'éditeur pour changer la taille de police de l'éditeur de SiYuan (9–72) ; la valeur est enregistrée et annoncée à la fin du geste.",
   "feature.docTreeOpenedAccent.title": "Couleur d’accent de la note ouverte",
   "feature.docTreeOpenedAccent.description": "Trace une barre d’accent sur le bord gauche de la note actuellement ouverte dans l’arborescence des documents ; la couleur est configurable.",
   "feature.docTreeOpenedAccent.color": "Couleur d’accent",

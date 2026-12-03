@@ -82,6 +82,8 @@
   "feature.modalBlur.radius": "模糊半径",
   "feature.exitMaskBlur.title": "退出应用遮罩始终模糊",
   "feature.exitMaskBlur.description": "思源退出时会用 5 秒把遮罩从清晰渐变到高斯模糊；开启后与重建索引等进度遮罩一致，一开始就是同样的模糊，没有渐变。",
+  "feature.editorFontSizeWheel.title": "Ctrl + 滚轮调整编辑器字号",
+  "feature.editorFontSizeWheel.description": "在正文上按住 Ctrl（macOS 为 ⌘）滚动滚轮或触摸板，直接调整思源的编辑器字号（9–72）；停下后自动保存并提示。",
   "feature.docTreeOpenedAccent.title": "文档树已打开笔记强调色",
   "feature.docTreeOpenedAccent.description": "文档树中当前打开的笔记左边缘显示一条强调色，颜色可自定义。",
   "feature.docTreeOpenedAccent.color": "强调色",

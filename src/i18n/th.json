@@ -82,6 +82,8 @@
   "feature.modalBlur.radius": "รัศมีการเบลอ",
   "feature.exitMaskBlur.title": "คงการเบลอของหน้าจอตอนออก",
   "feature.exitMaskBlur.description": "SiYuan ค่อย ๆ ไล่การเบลอฉากหลังของหน้าจอออกภายในห้าวินาที ตัวเลือกนี้จะคงการเบลอแบบเกาส์เซียนเดียวกับหน้าจอความคืบหน้าอื่นไว้ทันที",
+  "feature.editorFontSizeWheel.title": "Ctrl + ล้อเมาส์ปรับขนาดตัวอักษรของตัวแก้ไข",
+  "feature.editorFontSizeWheel.description": "กด Ctrl (⌘ บน macOS) ค้างแล้วเลื่อนเมาส์เหนือตัวแก้ไขเพื่อปรับขนาดตัวอักษรของตัวแก้ไข SiYuan (9–72) เมื่อหยุดเลื่อนจะบันทึกและแจ้งให้ทราบ",
   "feature.docTreeOpenedAccent.title": "แถบเน้นสำหรับโน้ตที่เปิดอยู่",
   "feature.docTreeOpenedAccent.description": "วาดแถบเน้นที่ขอบซ้ายของโน้ตที่เปิดอยู่ในแผนผังเอกสาร และกำหนดสีได้",
   "feature.docTreeOpenedAccent.color": "สีของแถบเน้น",

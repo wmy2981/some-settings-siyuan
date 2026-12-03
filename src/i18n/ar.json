@@ -82,6 +82,8 @@
   "feature.modalBlur.radius": "نصف قطر التمويه",
   "feature.exitMaskBlur.title": "إبقاء شاشة الإنهاء مموّهة",
   "feature.exitMaskBlur.description": "يُظهر SiYuan تمويه خلفية شاشة الإنهاء تدريجيًا خلال خمس ثوانٍ؛ هذا الخيار يبقي التمويه الغاوسي نفسه المستخدم في بقية تراكبات التقدّم فورًا.",
+  "feature.editorFontSizeWheel.title": "Ctrl + عجلة الفأرة لتغيير حجم خط المحرر",
+  "feature.editorFontSizeWheel.description": "اضغط Ctrl (⌘ على macOS) ومرّر فوق المحرر لتغيير حجم خط المحرر في SiYuan (9–72)؛ بعد التوقف يتم الحفظ وإظهار إشعار.",
   "feature.docTreeOpenedAccent.title": "تمييز المستند المفتوح",
   "feature.docTreeOpenedAccent.description": "يرسم شريط تمييز على الحافة اليسرى للمستند المفتوح حاليًا في شجرة المستندات، ويمكن ضبط لونه.",
   "feature.docTreeOpenedAccent.color": "لون التمييز",

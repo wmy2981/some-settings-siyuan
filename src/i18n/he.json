@@ -82,6 +82,8 @@
   "feature.modalBlur.radius": "רדיוס הטשטוש",
   "feature.exitMaskBlur.title": "להשאיר את מסך היציאה מטושטש",
   "feature.exitMaskBlur.description": "SiYuan מכניס את הטשטוש של מסך היציאה בהדרגה לאורך חמש שניות; כאן אותו טשטוש גאוסי מוחל מיד, כמו בשאר שכבות ההתקדמות.",
+  "feature.editorFontSizeWheel.title": "Ctrl + גלגלת העכבר משנה את גודל הגופן בעורך",
+  "feature.editorFontSizeWheel.description": "יש להחזיק Ctrl (⌘ ב-macOS) ולגלול מעל העורך כדי לשנות את גודל הגופן בעורך של SiYuan (9–72); לאחר העצירה הערך נשמר ומוצג.",
   "feature.docTreeOpenedAccent.title": "הדגשה להערה הפתוחה",
   "feature.docTreeOpenedAccent.description": "מצייר פס הדגשה בקצה השמאלי של ההערה הפתוחה כרגע בעץ המסמכים; הצבע ניתן להגדרה.",
   "feature.docTreeOpenedAccent.color": "צבע ההדגשה",

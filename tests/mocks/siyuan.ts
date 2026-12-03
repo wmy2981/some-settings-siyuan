@@ -56,6 +56,8 @@ export const mockState = {
     fetchSyncPost: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => ({code: 0, data: []})),
     /** `fetchPost()` 的固定响应。 */
     fetchPost: vi.fn<(...args: unknown[]) => Promise<unknown>>(async () => ({code: 0, data: null})),
+    /** `setEditorFontSize()` 的每次调用（宿主导出的字号设置函数）。 */
+    fontSizes: [] as {fontSize: number; options?: {notify?: boolean;};}[],
 };
 
 /**
@@ -97,6 +99,7 @@ export const resetMockState = (): void => {
     mockState.fetchSyncPost.mockResolvedValue({code: 0, data: []});
     mockState.fetchPost.mockReset();
     mockState.fetchPost.mockResolvedValue({code: 0, data: null});
+    mockState.fontSizes = [];
 };
 
 /**
@@ -269,6 +272,15 @@ export const fetchSyncPost = (...args: unknown[]): Promise<unknown> => mockState
 
 /** 内核异步请求。 */
 export const fetchPost = (...args: unknown[]): Promise<unknown> => mockState.fetchPost(...args);
+
+/** 宿主导出的字号设置函数；照宿主的做法改内存里的字号，方便断言。 */
+export const setEditorFontSize = (fontSize: number, options?: {notify?: boolean;}): number => {
+    mockState.fontSizes.push({fontSize, options});
+    if (window.siyuan?.config?.editor) {
+        window.siyuan.config.editor.fontSize = fontSize;
+    }
+    return fontSize;
+};
 
 /** 编辑器列表；核心不碰它，但功能模块在 import 阶段会引用。 */
 export const getAllEditor = (): unknown[] => [];

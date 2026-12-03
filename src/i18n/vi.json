@@ -82,6 +82,8 @@
   "feature.modalBlur.radius": "Bán kính mờ",
   "feature.exitMaskBlur.title": "Giữ màn hình thoát luôn mờ",
   "feature.exitMaskBlur.description": "SiYuan làm hiện dần độ mờ nền của màn hình thoát trong năm giây; mục này giữ nguyên độ mờ Gauss như các lớp phủ tiến trình khác ngay từ đầu.",
+  "feature.editorFontSizeWheel.title": "Ctrl + con lăn chuột đổi cỡ chữ của trình soạn thảo",
+  "feature.editorFontSizeWheel.description": "Giữ Ctrl (⌘ trên macOS) và cuộn trên trình soạn thảo để đổi cỡ chữ trình soạn thảo của SiYuan (9–72); dừng lại thì tự lưu và hiện thông báo.",
   "feature.docTreeOpenedAccent.title": "Điểm nhấn cho ghi chú đang mở",
   "feature.docTreeOpenedAccent.description": "Vẽ một thanh nhấn ở mép trái của ghi chú đang mở trong cây tài liệu; màu có thể tùy chỉnh.",
   "feature.docTreeOpenedAccent.color": "Màu nhấn",
