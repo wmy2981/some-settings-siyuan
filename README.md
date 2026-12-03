@@ -35,6 +35,7 @@ Categories follow the native SiYuan feature each setting affects, and match the 
 * Fixed first document icon
 * Jump to the last position when a bookmark opens a note
 * Accent for the opened note
+* Document tree indent width (optional flatten on hover)
 * Inline Markdown in document tree titles
 * Inline Markdown in tab titles
 * Close idle tabs

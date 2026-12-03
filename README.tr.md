@@ -35,6 +35,7 @@ Kategoriler, her ayarın etkilediği yerel SiYuan özelliğine göre belirlenir 
 * İlk belge için sabit simge
 * Yer imi bir nota açtığında son konuma git
 * Açık nota vurgu
+* Belge ağacı girinti genişliği (isteğe bağlı: imleç üzerindeyken sola çek)
 * Belge ağacı başlıklarında satır içi Markdown
 * Sekme başlıklarında satır içi Markdown
 * Boşta kalan sekmeleri kapat

@@ -36,6 +36,7 @@ de configurações.
 * Ícone inicial fixo do documento
 * Ir para a última posição quando um marcador abre uma nota
 * Destaque para a nota aberta
+* Largura do recuo da árvore de documentos (opcional: zerar ao passar o ponteiro)
 * Markdown em linha nos títulos da árvore de documentos
 * Markdown em linha nos títulos das abas
 * Fechar abas inativas

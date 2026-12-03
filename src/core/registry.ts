@@ -23,6 +23,7 @@ import dailyNoteDirect from "../features/daily-note-direct";
 import deepseekBalance from "../features/deepseek-balance";
 import desktopCommandPanelSlim from "../features/desktop-command-panel-slim";
 import devtoolsHotkey from "../features/devtools-hotkey";
+import docTreeIndent from "../features/doc-tree-indent";
 import docTreeOpenedAccent from "../features/doc-tree-opened-accent";
 import docTreeTitleMarkdown from "../features/doc-tree-title-markdown";
 import exitConfirm from "../features/exit-confirm";
@@ -82,6 +83,7 @@ export const FEATURES: FeatureDefinition[] = [
     modalBlur,
     exitMaskBlur,
     docTreeOpenedAccent,
+    docTreeIndent,
     docTreeTitleMarkdown,
     tabTitleMarkdown,
     tabAutoClose,
