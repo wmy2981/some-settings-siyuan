@@ -3,7 +3,7 @@
   宿主在 `Setting.open()` 内部用 `AdaptiveDialog`（旧版叫 `MobileDialog`）渲染，插件设置就自动变成底部抽屉：
   抓手、拖动、遮罩、返回键、可视视口与键盘避让都由宿主接管，插件不复制任何一套。
   桌面端仍是居中弹窗。仓库固定的 `siyuan@1.2.8` 类型里还没有 `setting.dialog` / `setting.close()` /
-  `openInWindow`（较新的 petal 已经声明），所以只在 `setting-dialog.ts` 里做一处窄类型扩展
+  `openInWindow`（较新的 petal 已经声明），所以只在 `setting-dialog.ts`（生命周期与编排）里做一处窄类型扩展
   （`SettingOptions` / `SettingWithDialog` / `createSetting()`），不要扩散成全局断言；
   升级 SDK 后把这处扩展删掉。
 * **打开方式跟随用户设置**：思源自己的「设置 - 应用 - 常规 - 在独立窗口中打开设置界面」
@@ -22,6 +22,27 @@
     文档里同样要求「避免依赖所属窗口的 document 查询或样式」；
   * 宽度不归插件管：宿主给 `.b3-dialog` 加了 `--window` 并把容器铺满窗口，`applyDesktopLayout()` 只把
     正文区内边距清零，不再量视口写宽度、也不起视口轮询。
+* **面板的代码分两层：`setting-dialog.ts` 只管生命周期与编排**（开关面板、订阅各功能的开关、
+  把子模块接起来），每块机制在 `src/core/panel/` 下一个文件，只通过 `SettingsPanel` 提供的一小圈
+  宿主能力（取对话框元素、取文案、按分类列功能……）访问面板，彼此不互相 import。
+  给面板加机制时先找对应的子模块，别往 `setting-dialog.ts` 里堆：
+  * `rows.ts`：行与页的标记 —— 拼行时打的类名 / 属性（`markLastRow` / `tagRows` 等）、
+    按功能分组（`rowsByFeature`）、显隐变化后的最后一行与子行收尾重算（`refreshLastRow` /
+    `refreshChildMarks`）；
+  * `render.ts`：把声明拼成页签与行的 HTML（`render()` / `featureBlockHtml()` / `fieldHtml()`），
+    不可用原因文案与外部提示行文案也在这里算；只拼 HTML、不绑事件；
+  * `actions.ts`：控件事件委托（`bindControls()`）与动作行的 `actionContext()`，动作行注册的
+    卸载回调由它持有；
+  * `edits.ts`：改完即落盘 —— 静默期合并写盘、在途改动不回显、失败后把控件改回磁盘值；
+  * `search-dom.ts`：搜索的 DOM 侧 —— 过滤显隐、高亮、滚动位置、快捷键、移动端页签栏的收起过渡；
+    匹配与高亮分段的纯逻辑仍在 `core/search.ts`；
+  * `collapse-dom.ts`：设置项折叠的 DOM 侧 —— 箭头、过渡动画、外部提示行增删后的主行结构同步；
+    折叠状态本身的持久化在 `core/collapse.ts`；
+  * `tabs.ts`：页签切换、滚进可见范围、记住上次的页签（`panel-state`）；
+  * `layout.ts`：桌面端宽度与内边距、移动端抽屉内边距、视口轮询。
+
+  面板上的「不可用」条目显隐、外部接管状态同步与不可用配置的读回留在 `setting-dialog.ts`，
+  它们要同时牵动好几块，是编排的一部分。
 * **页签结构，每页只有一层**：分类按功能**作用到的思源原生功能**划分（人工智能 / 编辑器 /
   文档树 / 外观 / 连接 / 设置 / 集市 / 插件自身），一个分类一个页签，
   没有内容的不出现；页签内容直接是设置行，**任何形式的嵌套分组都不允许**。
@@ -47,7 +68,7 @@
     **也不要加 `scroll-snap`**：吸附会在每一项上顿一下、把手指的惯性打断，滑起来一格一格地发黏；
     页签栏本来就是短条，惯性滑到看得见的位置比被吸附到整项更顺手
   * 页签图标两端都显示（同一个 symbol），一项一个，跟着分类走而不是跟着功能走
-  * **切页之后把选中的页签滚进可见范围**（`setting-dialog.ts` 的 `revealTab()`）：移动端页签栏
+  * **切页之后把选中的页签滚进可见范围**（`core/panel/tabs.ts` 的 `revealTab()`）：移动端页签栏
     每次打开都停在最左边，恢复了第 4、5 个页签时选中的那一项还在屏幕外 —— 类名换到了它身上，
     用户看到的却还是开头几个，「记住了页签」看起来等于没记住。位移取最小值（已经完整可见就不动，
     只露出一半就贴到最近的边），只改页签栏自己的 `scrollLeft` / `scrollTop`；桌面端左侧列表同样处理。
@@ -60,7 +81,7 @@
     同理 `.config__side` / `.config__tab-wrap` 也都不用，只在自己的类名里复刻它们的形制。
 * 滚动分两种：
   * 桌面端每一页自己滚（`.some-settings-panel__view` 绝对定位铺满），弹窗内容区因此不留内边距、
-    也不滚动（由 `setting-dialog.ts` 的 `applyDesktopLayout()` 写成行内样式）：否则页签栏会被一起滚走
+    也不滚动（由 `core/panel/layout.ts` 的 `applyDesktopLayout()` 写成行内样式）：否则页签栏会被一起滚走
   * 移动端**按内容自然高度排版**（`--mobile` 去掉绝对定位、`height: auto`），整块交给宿主的内容区
     滚动、页签栏吸顶。抽屉高度是宿主量内容的自然高度再按视口裁限的，写死高度（`height: 100%`
     在自动高度的父级里退化成 `auto`）会让抽屉塌成一条或者一打开就空出一截
@@ -83,7 +104,7 @@
   容器等非输入控件的聚焦照常放行；桌面端直接执行、不碰宿主行为。用户随后点输入框仍能正常编辑。
 * **面板内置全局搜索**（issue #119）：搜索是面板自己的**过滤机制**，由一个功能（`settings-search`，
   默认开启）承载开关 —— 开关只控制搜索框与快捷键在不在，不改变面板内容、也不新增页面。
-  匹配与高亮的纯逻辑在 `core/search.ts`，DOM 侧的显隐与高亮写入在 `setting-dialog.ts`，
+  匹配与高亮的纯逻辑在 `core/search.ts`，DOM 侧的显隐与高亮写入在 `core/panel/search-dom.ts`，
   两者靠行上的私有元数据（`data-ss-tab-panel` / `data-ss-feature` / `data-ss-row`）对齐。
   * **开关关着时**搜索框整块 `fn__none`、不进 Tab 序，`Ctrl/Cmd + F`、`/`、`Esc` 一概不拦、交还宿主；
     重新打开不需要重建面板，面板只在开关翻动时按 `core/search.ts` 的标记切显隐。
@@ -99,7 +120,7 @@
     走字符串替换就是一次注入。只高亮界面上真的看得见的命中文字。
   * **索引范围就是面板上看得见的东西**：分类名、功能的 `id` / 名称 / 说明、设置项的 `key` / 标题 / 说明、
     placeholder、下拉选项标签、说明块的文字、按钮文字；不收用户填的值与开关状态，也不读配置存储。
-    静态 i18n 文案同时索引全部语言（英文 / 简体 / 繁体）：宿主只交当前语言那一份，所以 `setting-dialog.ts`
+    静态 i18n 文案同时索引全部语言（英文 / 简体 / 繁体）：宿主只交当前语言那一份，所以 `core/panel/search-dom.ts`
     静态引入全部语言文件（打包体积增加约 84 KB，换来「任一语言界面下也能用其他语言搜」）。
   * **匹配规则**：拆词后 AND，且必须落在同一个字段上（功能名命中「图片」、设置项命中「压缩」不算命中）；
     英文忽略大小写、连续子串；同一静态字段的各语言版本算一个匹配域，跨语言拼不出假命中。
@@ -171,7 +192,7 @@
   ≤750px 时 26px，跟着行自己的内边距走）。缩进加在整行上，移动端控件折到第二行时一起对齐；
   分割线仍由内核画满整行。类名由行构造器自己带上（`subtitleRowHtml` 之外的那六个只产出子行），
   功能声明里不用写任何东西，**新功能、新行类型都不用单独适配**。
-* **包含子设置项的功能支持折叠**（`core/collapse.ts` + `setting-dialog.ts`）：
+* **包含子设置项的功能支持折叠**（`core/collapse.ts` + `core/panel/collapse-dom.ts`）：
   * 任何包含子设置行（参数行、动作行、说明块、不可用原因行或外部提示行）的功能主行标题右侧紧邻渲染一颗折叠箭头按钮
     （`.some-settings-panel__title-row > .some-settings-panel__collapse-btn`），不占用任何行左侧空间，
     桌面端与窄屏/移动端的主行左侧内边距和子行缩进与引导线全部保持原有尺寸、严格对齐。
@@ -199,7 +220,7 @@
   垂直中线处伸出一小段横折指向文案（树形 ├ / └）。线**画在子行自己的伪元素上**
   （`::before` 是竖线、`::after` 是横折，颜色取 `--b3-border-color`），所以它天然从功能名
   那一行的下沿开始，**不需要、也不允许为它加分组容器**——页签里的行必须保持平铺。
-  最后一个子行由 `setting-dialog.ts` 拼行时经 `markLastChildRow()` 打上
+  最后一个子行由 `core/panel/render.ts` 拼行时经 `markLastChildRow()` 打上
   `some-settings-panel__child--last`，竖线只画到折角处收成 └（否则会一直画到行底，
   看着像下面还有内容没显示完）；这个标记**不能交给 `:last-child`**，行是跨功能平铺的，
   它只看得见整页最后一行，跟 `config-item--last-visible` 是同一个道理。
@@ -277,7 +298,7 @@
 * 面板每次打开都会**重写**自己那份 `<style>` 的内容（见 [development.md](./development.md) 的「样式」一节），
   所以改 `PANEL_CSS` 后重载插件就能生效，不必整页刷新。
 * 一页的行是跨功能拼出来的，`:last-child` 看不见真正意义上的最后一行，
-  所以由 `setting-dialog.ts` 的 `markLastRow()` 给最后一行加 `config-item--last-visible`，
+  所以由 `core/panel/rows.ts` 的 `markLastRow()` 给最后一行加 `config-item--last-visible`，
   去掉它多余的下分割线。
 * 窄屏（≤750px，与内核同一断点）由 `PANEL_CSS` 的媒体查询处理：页签内容与行内边距收窄，
   桌面端的侧栏收成一列图标；折行本身由内核的 `.config-item` 规则完成，插件不再自己折。
@@ -286,5 +307,5 @@
 * **单位标签必须 `white-space: nowrap`**，否则窄屏下会被压成一列一个字。
   数字行的 `unit` 与其它文案一样按 **i18n key** 解析：`"px"` / `"ms"` / `"%"` / `"vh"`
   查不到就原样返回，而 `"feature.kernelAutoReconnect.times"` 这种才会翻成「次」/ "times"。
-  `setting-dialog.ts` 里**不能**把 `unit` 当字面量直接拼进 HTML——踩过一次，面板上真的
+  `core/panel/render.ts` 里**不能**把 `unit` 当字面量直接拼进 HTML——踩过一次，面板上真的
   显示了那串 key。

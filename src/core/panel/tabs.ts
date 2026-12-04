@@ -1,0 +1,274 @@
+/**
+ * 设置面板的页签：桌面端左侧一列 / 移动端顶部一条，点条目或回车 / 空格切换，
+ * 切到某个页签后把它滚进可见范围，并记住上一次关闭时的页签（`panel-state`，与功能配置
+ * 同样写后读回校验）。
+ *
+ * 页签的 HTML 由 `core/ui.ts` 的行构造器拼、`panel/render.ts` 调用；这里只管切换、滚动与持久化。
+ * 桌面端与移动端用的是两套标记与选中类，这里同时切换两者，不必知道面板此刻是哪种布局。
+ */
+import type {Plugin} from "siyuan";
+import {storageNameOf} from "../config";
+import {reportError} from "../error";
+import {createLogger} from "../log";
+import {
+    readStoredFile,
+    writeStoredFile,
+} from "../storage";
+import type {
+    FeatureCategory,
+    FeatureDefinition,
+} from "../types";
+import {FEATURE_CATEGORIES} from "../types";
+
+const log = createLogger("core.panel");
+
+/** 页签顺序即面板顺序：与 `core/types.ts` 的分类清单一致。 */
+const CATEGORY_ORDER: FeatureCategory[] = FEATURE_CATEGORIES;
+
+/** 面板自身的状态与功能配置放在一起，导出、导入和清除时也会一并处理。 */
+const PANEL_STATE_ID = "panel-state";
+const PANEL_STATE_FILE = storageNameOf(PANEL_STATE_ID);
+
+const isReadonly = (): boolean => Boolean(window.siyuan?.config?.readonly || window.siyuan?.isPublish);
+
+interface PanelState {
+    tab?: string;
+}
+
+/** 页签条目上表示「当前选中」的类名：桌面端与移动端各一个。 */
+const TAB_FOCUS_CLASSES = ["b3-list-item--focus", "item--focus"];
+
+/** 页签需要从面板拿到的东西。 */
+export interface PanelTabsHost {
+    readonly root: HTMLElement | undefined;
+    readonly plugin: Plugin;
+    /** 面板此刻是否打开着（`show()` 已返回且对话框还没被宿主收掉）。 */
+    readonly isOpen: boolean;
+    /** 这一次打开是否还是当前面板（连续关闭 / 重开时旧的异步结果不能写进新面板）。 */
+    isCurrentGeneration(generation: number): boolean;
+    /** 某个分类下要显示设置界面的功能。 */
+    visibleFeatures(category: FeatureCategory): FeatureDefinition[];
+    /** 某个分类下不可用的功能，顺序与注册表一致。 */
+    unavailableFeatures(category: FeatureCategory): FeatureDefinition[];
+    /** 页签切换会改掉搜索结果视图的显隐：正在搜索时按当前查询再过滤一遍，否则什么都不做。 */
+    refilterSearch(): void;
+}
+
+export class PanelTabs {
+    /** 当前页签；内存里先更新，关闭面板时再落盘。 */
+    private currentTab?: FeatureCategory;
+    /** 上一次打开面板时从磁盘读到的状态，用来挡掉没有变化的重复写盘。 */
+    private storedTab?: FeatureCategory;
+    /** 用户已经手动选过页签后，迟到的读盘结果不能再抢回旧页签。 */
+    private tabTouched = false;
+    /** 连续关闭 / 重开时页签写入按顺序完成，旧写入不能覆盖新值。 */
+    private tabWriteQueue: Promise<void> = Promise.resolve();
+    /** 页签栏还没量到宽度时，下一帧补滚的那一次。 */
+    private revealFrame?: number;
+
+    constructor(private readonly host: PanelTabsHost) {}
+
+    /** 面板这一次打开用到的页签：恢复出来的、或用户后来切过去的那个。 */
+    get current(): FeatureCategory | undefined {
+        return this.currentTab;
+    }
+
+    /** 面板重绘会换掉所有页签：默认打开的页签由渲染结果给出（一个页签都没有时为 `undefined`）。 */
+    setCurrent(tab: FeatureCategory | undefined): void {
+        this.currentTab = tab;
+    }
+
+    /** 每次打开面板：上一次打开留下的页签状态属于那一次，先清掉。 */
+    resetForShow(): void {
+        this.tabTouched = false;
+        this.storedTab = undefined;
+        this.cancelRevealFrame();
+    }
+
+    /**
+     * 页签的交互：点条目切换，键盘上与内核设置页一致 —— 回车与空格都算。
+     * 条目自带 `tabindex="0"`，所以 Tab 键能在页签之间移动。
+     */
+    bindTabs(scope: HTMLElement): void {
+        scope.querySelectorAll<HTMLElement>("[data-ss-tab]").forEach((item) => {
+            const id = item.dataset.ssTab as string;
+            item.addEventListener("click", () => {
+                this.tabTouched = true;
+                this.activateTab(id);
+            });
+            item.addEventListener("keydown", (event) => {
+                if (event.isComposing || (event.key !== "Enter" && event.key !== " ")) {
+                    return;
+                }
+                event.preventDefault();
+                event.stopPropagation();
+                this.tabTouched = true;
+                this.activateTab(id);
+            });
+        });
+    }
+
+    /**
+     * 切到某个页签。
+     *
+     * 桌面端与移动端用的是两套标记，选中类也各有一个（`b3-list-item--focus` /
+     * `item--focus`），这里同时切换两者：另一套类名在当前结构里没有任何样式，无害，
+     * 换来的是这一段不必知道面板此刻是哪种布局。
+     */
+    activateTab(id: string): void {
+        const root = this.host.root;
+        if (!root) {
+            return;
+        }
+        root.querySelectorAll<HTMLElement>("[data-ss-tab]").forEach((item) => {
+            const active = item.dataset.ssTab === id;
+            TAB_FOCUS_CLASSES.forEach((name) => item.classList.toggle(name, active));
+            item.setAttribute("aria-selected", String(active));
+        });
+        root.querySelectorAll<HTMLElement>("[data-ss-tab-panel]").forEach((pane) => {
+            pane.classList.toggle("fn__none", pane.dataset.ssTabPanel !== id);
+        });
+        this.currentTab = id as FeatureCategory;
+        this.revealTab(id);
+    }
+
+    /**
+     * 把页签滚到看得见的位置：恢复上次的页签时，选中的那一项往往还在屏幕外。
+     *
+     * 移动端的页签栏是一整条横向滚动区（八个分类一屏放不下），一打开总是停在最左边；
+     * 桌面端左侧列表也会纵向滚。类名换到第 4、5 个页签上，用户看到的却还是开头那几个，
+     * 于是「记住了页签」看起来等于没记住 —— 所以切页之后要把它滚出来。
+     *
+     * 量不到尺寸时（抽屉刚挂上、页签栏宽度还是 0）下一帧再补一次，只补这一次。
+     */
+    private revealTab(id: string): void {
+        // 上一帧要补滚的是别的页签：撤掉，按这一次的页签重新判断。
+        this.cancelRevealFrame();
+        if (this.putTabInView(id) || typeof requestAnimationFrame !== "function") {
+            return;
+        }
+        this.revealFrame = requestAnimationFrame(() => {
+            this.revealFrame = undefined;
+            this.putTabInView(id);
+        });
+    }
+
+    /**
+     * 让页签在它自己的滚动容器里完整可见，位移取最小值：已经看得见就不动，
+     * 只露出一半就贴到最近的边。
+     *
+     * 不用 `scrollIntoView()`：它会连带滚动所有祖先（弹窗内容区、宿主抽屉、整个页面），
+     * 恢复一个页签就把整页带偏。这里只改页签栏自己的 `scrollLeft` / `scrollTop`。
+     *
+     * 返回 false 表示这次没量到尺寸（容器还没排版），调用方可以下一帧再试。
+     */
+    private putTabInView(id: string): boolean {
+        const root = this.host.root;
+        const item = root?.querySelector<HTMLElement>(`[data-ss-tab="${id}"]`);
+        if (!root || !item) {
+            return true;
+        }
+        // 移动端页签条横向滚，桌面端左侧列表纵向滚，两种容器互斥。
+        const bar = item.closest<HTMLElement>(".layout-tab-bar");
+        const scroller = bar ?? item.closest<HTMLElement>(".some-settings-panel__tabs");
+        if (!scroller) {
+            return true;
+        }
+        const axis: "x" | "y" = bar ? "x" : "y";
+        const view = axis === "x" ? scroller.clientWidth : scroller.clientHeight;
+        const content = axis === "x" ? scroller.scrollWidth : scroller.scrollHeight;
+        if (view <= 0) {
+            return false;
+        }
+        if (content <= view) {
+            // 整条都放得下：没有可滚的余量，本来就不需要动。
+            return true;
+        }
+        const box = scroller.getBoundingClientRect();
+        const rect = item.getBoundingClientRect();
+        const start = axis === "x" ? rect.left - box.left : rect.top - box.top;
+        const size = axis === "x" ? rect.width : rect.height;
+        if (size <= 0) {
+            return false;
+        }
+        const delta = start < 0 ? start : Math.max(0, start + size - view);
+        if (delta === 0) {
+            return true;
+        }
+        if (axis === "x") {
+            scroller.scrollLeft += delta;
+        } else {
+            scroller.scrollTop += delta;
+        }
+        log.info("revealed the active tab", {tab: id, axis, delta});
+        return true;
+    }
+
+    cancelRevealFrame(): void {
+        if (this.revealFrame === undefined) {
+            return;
+        }
+        window.cancelAnimationFrame(this.revealFrame);
+        this.revealFrame = undefined;
+    }
+
+    /**
+     * 恢复上一次关闭时的页签。
+     *
+     * show() 保持同步：先画出默认页签，再读状态，存储慢也不会拖住对话框。
+     * 页签可能因功能退役或前端不同而消失，只恢复当前确实存在的页签。
+     */
+    async restoreTab(generation: number): Promise<void> {
+        const stored = await readStoredFile(this.host.plugin, PANEL_STATE_FILE);
+        if (!this.host.isCurrentGeneration(generation) || !this.host.isOpen || this.tabTouched) {
+            return;
+        }
+        const tab = typeof stored === "object" && stored !== null && !Array.isArray(stored) ?
+            (stored as PanelState).tab :
+            undefined;
+        if (typeof tab !== "string") {
+            return;
+        }
+        // 一个分类只要有可用的功能、或有不可用的功能（页签会显示空状态文案 / 灰显条目），
+        // 它就仍然是一个存在的页签。
+        const available = CATEGORY_ORDER.some((category) =>
+            category === tab &&
+            (this.host.visibleFeatures(category).length > 0 || this.host.unavailableFeatures(category).length > 0)
+        );
+        if (!available) {
+            return;
+        }
+        this.storedTab = tab as FeatureCategory;
+        this.activateTab(tab);
+        // 读盘慢时用户可能已经开始搜了：页签切换会把结果视图的显隐改掉，按当前查询再过滤一遍。
+        // 清空搜索时恢复的仍是这个页签（`currentTab` 已经跟着改了）。
+        this.host.refilterSearch();
+    }
+
+    /** 关闭面板时记住当前页签；与功能配置一样写后读回，失败必须可见。 */
+    saveTab(generation: number): Promise<void> {
+        const tab = this.currentTab;
+        const task = this.tabWriteQueue.catch((): void => undefined).then(async () => {
+            if (isReadonly() || !tab || tab === this.storedTab) {
+                return;
+            }
+            const value: PanelState = {tab};
+            const status = await writeStoredFile(this.host.plugin, PANEL_STATE_FILE, value);
+            if (!status.ok) {
+                throw new Error(status.detail);
+            }
+            const readBack = await readStoredFile(this.host.plugin, PANEL_STATE_FILE);
+            const actual = typeof readBack === "object" && readBack !== null && !Array.isArray(readBack) ?
+                (readBack as PanelState).tab :
+                undefined;
+            if (actual !== tab) {
+                throw new Error(`tab: wrote ${JSON.stringify(tab)} / read back ${JSON.stringify(actual)}`);
+            }
+            if (this.host.isCurrentGeneration(generation)) {
+                this.storedTab = tab;
+            }
+        });
+        this.tabWriteQueue = task;
+        return task.catch((error: unknown) => reportError("settings.panel-state", error));
+    }
+}

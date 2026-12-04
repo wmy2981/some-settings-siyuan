@@ -37,7 +37,7 @@ export const PANEL_CLASS = "some-settings-panel";
  * 都带这个类。面板只靠它做缩进，功能声明里不用写任何东西。
  *
  * 下面这些行构造器只有 `subtitleRowHtml` 产出主行，其余六个都只用于子行
- * （全部由 `setting-dialog.ts` 的 `fieldHtml()` 调用），所以类名直接写在它们里面，
+ * （全部由 `panel/render.ts` 的 `fieldHtml()` 调用），所以类名直接写在它们里面，
  * 调用方不需要再传一个「这一行是子行」的开关。以后加新的行类型也照这个约定写。
  */
 export const CHILD_CLASS = `${PANEL_CLASS}__child`;
@@ -48,7 +48,7 @@ export const CHILD_CLASS = `${PANEL_CLASS}__child`;
  * 子行是平铺在 `.config-items` 里的（页签内不允许分组容器），CSS 的 `:last-child`
  * 看见的是整页最后一行、而不是某个功能的最后一个子行。层级引导线要在最后一个子行上收尾
  * （画成 └，而不是一直画到行底、看起来像还有下一项），所以这一处只能由
- * `setting-dialog.ts` 拼行时显式标记，用法与 `config-item--last-visible` 相同。
+ * `panel/rows.ts` 在拼行时显式标记，用法与 `config-item--last-visible` 相同。
  */
 export const LAST_CHILD_CLASS = `${CHILD_CLASS}--last`;
 
@@ -88,7 +88,7 @@ export const INTERACTIVE_ROW_CLASS = `${PANEL_CLASS}__interactive`;
 /**
  * 给一段「某个功能名下面的全部子行」HTML 里的最后一行打上 `LAST_CHILD_CLASS`。
  *
- * 与 `setting-dialog.ts` 的 `markLastRow()` 同一套做法：认的是最后一个带 `CHILD_CLASS`
+ * 与 `panel/rows.ts` 的 `markLastRow()` 同一套做法：认的是最后一个带 `CHILD_CLASS`
  * 这个整词的 class 属性 —— 说明块这类行内部还有自己的元素与 class（段落是
  * `b3-label__text`），照着最后一个 class 属性下手会标记到段落的头上。
  * 没有子行（功能只有一个开关）时原样返回。
@@ -164,7 +164,7 @@ export interface PanelTab {
  * 面板搜索框。
  *
  * 显隐跟着「设置面板搜索」这个功能走（关掉时由 `setting-dialog.ts` 整块加 `fn__none`）。
- * 两端各放在自己的位置上（由 `tabViewsHtml` 与 `setting-dialog.ts` 决定）：
+ * 两端各放在自己的位置上（由 `tabViewsHtml` 与 `panel/render.ts` 决定）：
  * 桌面端在内容区顶部、设置行上方（页签栏左侧那条不变）；移动端在面板标题下方、页签栏上方。
  * 刻意用 `type="text"` 而不是 `type="search"`：浏览器的原生清除按钮样式不受主题控制，
  * 面板自己放一颗（输入框内右侧、纯图标、思源内置 `iconClose`，有内容才出现）。
@@ -251,7 +251,7 @@ export const categoryEmptyHtml = (message: string, hidden = false): string =>
  *
  * 一个功能可能同时命中多个原因（既不在当前平台、又超出最高版本），所以这里收一组文案逐行排开：
  * 挤成一行在窄屏上会折得很难看，也分不清哪段到哪段。与其它子行一样带 `CHILD_CLASS`，
- * 缩进与层级引导线照旧；灰显由面板给整块不可用行加的类负责（见 `setting-dialog.ts` 的
+ * 缩进与层级引导线照旧；灰显由面板给整块不可用行加的类负责（见 `panel/rows.ts` 的
  * `markUnavailableRows()`）。
  */
 export const unavailableReasonRowHtml = (reasons: string[]): string =>
@@ -322,7 +322,7 @@ export const selectControlHtml = (
  * 开关不单独占一行：功能只有开关时，那样会多出一个孤零零的「启用」行；
  * 功能还有别的参数时，「启用」又会插在功能说明和它的参数之间——两种都不好看。
  * 开关跟着功能名走之后，面板里就只剩一种行：左边文案、右边控件。
- * 拿 selector 当开关的功能同理，「显示方式」也不再单独占一行（见 setting-dialog.ts）。
+ * 拿 selector 当开关的功能同理，「显示方式」也不再单独占一行（见 panel/render.ts）。
  *
  * 它照样带内核的分割线——分割线在功能行与它下面的第一个参数行之间必须留着，
  * 否则参数会看起来像挂在功能名上。
@@ -640,7 +640,7 @@ export const PANEL_CSS = `
     scrollbar-width: none;
     /* 搜索时这一条也要收起来，过渡与桌面端左侧栏一套时长、一条曲线。
        高度是内容撑出来的 auto，auto → 0 不能过渡：JS 在收起前把实测高度写进
-       --ss-tabbar-height 当起点（见 core/setting-dialog.ts 的 lockTabBarHeight），
+       --ss-tabbar-height 当起点（见 core/panel/search-dom.ts 的 lockTabBarHeight），
        这里只负责两端与时长，和左侧栏那段 width 过渡同一个写法。
        border-box 是为了让 JS 量到的 offsetHeight 直接能当 height 用（含那条 1px 底边）。 */
     box-sizing: border-box;
@@ -1148,7 +1148,7 @@ export const PANEL_CSS = `
 }
 
 /* 弹窗容器宽度 -----------------------------------------------------------
-   真正的宽度由 setting-dialog.ts 的 applyPanelWidth() 量完视口写成行内样式，
+   真正的宽度由 core/panel/layout.ts 的 applyPanelWidth() 量完视口写成行内样式，
    因为 CSS 这条路已经证实不可靠：Dialog 把宽度写成容器上的行内样式
    （桌面 768px、移动端 92vw），而内核给 .b3-dialog__container 设了
    flex-shrink: 0 —— 行内宽度 + 不收缩，视口一旦更窄容器就整块溢出屏幕。

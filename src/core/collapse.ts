@@ -122,7 +122,7 @@ export const isFeatureCollapsed = (
 /**
  * 判断一个功能是否包含可折叠的子设置行。
  *
- * 与 `SettingsPanel.featureBlockHtml()` 同一口径：除提到功能主行的 `enabled` 开关或
+ * 与 `core/panel/render.ts` 的 `featureBlockHtml()` 同一口径：除提到功能主行的 `enabled` 开关或
  * `isEnabled` 对应的首个 `select` 外，其余设置行均渲染为子行；有任意子行即可折叠。
  */
 export const hasCollapsibleSettings = (feature: FeatureDefinition): boolean => {
