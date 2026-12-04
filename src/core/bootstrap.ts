@@ -15,6 +15,7 @@ import type {
     TEventBus,
 } from "siyuan";
 import {showMessage} from "siyuan";
+import {CollapseStateStore} from "./collapse";
 import {ConfigStore} from "./config";
 import {
     guardSilent,
@@ -94,6 +95,7 @@ interface MountedFeature {
 export class FeatureManager {
     private readonly plugin: Plugin;
     readonly store: ConfigStore;
+    readonly collapseStore: CollapseStateStore;
     readonly externalControl: ExternalControlManager;
     readonly api: SomeSettingsPublicApi;
     private readonly readyPromise: Promise<void>;
@@ -112,6 +114,7 @@ export class FeatureManager {
     constructor(plugin: Plugin) {
         this.plugin = plugin;
         this.store = new ConfigStore(plugin);
+        this.collapseStore = new CollapseStateStore(plugin);
         this.readyPromise = new Promise<void>((resolve) => {
             this.resolveReady = resolve;
         });
@@ -141,9 +144,11 @@ export class FeatureManager {
                 // 所以除生效清单外还要拿到整张声明视图。
                 allFeatures: declarations,
                 externalControl: this.externalControl,
+                collapseStore: this.collapseStore,
             });
             // 与配置预读并行读回外部非接管黄色提示，不增加启动阶段的串行等待
             const noticesLoading = this.externalControl.loadNotices();
+            const collapseLoading = this.collapseStore.load();
             // 先把各功能的读盘请求并发发出去：每个功能一个文件、互不依赖，逐个 await 会把
             // N 次内核往返串成一条线。这里不等结果（每条请求各自兑现），所以某个文件读得慢
             // 不会拖住排在它前面的功能；下面的注册与挂载仍按注册表顺序逐个进行。
@@ -174,7 +179,7 @@ export class FeatureManager {
                     this.syncMount(definition);
                 }
             }
-            await noticesLoading;
+            await Promise.all([noticesLoading, collapseLoading]);
         } finally {
             this.resolveReady();
         }
@@ -422,6 +427,7 @@ export class FeatureManager {
         this.log.info(`disposing ${this.mounted.size} mounted feature(s)`);
         guardSilent("panel.close", () => this.panel?.dispose());
         guardSilent("external.dispose", () => this.externalControl.dispose());
+        guardSilent("collapse.dispose", () => this.collapseStore.dispose());
         // 若卸载发生在 load() 结束之前，仍需释放等待中的外部 API 调用，避免 Promise 永久悬着
         this.resolveReady();
         // 「日志输出」永远最后卸载：它的 destroy 会关掉详细日志，早一步关掉，

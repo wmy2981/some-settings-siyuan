@@ -55,6 +55,11 @@ import {
     unavailableReasons,
 } from "./availability";
 import {runPendingClick} from "./click";
+import {
+    CollapseStateStore,
+    isCollapseEnabled,
+    subscribeCollapseMode,
+} from "./collapse";
 import type {ConfigStore} from "./config";
 import {
     defaultConfig,
@@ -104,9 +109,15 @@ import type {
 import {FEATURE_CATEGORIES} from "./types";
 import {
     actionButtonHtml,
+    ANIMATING_CHILD_CLASS,
     buttonRowHtml,
     categoryEmptyHtml,
     CHILD_CLASS,
+    COLLAPSE_BTN_CLASS,
+    COLLAPSE_DISABLED_CLASS,
+    COLLAPSED_CHILD_CLASS,
+    COLLAPSED_SUB_CLASS,
+    COLLAPSIBLE_SUB_CLASS,
     ensurePanelCss,
     escapeHtml,
     externalNoticeRowHtml,
@@ -122,7 +133,9 @@ import {
     searchGroupHtml,
     selectControlHtml,
     selectRowHtml,
+    SUB_SWITCH_CLASS,
     subtitleRowHtml,
+    TITLE_ROW_CLASS,
     switchControlHtml,
     switchRowHtml,
     tabBarHtml,
@@ -197,6 +210,10 @@ export interface SettingsPanelOptions {
      * 外部插件接管与修改提示管理器；不传则视为没有外部接管与提示。
      */
     externalControl?: ExternalControlManager;
+    /**
+     * 设置项折叠状态持久化存储；不传时由面板自行按 plugin 实例建一份。
+     */
+    collapseStore?: CollapseStateStore;
 }
 
 const isReadonly = (): boolean => Boolean(window.siyuan?.config?.readonly || window.siyuan?.isPublish);
@@ -298,7 +315,8 @@ const markLastRow = (rowsHtml: string): string => {
     let index = -1;
     let match = pattern.exec(rowsHtml);
     while (match) {
-        if (isRowClass(match[1])) {
+        const tokens = match[1].split(/\s+/);
+        if (tokens.includes("config-item") && !tokens.includes("fn__none") && !tokens.includes(COLLAPSED_CHILD_CLASS)) {
             index = match.index;
         }
         match = pattern.exec(rowsHtml);
@@ -351,6 +369,17 @@ const markTakenOverRows = (rowsHtml: string): string =>
         (whole: string, classes: string) =>
             isRowClass(classes) ? whole.replace(classes, `${TAKEN_OVER_CLASS} ${classes}`) : whole,
     );
+
+/** 把一段子行 HTML 标记为初始折叠态（不碰行内部子元素）。 */
+const markCollapsedChildRows = (rowsHtml: string): string =>
+    rowsHtml.replace(
+        /class="([^"]*)"/g,
+        (whole: string, classes: string) =>
+            isRowClass(classes) ? whole.replace(classes, `${COLLAPSED_CHILD_CLASS} ${classes}`) : whole,
+    );
+
+/** 子设置行折叠 / 展开过渡动画时长（毫秒），与 `PANEL_CSS` 里的 `ANIMATING_CHILD_CLASS` 一致。 */
+const COLLAPSE_ANIM_MS = 200;
 
 /** `NodeFilter.SHOW_TEXT`：直接写数值，省得依赖全局 NodeFilter（测试环境里不一定有）。 */
 const SHOW_TEXT = 4;
@@ -496,6 +525,16 @@ export class SettingsPanel {
     private searchToggleUnsubscribe?: () => void;
     /** 外部插件接管 / 提示状态的订阅：面板开着时实时同步控件与黄色提示。 */
     private externalUnsubscribe?: () => void;
+    /** 设置项折叠状态的持久化存储（单文件 `collapse-state`）。 */
+    private readonly collapseStore: CollapseStateStore;
+    /** 折叠状态变更订阅：单条回滚或批量折叠/展开时同步面板。 */
+    private collapseUnsubscribe?: () => void;
+    /** 「新功能默认折叠状态」变更订阅：改默认状态后未记录的功能立即同步。 */
+    private defaultCollapseUnsubscribe?: () => void;
+    /** 进行中的折叠/展开过渡定时器，键为 `<paneId>::<featureId>`。 */
+    private readonly collapseTimers = new Map<string, number>();
+    /** 进行中的折叠/展开过渡涉及的子行，取消动画时一并还原行内样式。 */
+    private readonly animatingRows = new Map<string, HTMLElement[]>();
     /** 当前页签；内存里先更新，关闭面板时再落盘。 */
     private currentTab?: FeatureCategory;
     /** 上一次打开面板时从磁盘读到的状态，用来挡掉没有变化的重复写盘。 */
@@ -532,6 +571,7 @@ export class SettingsPanel {
 
     constructor(options: SettingsPanelOptions) {
         this.options = options;
+        this.collapseStore = options.collapseStore ?? new CollapseStateStore(options.plugin);
     }
 
     get isOpen(): boolean {
@@ -618,6 +658,11 @@ export class SettingsPanel {
                 this.searchToggleUnsubscribe = undefined;
                 this.externalUnsubscribe?.();
                 this.externalUnsubscribe = undefined;
+                this.collapseUnsubscribe?.();
+                this.collapseUnsubscribe = undefined;
+                this.defaultCollapseUnsubscribe?.();
+                this.defaultCollapseUnsubscribe = undefined;
+                this.clearAllCollapseAnimations();
             },
         });
         this.setting = setting;
@@ -746,6 +791,17 @@ export class SettingsPanel {
         this.externalUnsubscribe = this.options.externalControl?.subscribe((featureId) => {
             this.syncExternalState(featureId);
         });
+        this.collapseUnsubscribe?.();
+        this.collapseUnsubscribe = this.collapseStore.subscribe(() => {
+            this.syncAllCollapseStates();
+        });
+        this.defaultCollapseUnsubscribe?.();
+        this.defaultCollapseUnsubscribe = subscribeCollapseMode(() => {
+            this.applyCollapseAvailability();
+        });
+        if (!this.collapseStore.isLoaded) {
+            void this.loadCollapseStates(generation);
+        }
         // 开关本来就开着：把不可用功能存过的值读回来，让灰显行显示实际配置而不是默认值。
         if (isShowUnavailable()) {
             void this.loadUnavailableConfigs(generation);
@@ -773,6 +829,11 @@ export class SettingsPanel {
     dispose(): void {
         this.disposed = true;
         this.close();
+        this.clearAllCollapseAnimations();
+        this.collapseUnsubscribe?.();
+        this.collapseUnsubscribe = undefined;
+        this.defaultCollapseUnsubscribe?.();
+        this.defaultCollapseUnsubscribe = undefined;
         const listeners = [...this.unloadListeners];
         this.unloadListeners.clear();
         listeners.forEach((listener) => guardSilent("panel.unload", listener));
@@ -921,6 +982,7 @@ export class SettingsPanel {
         const mobile = isMobileFrontend();
         const showUnavailable = isShowUnavailable();
         panel.classList.toggle(SHOW_UNAVAILABLE_CLASS, showUnavailable);
+        panel.classList.toggle(COLLAPSE_DISABLED_CLASS, !isCollapseEnabled());
         // 渲染前先清掉已经从宿主卸载的接管方，避免残留已停用插件的锁与提示
         this.options.externalControl?.pruneStaleTakeovers();
         const tabs: PanelTab[] = [];
@@ -1071,11 +1133,21 @@ export class SettingsPanel {
         if (externalNotices.length > 0) {
             childRows.push(externalNoticeRowHtml(externalNotices));
         }
+        const collapsible = childRows.length > 0;
+        const collapsed = collapsible && this.collapseStore.isCollapsed(feature.id);
+        const childrenHtml = markLastChildRow(childRows.join(""));
         return subtitleRowHtml(
             this.nameOf(feature),
             feature.description ? this.t(feature.description) : "",
             inline || undefined,
-        ) + markLastChildRow(childRows.join(""));
+            collapsible ?
+                {
+                    featureId: feature.id,
+                    collapsed,
+                    label: this.collapseLabel(collapsed),
+                } :
+                undefined,
+        ) + (collapsed ? markCollapsedChildRows(childrenHtml) : childrenHtml);
     }
 
     /** 一个功能此刻要展示的外部接管 / 修改黄色提示文案（每条来源一行）。 */
@@ -1190,15 +1262,18 @@ export class SettingsPanel {
                     row.classList.toggle(TAKEN_OVER_CLASS, takenOver);
                     row.querySelectorAll<
                         HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | HTMLButtonElement
-                    >("input, select, textarea, button").forEach((control) => {
+                    >("input, select, textarea, button:not([data-ss-collapse-toggle])").forEach((control) => {
                         control.disabled = disabled;
                     });
                 });
+                const animKey = `${pane.dataset.ssTabPanel ?? ""}::${feature.id}`;
                 const existingNotice = rows.find((row) => row.hasAttribute(EXTERNAL_NOTICE_ATTR));
                 if (lines.length === 0) {
                     if (existingNotice) {
+                        this.cancelCollapseAnimation(animKey);
                         existingNotice.remove();
                         this.featureRowsCache.delete(pane);
+                        this.syncFeatureCollapsibleHeader(pane, feature.id);
                     }
                     return;
                 }
@@ -1230,12 +1305,17 @@ export class SettingsPanel {
                 if (rows[0].classList.contains("fn__none")) {
                     noticeRow.classList.add("fn__none");
                 }
+                if (rows[0].classList.contains(COLLAPSED_SUB_CLASS)) {
+                    noticeRow.classList.add(COLLAPSED_CHILD_CLASS);
+                }
                 const body = doc.createElement("div");
                 body.className = `${PANEL_CLASS}__external-notice-body`;
                 fillLines(body);
+                this.cancelCollapseAnimation(animKey);
                 noticeRow.append(body);
                 rows[rows.length - 1].after(noticeRow);
                 this.featureRowsCache.delete(pane);
+                this.syncFeatureCollapsibleHeader(pane, feature.id);
             });
         });
         touchedPanes.forEach((pane) => {
@@ -1724,9 +1804,82 @@ export class SettingsPanel {
                 this.commitInput(inputKey, control.value);
             }
         });
+        scope.addEventListener("keydown", (event) => {
+            if (event.isComposing || !isCollapseEnabled()) {
+                return;
+            }
+            const target = event.target as Element | null;
+            const collapseButton = target?.closest?.("[data-ss-collapse-toggle]") as
+                | HTMLButtonElement
+                | null
+                | undefined;
+            if (!collapseButton || !scope.contains(collapseButton)) {
+                return;
+            }
+            const featureId = collapseButton.dataset.ssCollapseToggle;
+            if (!featureId) {
+                return;
+            }
+            const currentlyCollapsed = collapseButton.getAttribute("aria-expanded") === "false";
+            const rtl = this.isRtlDirection(collapseButton);
+            const collapseKey = rtl ? "ArrowRight" : "ArrowLeft";
+            const expandKey = rtl ? "ArrowLeft" : "ArrowRight";
+            if (event.key === collapseKey && !currentlyCollapsed) {
+                event.preventDefault();
+                event.stopPropagation();
+                this.setFeatureCollapse(featureId, true);
+            } else if (event.key === expandKey && currentlyCollapsed) {
+                event.preventDefault();
+                event.stopPropagation();
+                this.setFeatureCollapse(featureId, false);
+            }
+        });
         scope.addEventListener("click", (event) => {
             // 不用 instanceof Element：独立设置窗口里的元素属于另一份 window。
             const target = event.target as Element | null;
+            const collapseButton = target?.closest?.("[data-ss-collapse-toggle]") as
+                | HTMLButtonElement
+                | null
+                | undefined;
+            if (collapseButton && scope.contains(collapseButton)) {
+                event.preventDefault();
+                event.stopPropagation();
+                if (!isCollapseEnabled()) {
+                    return;
+                }
+                const featureId = collapseButton.dataset.ssCollapseToggle;
+                if (featureId) {
+                    const currentlyCollapsed = collapseButton.getAttribute("aria-expanded") === "false";
+                    this.setFeatureCollapse(featureId, !currentlyCollapsed);
+                }
+                return;
+            }
+            // 语义拆分：折叠启用时，包含子设置项的可折叠主行点击标题 / 说明 / 空白区域即折叠或展开子设置；
+            // 折叠禁用时，带开关的主行回归「点击整行切换开关」。
+            const collapsibleHeader = target?.closest?.(`.${COLLAPSIBLE_SUB_CLASS}`) as HTMLElement | null | undefined;
+            if (
+                collapsibleHeader &&
+                scope.contains(collapsibleHeader) &&
+                !collapsibleHeader.classList.contains(UNAVAILABLE_CLASS) &&
+                !target?.closest?.("a, button, input, select, textarea, label")
+            ) {
+                if (!isCollapseEnabled()) {
+                    if (collapsibleHeader.classList.contains(SUB_SWITCH_CLASS)) {
+                        const switchInput = collapsibleHeader.querySelector<HTMLInputElement>("[data-ss-switch]");
+                        if (switchInput && !switchInput.disabled) {
+                            switchInput.click();
+                        }
+                    }
+                    return;
+                }
+                const headerToggle = collapsibleHeader.querySelector<HTMLButtonElement>("[data-ss-collapse-toggle]");
+                const featureId = headerToggle?.dataset.ssCollapseToggle;
+                if (headerToggle && featureId) {
+                    const currentlyCollapsed = headerToggle.getAttribute("aria-expanded") === "false";
+                    this.setFeatureCollapse(featureId, !currentlyCollapsed);
+                    return;
+                }
+            }
             const anchor = target?.closest?.(`.${PANEL_CLASS}__note a[href]`) as HTMLAnchorElement | null | undefined;
             if (anchor && scope.contains(anchor)) {
                 event.preventDefault();
@@ -1815,7 +1968,7 @@ export class SettingsPanel {
                 // 开关状态变了就把面板上的控件一起改掉，不让界面和磁盘各说各话
                 this.syncControls(id);
             },
-            clearAllConfigs: () => {
+            clearAllConfigs: async () => {
                 // 清空是全量重置：静默期里还没落盘的输入属于要被清掉的那一份，直接丢掉。
                 // 留着它会在删除完成之后写盘，把刚清掉的配置又带回来。
                 this.clearFlushTimer();
@@ -1824,13 +1977,14 @@ export class SettingsPanel {
                 // 清空成功后窗口很快会重新载入，这期间面板上还是清空前的值：继续接受输入
                 // 会把旧值当成新值写回文件。清空失败（不会重载）时解除封锁。
                 this.frozen = true;
-                return this.options.store.clearAll().then(
-                    () => this.options.externalControl?.clearAllNotices(),
-                    (error: unknown) => {
-                        this.frozen = false;
-                        throw error;
-                    },
-                );
+                try {
+                    await this.options.store.clearAll();
+                    await this.options.externalControl?.clearAllNotices();
+                    await this.collapseStore.clearAll();
+                } catch (error) {
+                    this.frozen = false;
+                    throw error;
+                }
             },
             exportConfigs: async () => {
                 // 导出读的是磁盘：静默期里还没落盘的输入先写掉，导出的才是用户此刻看到的值
@@ -1867,7 +2021,7 @@ export class SettingsPanel {
 
     // ------------------------------------------------------------ 改完即写
 
-    /** 开关 / 下拉的一次改动：立即落盘。 */
+    /** 开关 / 下拉的一次改动：立即落盘；若把已折叠的功能从关闭拨到开启，顺手自动展开其子设置。 */
     private commitControl(encodedKey: string, value: unknown): void {
         const target = this.targetOf(encodedKey);
         if (!target) {
@@ -1876,6 +2030,16 @@ export class SettingsPanel {
         if (this.options.externalControl?.isTakenOver(target.featureId)) {
             this.syncControls(target.featureId);
             return;
+        }
+        const feature = this.options.features.find((item) => item.id === target.featureId);
+        if (feature) {
+            const prevConfig = this.options.store.get(target.featureId);
+            const wasEnabled = feature.isEnabled ? feature.isEnabled(prevConfig) : prevConfig.enabled === true;
+            const nextConfig = {...prevConfig, [target.key]: value};
+            const willBeEnabled = feature.isEnabled ? feature.isEnabled(nextConfig) : nextConfig.enabled === true;
+            if (isCollapseEnabled() && !wasEnabled && willBeEnabled && this.isFeatureCollapsedInDom(target.featureId)) {
+                this.setFeatureCollapse(target.featureId, false);
+            }
         }
         void this.commit(target.featureId, {[target.key]: value});
     }
@@ -2317,6 +2481,7 @@ export class SettingsPanel {
                 const show = !unavailableIds.has(id) && (showAll || hits.features.has(id));
                 if (show) {
                     visible += 1;
+                    this.setFeatureDomCollapsed(pane, id, rows, false, false);
                 }
                 rows.forEach((row) => row.classList.toggle("fn__none", !show));
             });
@@ -2344,6 +2509,7 @@ export class SettingsPanel {
                         (unavailableCategoriesOf.get(id) ?? []).some((category) => hits.categories.has(category)));
                 if (show) {
                     visible += 1;
+                    this.setFeatureDomCollapsed(dedicated, id, rows, false, false);
                 }
                 rows.forEach((row) => row.classList.toggle("fn__none", !show));
             });
@@ -2352,6 +2518,7 @@ export class SettingsPanel {
             if (visible > 0) {
                 shown += visible;
                 this.refreshLastRow(dedicated);
+                this.refreshChildMarks(featureRows);
                 this.highlightPane(dedicated, keywords);
             }
         }
@@ -2396,6 +2563,7 @@ export class SettingsPanel {
         // 搜索期间不可用条目一律收起（统一放在结果末尾的「不可用」分组里），
         // 回到分类视图时按开关的状态重新露出，并重算每一页的最后一行。
         this.applyUnavailableVisibility();
+        this.syncAllCollapseStates();
         this.restoreScroll(root);
         log.info("search cleared");
     }
@@ -2410,7 +2578,7 @@ export class SettingsPanel {
         // 整页同时只有一行带这个标记（渲染时打一个，之后每次重算都先摘掉再打），
         // 所以摘标记只需要动那一行，不必把全部行扫一遍。
         pane.querySelector<HTMLElement>(`.${LAST_ROW_CLASS}`)?.classList.remove(LAST_ROW_CLASS);
-        const rows = pane.querySelectorAll<HTMLElement>(".config-item:not(.fn__none)");
+        const rows = pane.querySelectorAll<HTMLElement>(`.config-item:not(.fn__none):not(.${COLLAPSED_CHILD_CLASS})`);
         rows[rows.length - 1]?.classList.add(LAST_ROW_CLASS);
     }
 
@@ -2432,7 +2600,7 @@ export class SettingsPanel {
                 if (row.classList.contains(LAST_CHILD_CLASS)) {
                     row.classList.remove(LAST_CHILD_CLASS);
                 }
-                if (!row.classList.contains("fn__none")) {
+                if (!row.classList.contains("fn__none") && !row.classList.contains(COLLAPSED_CHILD_CLASS)) {
                     last = row;
                 }
             });
@@ -2743,6 +2911,353 @@ export class SettingsPanel {
             this.tabBarTimer = undefined;
             bar.style.removeProperty(TABBAR_HEIGHT_VAR);
         }, TABBAR_ANIM_MS);
+    }
+
+    // ------------------------------------------------------------ 设置项折叠
+
+    private collapseLabel(collapsed: boolean): string {
+        return this.t(collapsed ? "panel.collapse.expand" : "panel.collapse.collapse");
+    }
+
+    private prefersReducedMotion(doc: Document): boolean {
+        try {
+            return doc.defaultView?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
+        } catch {
+            return false;
+        }
+    }
+
+    /** 面板独立使用时按需加载单文件 `collapse-state`，加载完原地同步。 */
+    private async loadCollapseStates(generation: number): Promise<void> {
+        await this.collapseStore.load();
+        if (generation !== this.showGeneration || !this.dialog) {
+            return;
+        }
+        this.syncAllCollapseStates();
+    }
+
+    private isRtlDirection(element: HTMLElement): boolean {
+        try {
+            const dir = element.ownerDocument.defaultView?.getComputedStyle?.(element)?.direction;
+            if (dir === "rtl" || dir === "ltr") {
+                return dir === "rtl";
+            }
+        } catch {
+            // ignore
+        }
+        return element.ownerDocument.documentElement.getAttribute("dir") === "rtl";
+    }
+
+    /**
+     * 外部提示行动态增删后，同步功能主行的可折叠状态与左侧折叠按钮。
+     *
+     * 仅含开关/下拉的功能平时无子行、无折叠箭头；当外部插件动态写入黄色提示行时，
+     * 补建左侧折叠按钮（若主行原为 `<label>` 则转为外层 `<div>` + 内部 `<label>` 保持开关整行可点）；
+     * 当提示行被移除且不再有其他子行时，移除多余的折叠按钮。
+     */
+    private syncFeatureCollapsibleHeader(pane: HTMLElement, featureId: string): void {
+        const rows = this.rowsByFeature(pane).get(featureId);
+        if (!rows || rows.length === 0) {
+            return;
+        }
+        let subRow = rows.find((row) => row.classList.contains(`${PANEL_CLASS}__sub`));
+        if (!subRow) {
+            return;
+        }
+        const children = rows.filter((row) => row.classList.contains(CHILD_CLASS));
+        const hasChildren = children.length > 0;
+        const existingToggle = subRow.querySelector<HTMLButtonElement>("[data-ss-collapse-toggle]");
+
+        if (hasChildren && !existingToggle) {
+            const doc = pane.ownerDocument;
+            const collapsed = !this.searchActive && this.collapseStore.isCollapsed(featureId);
+            const button = doc.createElement("button");
+            button.className = COLLAPSE_BTN_CLASS;
+            button.type = "button";
+            button.dataset.ssCollapseToggle = featureId;
+            const label = this.collapseLabel(collapsed);
+            button.setAttribute("aria-expanded", collapsed ? "false" : "true");
+            button.setAttribute("aria-label", label);
+            button.setAttribute("title", label);
+            button.innerHTML = '<svg aria-hidden="true"><use xlink:href="#iconRight"></use></svg>';
+
+            // 原为整行 <label>（带内联开关）时，外层换为 <div> + SUB_SWITCH_CLASS，避免 <button> 落在 <label> 内劫持点击
+            if (subRow.tagName === "LABEL") {
+                const wrapper = doc.createElement("div");
+                wrapper.className = `${subRow.className} ${SUB_SWITCH_CLASS}`;
+                for (const attr of [...subRow.attributes]) {
+                    if (attr.name !== "class") {
+                        wrapper.setAttribute(attr.name, attr.value);
+                    }
+                }
+                while (subRow.firstChild) {
+                    wrapper.append(subRow.firstChild);
+                }
+                subRow.replaceWith(wrapper);
+                subRow = wrapper;
+                this.featureRowsCache.delete(pane);
+            }
+            const nameEl = subRow.querySelector<HTMLElement>(".config-name");
+            if (nameEl) {
+                const titleRow = doc.createElement("div");
+                titleRow.className = TITLE_ROW_CLASS;
+                nameEl.replaceWith(titleRow);
+                titleRow.append(nameEl, button);
+            } else {
+                subRow.prepend(button);
+            }
+            subRow.classList.add(COLLAPSIBLE_SUB_CLASS);
+            subRow.classList.toggle(COLLAPSED_SUB_CLASS, collapsed);
+            children.forEach((child) => child.classList.toggle(COLLAPSED_CHILD_CLASS, collapsed));
+            return;
+        }
+
+        if (!hasChildren && existingToggle) {
+            const titleRow = existingToggle.closest<HTMLElement>(`.${TITLE_ROW_CLASS}`);
+            existingToggle.remove();
+            if (titleRow) {
+                const nameEl = titleRow.querySelector<HTMLElement>(".config-name");
+                if (nameEl) {
+                    titleRow.replaceWith(nameEl);
+                }
+            }
+            subRow.classList.remove(COLLAPSIBLE_SUB_CLASS, COLLAPSED_SUB_CLASS);
+            if (subRow.classList.contains(SUB_SWITCH_CLASS)) {
+                subRow.classList.remove(SUB_SWITCH_CLASS);
+                const restored = pane.ownerDocument.createElement("label");
+                restored.className = subRow.className;
+                for (const attr of [...subRow.attributes]) {
+                    if (attr.name !== "class") {
+                        restored.setAttribute(attr.name, attr.value);
+                    }
+                }
+                while (subRow.firstChild) {
+                    restored.append(subRow.firstChild);
+                }
+                subRow.replaceWith(restored);
+                this.featureRowsCache.delete(pane);
+            }
+        }
+    }
+
+    /** 判断某个功能当前在面板 DOM 中是否处于折叠态（存在折叠按钮且 `aria-expanded="false"`）。 */
+    private isFeatureCollapsedInDom(featureId: string): boolean {
+        const root = this.dialog?.element;
+        if (!root) {
+            return false;
+        }
+        for (const button of root.querySelectorAll<HTMLButtonElement>("[data-ss-collapse-toggle]")) {
+            if (button.dataset.ssCollapseToggle === featureId && button.getAttribute("aria-expanded") === "false") {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 切换单个功能的折叠状态：冻结期间忽略；搜索模式下仅临时切换视图不写盘，普通模式下持久化到单文件。 */
+    /** 响应折叠模式变化（启用 / 禁用 / 默认态切换）：切换面板根类并原地同步全部行的折叠态。 */
+    private applyCollapseAvailability(): void {
+        const root = this.dialog?.element;
+        if (!root) {
+            return;
+        }
+        const enabled = isCollapseEnabled();
+        this.panelElement(root)?.classList.toggle(COLLAPSE_DISABLED_CLASS, !enabled);
+        this.syncAllCollapseStates();
+        log.info("collapse availability applied", {enabled});
+    }
+
+    private setFeatureCollapse(featureId: string, collapsed: boolean): void {
+        if (this.frozen || !isCollapseEnabled()) {
+            return;
+        }
+        log.info("toggling feature collapse state", {featureId, collapsed, searchActive: this.searchActive});
+        this.applyFeatureCollapse(featureId, collapsed, true);
+        if (this.searchActive) {
+            return;
+        }
+        void this.collapseStore.setCollapsed(featureId, collapsed).catch((error: unknown) => {
+            reportError("settings.collapse-state", error);
+        });
+    }
+
+    /** 将单个功能的折叠态同步到面板里所有包含该功能的页签（含多分类与不可用汇总页）。 */
+    private applyFeatureCollapse(featureId: string, collapsed: boolean, animate: boolean): void {
+        const root = this.dialog?.element;
+        if (!root) {
+            return;
+        }
+        root.querySelectorAll<HTMLElement>("[data-ss-tab-panel]").forEach((pane) => {
+            const featureRows = this.rowsByFeature(pane);
+            const rows = featureRows.get(featureId);
+            if (!rows || rows.length === 0) {
+                return;
+            }
+            const visiblePane = !pane.classList.contains("fn__none");
+            this.setFeatureDomCollapsed(pane, featureId, rows, collapsed, animate && visiblePane);
+            this.refreshChildMarks(featureRows);
+            this.refreshLastRow(pane);
+        });
+    }
+
+    /** 按存储中的最新状态同步整个面板（批量折叠/展开、默认折叠变化、失败回滚、退出搜索后调用）。 */
+    private syncAllCollapseStates(): void {
+        const root = this.dialog?.element;
+        if (!root || this.searchActive) {
+            return;
+        }
+        root.querySelectorAll<HTMLElement>("[data-ss-tab-panel]").forEach((pane) => {
+            const featureRows = this.rowsByFeature(pane);
+            featureRows.forEach((rows, featureId) => {
+                const subRow = rows.find((row) => row.classList.contains(COLLAPSIBLE_SUB_CLASS));
+                if (!subRow) {
+                    return;
+                }
+                const collapsed = this.collapseStore.isCollapsed(featureId);
+                if (subRow.classList.contains(COLLAPSED_SUB_CLASS) === collapsed) {
+                    return;
+                }
+                this.setFeatureDomCollapsed(pane, featureId, rows, collapsed, false);
+            });
+            this.refreshChildMarks(featureRows);
+            this.refreshLastRow(pane);
+        });
+    }
+
+    /** 在指定页签内更新单个功能的折叠 DOM 与平滑过渡动画。 */
+    private setFeatureDomCollapsed(
+        pane: HTMLElement,
+        featureId: string,
+        rows: HTMLElement[],
+        collapsed: boolean,
+        animate: boolean,
+    ): void {
+        const subRow = rows.find((row) => row.classList.contains(COLLAPSIBLE_SUB_CLASS));
+        if (!subRow) {
+            return;
+        }
+        const children = rows.filter((row) => row.classList.contains(CHILD_CLASS));
+        if (children.length === 0) {
+            return;
+        }
+        const animKey = `${pane.dataset.ssTabPanel ?? ""}::${featureId}`;
+        this.cancelCollapseAnimation(animKey);
+
+        subRow.classList.toggle(COLLAPSED_SUB_CLASS, collapsed);
+        const toggle = subRow.querySelector<HTMLButtonElement>("[data-ss-collapse-toggle]");
+        if (toggle) {
+            const label = this.collapseLabel(collapsed);
+            toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+            toggle.setAttribute("aria-label", label);
+            toggle.setAttribute("title", label);
+        }
+
+        const shouldAnimate = animate && !this.prefersReducedMotion(pane.ownerDocument);
+        if (!shouldAnimate) {
+            children.forEach((child) => child.classList.toggle(COLLAPSED_CHILD_CLASS, collapsed));
+            return;
+        }
+
+        const targetChildren = children.filter((child) => !child.classList.contains("fn__none"));
+        if (targetChildren.length === 0) {
+            children.forEach((child) => child.classList.toggle(COLLAPSED_CHILD_CLASS, collapsed));
+            return;
+        }
+
+        if (collapsed) {
+            const heights = targetChildren.map((child) => child.offsetHeight);
+            // jsdom 等无布局引擎环境里 offsetHeight 为 0，直接切换类名即可
+            if (heights.every((height) => height <= 0)) {
+                children.forEach((child) => child.classList.add(COLLAPSED_CHILD_CLASS));
+                return;
+            }
+            targetChildren.forEach((child, index) => {
+                child.classList.add(ANIMATING_CHILD_CLASS);
+                child.style.height = `${heights[index]}px`;
+            });
+            // 强制一次回流，确保浏览器把起始高度与收起态分成两次样式计算
+            void targetChildren[0].offsetHeight;
+            targetChildren.forEach((child) => {
+                child.style.height = "0px";
+                child.style.paddingTop = "0px";
+                child.style.paddingBottom = "0px";
+                child.style.opacity = "0";
+                child.style.borderBottomColor = "transparent";
+            });
+            this.animatingRows.set(animKey, targetChildren);
+            const timer = window.setTimeout(() => {
+                this.collapseTimers.delete(animKey);
+                this.animatingRows.delete(animKey);
+                this.resetAnimatingStyles(targetChildren);
+                children.forEach((child) => child.classList.add(COLLAPSED_CHILD_CLASS));
+                if (pane.isConnected) {
+                    this.refreshChildMarks(this.rowsByFeature(pane));
+                    this.refreshLastRow(pane);
+                }
+            }, COLLAPSE_ANIM_MS);
+            this.collapseTimers.set(animKey, timer);
+            return;
+        }
+
+        // 展开：先移出隐藏类量出自然高度，再从 0 过渡到自然高度
+        children.forEach((child) => child.classList.remove(COLLAPSED_CHILD_CLASS));
+        const heights = targetChildren.map((child) => child.offsetHeight);
+        if (heights.every((height) => height <= 0)) {
+            return;
+        }
+        targetChildren.forEach((child) => {
+            child.style.height = "0px";
+            child.style.paddingTop = "0px";
+            child.style.paddingBottom = "0px";
+            child.style.opacity = "0";
+            child.style.borderBottomColor = "transparent";
+            child.classList.add(ANIMATING_CHILD_CLASS);
+        });
+        void targetChildren[0].offsetHeight;
+        targetChildren.forEach((child, index) => {
+            child.style.height = `${heights[index]}px`;
+            child.style.removeProperty("padding-top");
+            child.style.removeProperty("padding-bottom");
+            child.style.removeProperty("border-bottom-color");
+            child.style.removeProperty("opacity");
+        });
+        this.animatingRows.set(animKey, targetChildren);
+        const timer = window.setTimeout(() => {
+            this.collapseTimers.delete(animKey);
+            this.animatingRows.delete(animKey);
+            this.resetAnimatingStyles(targetChildren);
+        }, COLLAPSE_ANIM_MS);
+        this.collapseTimers.set(animKey, timer);
+    }
+
+    private resetAnimatingStyles(rows: HTMLElement[]): void {
+        rows.forEach((row) => {
+            row.classList.remove(ANIMATING_CHILD_CLASS);
+            row.style.removeProperty("height");
+            row.style.removeProperty("padding-top");
+            row.style.removeProperty("padding-bottom");
+            row.style.removeProperty("opacity");
+            row.style.removeProperty("border-bottom-color");
+        });
+    }
+
+    private cancelCollapseAnimation(animKey: string): void {
+        const timer = this.collapseTimers.get(animKey);
+        if (timer !== undefined) {
+            window.clearTimeout(timer);
+            this.collapseTimers.delete(animKey);
+        }
+        const rows = this.animatingRows.get(animKey);
+        if (rows) {
+            this.animatingRows.delete(animKey);
+            this.resetAnimatingStyles(rows);
+        }
+    }
+
+    private clearAllCollapseAnimations(): void {
+        for (const animKey of [...this.collapseTimers.keys()]) {
+            this.cancelCollapseAnimation(animKey);
+        }
     }
 
     /** 收掉搜索留下的东西：快捷键监听、补帧与状态；幂等，面板关闭与重新打开都会走这里。 */

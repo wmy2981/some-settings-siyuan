@@ -21,6 +21,8 @@
   "panel.search.placeholder": "Пошук...",
   "panel.search.clear": "Очистити пошук",
   "panel.search.empty": "Нічого не знайдено",
+  "panel.collapse.collapse": "Згорнути підналаштування",
+  "panel.collapse.expand": "Розгорнути підналаштування",
   "panel.readonlyTip": "SiYuan перебуває в режимі лише читання або публікації, тому налаштування зберегти неможливо",
   "panel.patchInvalid": "Патч оголошень функцій .patch.yml недійсний і проігнорований",
   "panel.external.takeoverEnabled": "Керується плагіном «{plugin}» (увімкнено)",

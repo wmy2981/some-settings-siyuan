@@ -21,6 +21,8 @@
   "panel.search.placeholder": "搜尋...",
   "panel.search.clear": "清空搜尋",
   "panel.search.empty": "無結果",
+  "panel.collapse.collapse": "摺疊子設定",
+  "panel.collapse.expand": "展開子設定",
   "panel.readonlyTip": "目前處於唯讀或發佈模式，設定無法儲存",
   "panel.patchInvalid": "功能宣告補丁 .patch.yml 無效，已忽略",
   "panel.external.takeoverEnabled": "已由外掛「{plugin}」接管（已開啟）",

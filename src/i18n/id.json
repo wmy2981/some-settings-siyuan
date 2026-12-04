@@ -21,6 +21,8 @@
   "panel.search.placeholder": "Cari...",
   "panel.search.clear": "Hapus pencarian",
   "panel.search.empty": "Tidak ada hasil",
+  "panel.collapse.collapse": "Ciutkan sub-pengaturan",
+  "panel.collapse.expand": "Bentangkan sub-pengaturan",
   "panel.readonlyTip": "SiYuan sedang dalam mode hanya baca atau publikasi, sehingga pengaturan tidak dapat disimpan",
   "panel.patchInvalid": "Patch deklarasi fitur .patch.yml tidak valid dan diabaikan",
   "panel.external.takeoverEnabled": "Dikelola oleh plugin \"{plugin}\" (diaktifkan)",

@@ -21,6 +21,8 @@
   "panel.search.placeholder": "Szukaj...",
   "panel.search.clear": "Wyczyść wyszukiwanie",
   "panel.search.empty": "Brak wyników",
+  "panel.collapse.collapse": "Zwiń podustawienia",
+  "panel.collapse.expand": "Rozwiń podustawienia",
   "panel.readonlyTip": "SiYuan jest w trybie tylko do odczytu lub publikacji, więc ustawień nie można zapisać",
   "panel.patchInvalid": "Łatka deklaracji funkcji .patch.yml jest nieprawidłowa i została zignorowana",
   "panel.external.takeoverEnabled": "Zarządzane przez wtyczkę „{plugin}” (włączone)",

@@ -364,7 +364,8 @@ describe("show: render", () => {
     it("the feature row carries the name, description and switch, and the switch gets no row of its own", async () => {
         const {q, qa} = await open();
         const row = q('[data-ss-row="alpha::enabled"]');
-        expect(row?.tagName).toBe("LABEL");
+        // 无折叠按钮的开关行用 <label>，带折叠按钮的开关行用 div.some-settings-panel__sub--switch 并委托点击切换开关
+        expect(row?.tagName === "LABEL" || row?.classList.contains(`${PANEL_CLASS}__sub--switch`)).toBe(true);
         expect(row?.textContent).toContain("Alpha feature");
         expect(row?.textContent).toContain("Alpha description");
         // 整页里只有一处 enabled 开关

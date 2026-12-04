@@ -21,6 +21,8 @@
   "panel.search.placeholder": "Search...",
   "panel.search.clear": "Clear search",
   "panel.search.empty": "No results",
+  "panel.collapse.collapse": "Collapse sub-settings",
+  "panel.collapse.expand": "Expand sub-settings",
   "panel.readonlyTip": "SiYuan is in read-only or publish mode, so settings cannot be saved",
   "panel.patchInvalid": "The .patch.yml feature declaration patch is invalid and was ignored",
   "panel.external.takeoverEnabled": "Managed by plugin \"{plugin}\" (enabled)",

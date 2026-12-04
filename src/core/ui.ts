@@ -52,6 +52,30 @@ export const CHILD_CLASS = `${PANEL_CLASS}__child`;
  */
 export const LAST_CHILD_CLASS = `${CHILD_CLASS}--last`;
 
+/** 子设置行被折叠收起时的隐藏类名（与搜索/不可用专用的 `fn__none` 分离，避免互相覆盖）。 */
+export const COLLAPSED_CHILD_CLASS = `${CHILD_CLASS}--collapsed`;
+
+/** 子设置行折叠 / 展开过渡动画期间的临时类名。 */
+export const ANIMATING_CHILD_CLASS = `${CHILD_CLASS}--animating`;
+
+/** 包含可折叠子设置项的主行标记类。 */
+export const COLLAPSIBLE_SUB_CLASS = `${PANEL_CLASS}__sub--collapsible`;
+
+/** 主行处于折叠态时的标记类（用于旋转左侧箭头等视觉反馈）。 */
+export const COLLAPSED_SUB_CLASS = `${PANEL_CLASS}__sub--collapsed`;
+
+/** 主行左侧折叠箭头按钮的类名。 */
+export const COLLAPSE_BTN_CLASS = `${PANEL_CLASS}__collapse-btn`;
+
+/** 包含折叠按钮的主行标题容器类名（标题与折叠箭头紧邻同行排布）。 */
+export const TITLE_ROW_CLASS = `${PANEL_CLASS}__title-row`;
+
+/** 可折叠开关主行的标记类名（外层用 `<div>` 避免 `<button>` 落入 `<label>` 内，点击文案区域由面板委托切换开关）。 */
+export const SUB_SWITCH_CLASS = `${PANEL_CLASS}__sub--switch`;
+
+/** 折叠功能被禁用时挂在面板根上的状态类名（隐藏折叠箭头并恢复常规手型）。 */
+export const COLLAPSE_DISABLED_CLASS = `${PANEL_CLASS}--collapse-disabled`;
+
 /**
  * 给一段「某个功能名下面的全部子行」HTML 里的最后一行打上 `LAST_CHILD_CLASS`。
  *
@@ -294,20 +318,56 @@ export const selectControlHtml = (
  * 它照样带内核的分割线——分割线在功能行与它下面的第一个参数行之间必须留着，
  * 否则参数会看起来像挂在功能名上。
  */
+/** 功能主行左侧折叠箭头按钮的渲染参数。 */
+export interface SubtitleCollapseOptions {
+    featureId: string;
+    collapsed: boolean;
+    label: string;
+}
+
 export const subtitleRowHtml = (
     title: string,
     description?: string,
     control?: {key: string; html: string; toggles?: boolean;},
+    collapse?: SubtitleCollapseOptions,
 ): string => {
+    const collapseButton = collapse ?
+        `<button class="${COLLAPSE_BTN_CLASS}" type="button" data-ss-collapse-toggle="${
+            escapeHtml(collapse.featureId)
+        }" aria-expanded="${collapse.collapsed ? "false" : "true"}" aria-label="${escapeHtml(collapse.label)}" title="${
+            escapeHtml(collapse.label)
+        }"><svg aria-hidden="true"><use xlink:href="#iconRight"></use></svg></button>` :
+        "";
+    const main = collapse ?
+        `<div class="fn__flex-1 config-item__main"><div class="${TITLE_ROW_CLASS}"><div class="config-name">${
+            escapeHtml(title)
+        }</div>${collapseButton}</div>${
+            description ? `<div class="b3-label__text">${escapeHtml(description)}</div>` : ""
+        }</div>` :
+        mainHtml(title, description);
+    const collapseClasses = collapse ?
+        ` ${COLLAPSIBLE_SUB_CLASS}${collapse.collapsed ? ` ${COLLAPSED_SUB_CLASS}` : ""}` :
+        "";
     if (!control) {
-        return `<div class="b3-label config-item ${PANEL_CLASS}__sub">${mainHtml(title, description)}</div>`;
+        return `<div class="b3-label config-item ${PANEL_CLASS}__sub${collapseClasses}">${main}</div>`;
     }
-    // 整行可点：右边是开关时用 label 包住整行，点功能名（或它的说明）就等于点开关。
-    // 这与 switchRowHtml 的做法一致，也就是内核设置页里「点条目即切换」的行为。
-    // 拿下拉当开关的功能不能用 label：点功能名会顺手把下拉拉开，那是另一回事。
+    // 语义拆分：无子设置项的开关行保持 `<label>` 整行可点切开关；
+    // 带子设置项的可折叠主行外层用 `<div>` + `SUB_SWITCH_CLASS`，点击标题 / 说明 / 空白区域
+    // 展开或折叠子设置，只有点击右侧开关本身才切换启停，避免移动端误触。
+    if (control.toggles && collapse) {
+        return `<div class="fn__flex b3-label config-item ${PANEL_CLASS}__sub ${SUB_SWITCH_CLASS}${collapseClasses}" data-ss-row="${
+            escapeHtml(control.key)
+        }">
+    ${main}
+    <span class="fn__space"></span>
+    ${control.html}
+</div>`;
+    }
     const tag = control.toggles ? "label" : "div";
-    return `<${tag} class="fn__flex b3-label config-item ${PANEL_CLASS}__sub" data-ss-row="${escapeHtml(control.key)}">
-    ${mainHtml(title, description)}
+    return `<${tag} class="fn__flex b3-label config-item ${PANEL_CLASS}__sub${collapseClasses}" data-ss-row="${
+        escapeHtml(control.key)
+    }">
+    ${main}
     <span class="fn__space"></span>
     ${control.html}
 </${tag}>`;
@@ -638,7 +698,10 @@ export const PANEL_CSS = `
     .${PANEL_CLASS}__side,
     .${PANEL_CLASS}--search > .${PANEL_CLASS}__side,
     .${PANEL_CLASS}--mobile > .layout-tab-bar,
-    .${PANEL_CLASS}--search.${PANEL_CLASS}--mobile > .layout-tab-bar {
+    .${PANEL_CLASS}--search.${PANEL_CLASS}--mobile > .layout-tab-bar,
+    .${COLLAPSE_BTN_CLASS},
+    .${COLLAPSE_BTN_CLASS} svg,
+    .${PANEL_CLASS} .config-items > .${ANIMATING_CHILD_CLASS} {
         transition: none;
     }
 }
@@ -858,6 +921,88 @@ export const PANEL_CSS = `
 /* 最后一行：竖线到折角为止 */
 .${PANEL_CLASS} .config-items > .${CHILD_CLASS}--last::before {
     bottom: 50%;
+}
+/* 设置项折叠 -------------------------------------------------------------
+   折叠箭头紧跟在主功能标题文字右侧，不占用行左侧任何额外空间：
+   所有主功能行保持原本的左侧内边距与严格对齐，展开时箭头朝下（旋转 90°），
+   折叠时朝右（RTL 下朝左），带悬停 / 按压 / 聚焦反馈。 */
+.${PANEL_CLASS} .${TITLE_ROW_CLASS} {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+.${PANEL_CLASS} .${TITLE_ROW_CLASS} > .config-name {
+    min-width: 0;
+}
+.${PANEL_CLASS} .${COLLAPSE_BTN_CLASS} {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background-color: transparent;
+    color: var(--b3-theme-on-surface-light);
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease, transform .12s ease;
+}
+.${PANEL_CLASS} .${COLLAPSE_BTN_CLASS}:active {
+    transform: scale(.9);
+}
+.${PANEL_CLASS} .${COLLAPSE_BTN_CLASS}:focus-visible {
+    outline: 2px solid var(--b3-theme-primary);
+    outline-offset: -1px;
+}
+.${PANEL_CLASS} .${COLLAPSE_BTN_CLASS} svg {
+    width: 10px;
+    height: 10px;
+    fill: currentColor;
+    transform: rotate(90deg);
+    transition: transform .2s cubic-bezier(.2, 0, 0, 1);
+}
+.${PANEL_CLASS} .${COLLAPSED_SUB_CLASS} .${COLLAPSE_BTN_CLASS} svg {
+    transform: rotate(0deg);
+}
+[dir="rtl"] .${PANEL_CLASS} .${COLLAPSED_SUB_CLASS} .${COLLAPSE_BTN_CLASS} svg {
+    transform: rotate(180deg);
+}
+.${PANEL_CLASS} .config-item.${COLLAPSIBLE_SUB_CLASS}:not(.${PANEL_CLASS}__unavailable) {
+    cursor: pointer;
+}
+.${PANEL_CLASS}.${COLLAPSE_DISABLED_CLASS} .${COLLAPSE_BTN_CLASS} {
+    display: none !important;
+}
+.${PANEL_CLASS}.${COLLAPSE_DISABLED_CLASS} .config-item.${COLLAPSIBLE_SUB_CLASS}:not(.${SUB_SWITCH_CLASS}) {
+    cursor: default;
+}
+.${PANEL_CLASS}.${COLLAPSE_DISABLED_CLASS} .config-item.${SUB_SWITCH_CLASS}.${PANEL_CLASS}__taken-over {
+    cursor: default;
+}
+.${PANEL_CLASS}--mobile .${COLLAPSE_BTN_CLASS} svg {
+    width: 11px;
+    height: 11px;
+}
+/* 不可用条目整块禁用了指针事件，但仍允许点击左侧折叠箭头展开 / 收起以查看配置与不可用原因 */
+.${PANEL_CLASS} .config-item.${PANEL_CLASS}__unavailable .${COLLAPSE_BTN_CLASS} {
+    pointer-events: auto;
+    cursor: pointer;
+}
+/* 被折叠的子设置行：独立于 fn__none，搜索与不可用显隐互不干扰 */
+.${PANEL_CLASS} .config-items > .${COLLAPSED_CHILD_CLASS} {
+    display: none !important;
+}
+/* 折叠 / 展开过渡动画期间的子行样式 */
+.${PANEL_CLASS} .config-items > .${ANIMATING_CHILD_CLASS} {
+    overflow: hidden;
+    box-sizing: border-box;
+    will-change: height, opacity;
+    transition: height .2s cubic-bezier(.2, 0, 0, 1), opacity .16s ease,
+        padding-top .2s cubic-bezier(.2, 0, 0, 1), padding-bottom .2s cubic-bezier(.2, 0, 0, 1),
+        border-bottom-color .16s ease;
 }
 /* 面板里的文案统一常规字重：功能名（父项）与它下面的子设置项、动作行都不加粗。
    「哪个设置属于哪个功能」由子行的缩进与左侧那条层级引导线表达，不再靠字重——
@@ -1084,6 +1229,14 @@ export const PANEL_CSS = `
     .b3-dialog__body .${PANEL_CLASS} .b3-label.config-item,
     .b3-dialog__body .${PANEL_CLASS} .config-item {
         padding: 8px 10px;
+    }
+    .b3-dialog__body .${PANEL_CLASS} .${COLLAPSE_BTN_CLASS} {
+        width: 22px;
+        height: 22px;
+    }
+    .b3-dialog__body .${PANEL_CLASS} .${COLLAPSE_BTN_CLASS} svg {
+        width: 11px;
+        height: 11px;
     }
     /* 子行缩进跟着窄屏这 10px 走；选择器多带 .config-item 一级，才压得过上面那条简写 */
     .b3-dialog__body .${PANEL_CLASS} .b3-label.config-item.${CHILD_CLASS} {

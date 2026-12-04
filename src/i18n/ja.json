@@ -21,6 +21,8 @@
   "panel.search.placeholder": "検索...",
   "panel.search.clear": "検索をクリア",
   "panel.search.empty": "該当する項目はありません",
+  "panel.collapse.collapse": "サブ設定を折りたたむ",
+  "panel.collapse.expand": "サブ設定を展開",
   "panel.readonlyTip": "SiYuan は読み取り専用モードまたは公開モードのため、設定を保存できません",
   "panel.patchInvalid": "機能宣言パッチ .patch.yml が無効なため、無視しました",
   "panel.external.takeoverEnabled": "プラグイン「{plugin}」によって管理されています（有効）",

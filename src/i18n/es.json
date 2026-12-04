@@ -21,6 +21,8 @@
   "panel.search.placeholder": "Buscar...",
   "panel.search.clear": "Borrar la búsqueda",
   "panel.search.empty": "Sin resultados",
+  "panel.collapse.collapse": "Contraer subajustes",
+  "panel.collapse.expand": "Expandir subajustes",
   "panel.readonlyTip": "SiYuan está en modo de solo lectura o de publicación, así que los ajustes no se pueden guardar",
   "panel.patchInvalid": "El parche de declaración de funciones .patch.yml no es válido y se ha ignorado",
   "panel.external.takeoverEnabled": "Gestionado por el complemento «{plugin}» (activado)",

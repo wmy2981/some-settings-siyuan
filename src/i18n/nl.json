@@ -21,6 +21,8 @@
   "panel.search.placeholder": "Zoeken...",
   "panel.search.clear": "Zoekopdracht wissen",
   "panel.search.empty": "Geen resultaten",
+  "panel.collapse.collapse": "Subinstellingen samenvouwen",
+  "panel.collapse.expand": "Subinstellingen uitvouwen",
   "panel.readonlyTip": "SiYuan staat in de alleen-lezen- of publicatiemodus, dus instellingen kunnen niet worden opgeslagen",
   "panel.patchInvalid": "De patch .patch.yml met functiedeclaraties is ongeldig en is genegeerd",
   "panel.external.takeoverEnabled": "Beheerd door plug-in \"{plugin}\" (ingeschakeld)",

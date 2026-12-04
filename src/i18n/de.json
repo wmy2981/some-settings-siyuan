@@ -21,6 +21,8 @@
   "panel.search.placeholder": "Suchen...",
   "panel.search.clear": "Suche leeren",
   "panel.search.empty": "Keine Ergebnisse",
+  "panel.collapse.collapse": "Untereinstellungen einklappen",
+  "panel.collapse.expand": "Untereinstellungen ausklappen",
   "panel.readonlyTip": "SiYuan befindet sich im schreibgeschützten oder im Veröffentlichungsmodus, daher können Einstellungen nicht gespeichert werden",
   "panel.patchInvalid": "Der .patch.yml-Patch der Funktionsdeklaration ist ungültig und wurde ignoriert",
   "panel.external.takeoverEnabled": "Verwaltet vom Plugin „{plugin}“ (aktiviert)",
