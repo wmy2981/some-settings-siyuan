@@ -40,21 +40,35 @@ export const clampFontSize = (size: number): number =>
 
 const stepThreshold = (deltaMode: number): number => (deltaMode === 1 ? STEP_LINES : deltaMode === 2 ? 1 : STEP_PIXELS);
 
+/** 一次 wheel 事件的判定结果。 */
+export interface WheelDecision {
+    /** 这一步的方向：1 放大、-1 缩小、0 还没凑够一步或不算缩放。 */
+    step: -1 | 0 | 1;
+    /**
+     * 这一事件是否属于缩放手势（应当吃掉：`preventDefault` + `stopPropagation`）。
+     * 触摸板按住修饰键一次会连发几十个没凑够一步的小事件，浏览器对每一个都会做页面缩放，
+     * 所以只要手势成立、指针在正文里、以纵向为主就得吃掉，与凑没凑够一步无关。
+     */
+    consume: boolean;
+}
+
 /**
- * 建一个手势判定器。每次 wheel 事件喂一个样本，返回这一步的方向：1 放大、-1 缩小、0 不算缩放
- * （事件应当放行）。
+ * 建一个手势判定器。每次 wheel 事件喂一个样本，返回这一步的方向与是否要吃掉事件。
  *
  * 滚动量按单位累计，凑够一步才记一步：触摸板一次 Ctrl + 滚动会连发几十个小delta 的事件，
  * 不累计的话一秒就能从最小滚到最大。
  */
-export const createWheelGesture = (options: GestureOptions): (sample: WheelSample) => -1 | 0 | 1 => {
+export const createWheelGesture = (options: GestureOptions): (sample: WheelSample) => WheelDecision => {
     const now = options.now ?? (() => Date.now());
     const gap = options.gap ?? GESTURE_GAP_MS;
     let lastAt = Number.NEGATIVE_INFINITY;
     let burstIsZoom = false;
     let pending = 0;
 
-    return (sample: WheelSample): -1 | 0 | 1 => {
+    const keep = (step: -1 | 0 | 1): WheelDecision => ({step, consume: true});
+    const pass = (): WheelDecision => ({step: 0, consume: false});
+
+    return (sample: WheelSample): WheelDecision => {
         const modifier = options.isMac ? sample.metaKey : sample.ctrlKey;
         const at = now();
         if (at - lastAt > gap) {
@@ -68,12 +82,11 @@ export const createWheelGesture = (options: GestureOptions): (sample: WheelSampl
             // 剩下的滚动（多是惯性）即使再带上修饰键也不算
             burstIsZoom = false;
             pending = 0;
-            return 0;
+            return pass();
         }
         if (!burstIsZoom || !sample.inEditor || Math.abs(sample.deltaY) <= Math.abs(sample.deltaX)) {
-            return 0;
+            return pass();
         }
-        const sign = sample.deltaY < 0 ? 1 : -1;
         // 方向反了就从头累计，别把两个方向的量抵掉
         if (pending !== 0 && Math.sign(pending) !== Math.sign(sample.deltaY)) {
             pending = 0;
@@ -81,10 +94,10 @@ export const createWheelGesture = (options: GestureOptions): (sample: WheelSampl
         pending += sample.deltaY;
         const threshold = stepThreshold(sample.deltaMode);
         if (Math.abs(pending) < threshold) {
-            return 0;
+            return keep(0);
         }
         pending += sample.deltaY < 0 ? threshold : -threshold;
         // 向上滚放大，与浏览器和思源自己的快捷键一致
-        return sign;
+        return keep(sample.deltaY < 0 ? 1 : -1);
     };
 };

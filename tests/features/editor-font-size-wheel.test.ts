@@ -3,7 +3,8 @@
  *
  * 守三件事：
  * 1. **手势判定**：只有手势的第一个事件就带着修饰键才算缩放；普通滚动中途按 Ctrl
- *    （惯性滚动）不能被吃掉；修饰键中途松开也停；滚动量凑够一步才记一步。
+ *    （惯性滚动）不能被吃掉；修饰键中途松开也停；滚动量凑够一步才记一步，但手势里的
+ *    每个事件（触摸板没凑够一步的小事件也在内）都要吃掉，不能漏给浏览器做页面缩放。
  * 2. **走宿主自己的函数**：命中后调宿主导出的 `setEditorFontSize`，样式、行号、落盘都由
  *    它负责；这里不另写一份，也不自己发请求。
  * 3. **吃掉事件但守边界**：命中就 preventDefault（浏览器页面缩放不能一起发生），只读模式、
@@ -26,6 +27,7 @@ import {
     isMacPlatform,
     MAX_FONT_SIZE,
     MIN_FONT_SIZE,
+    type WheelDecision,
     type WheelSample,
 } from "../../src/features/editor-font-size-wheel/policy";
 import {mountEditorFontSizeWheel} from "../../src/features/editor-font-size-wheel/zoom";
@@ -41,6 +43,9 @@ interface SiyuanWithEditor {
         readonly: boolean;
     };
 }
+
+/** 只看判定结果的步数（放大 1 / 缩小 -1 / 没凑够或不算 0）。 */
+const stepOf = (decision: WheelDecision): number => decision.step;
 
 /** 鼠标滚轮一格的典型样本：像素单位、向上 100。 */
 const sample = (patch: Partial<WheelSample> = {}): WheelSample => ({
@@ -124,47 +129,64 @@ describe("ctrl + wheel changes the editor font size", () => {
         let at = 0;
         const gesture = createWheelGesture({isMac: false, now: () => at});
 
-        expect(gesture(sample({ctrlKey: false}))).toBe(0);
+        expect(stepOf(gesture(sample({ctrlKey: false})))).toBe(0);
         at += 100;
-        expect(gesture(sample())).toBe(0);
+        expect(stepOf(gesture(sample()))).toBe(0);
 
         at += 10_000;
-        expect(gesture(sample())).toBe(1);
+        expect(stepOf(gesture(sample()))).toBe(1);
         at += 100;
-        expect(gesture(sample({deltaY: 100}))).toBe(-1);
+        expect(stepOf(gesture(sample({deltaY: 100})))).toBe(-1);
         // 中途松开修饰键：这次手势到此为止，再按下也不算
         at += 100;
-        expect(gesture(sample({ctrlKey: false}))).toBe(0);
+        expect(stepOf(gesture(sample({ctrlKey: false})))).toBe(0);
         at += 100;
-        expect(gesture(sample())).toBe(0);
+        expect(stepOf(gesture(sample()))).toBe(0);
     });
 
     it("gesture: horizontal, zero, out-of-editor and mindmap samples are not consumed; mac uses cmd", () => {
         const at = 0;
         const gesture = createWheelGesture({isMac: false, now: () => at});
-        expect(gesture(sample({deltaX: 40}))).toBe(1);
-        expect(gesture(sample({deltaX: 120}))).toBe(0);
-        expect(gesture(sample({deltaY: 0, deltaX: 0}))).toBe(0);
-        expect(gesture(sample({inEditor: false}))).toBe(0);
-        expect(gesture(sample({ctrlKey: false, metaKey: true}))).toBe(0);
+        expect(stepOf(gesture(sample({deltaX: 40})))).toBe(1);
+        expect(stepOf(gesture(sample({deltaX: 120})))).toBe(0);
+        expect(stepOf(gesture(sample({deltaY: 0, deltaX: 0})))).toBe(0);
+        expect(stepOf(gesture(sample({inEditor: false})))).toBe(0);
+        expect(stepOf(gesture(sample({ctrlKey: false, metaKey: true})))).toBe(0);
 
         const mac = createWheelGesture({isMac: true, now: () => at});
-        expect(mac(sample({ctrlKey: false, metaKey: true}))).toBe(1);
-        expect(mac(sample())).toBe(0);
+        expect(stepOf(mac(sample({ctrlKey: false, metaKey: true})))).toBe(1);
+        expect(stepOf(mac(sample()))).toBe(0);
     });
 
     it("gesture: small deltas accumulate to a step per 100px (3 lines in line mode), and a direction change restarts the count", () => {
         const at = 0;
         const gesture = createWheelGesture({isMac: false, now: () => at});
-        expect(gesture(sample({deltaY: -30}))).toBe(0);
-        expect(gesture(sample({deltaY: -30}))).toBe(0);
-        expect(gesture(sample({deltaY: -40}))).toBe(1);
+        expect(stepOf(gesture(sample({deltaY: -30})))).toBe(0);
+        expect(stepOf(gesture(sample({deltaY: -30})))).toBe(0);
+        expect(stepOf(gesture(sample({deltaY: -40})))).toBe(1);
         // 方向反了：从头累计
-        expect(gesture(sample({deltaY: 80}))).toBe(0);
-        expect(gesture(sample({deltaY: 20}))).toBe(-1);
+        expect(stepOf(gesture(sample({deltaY: 80})))).toBe(0);
+        expect(stepOf(gesture(sample({deltaY: 20})))).toBe(-1);
         // 行单位：3 行一步
-        expect(gesture(sample({deltaY: -1, deltaMode: 1}))).toBe(0);
-        expect(gesture(sample({deltaY: -2, deltaMode: 1}))).toBe(1);
+        expect(stepOf(gesture(sample({deltaY: -1, deltaMode: 1})))).toBe(0);
+        expect(stepOf(gesture(sample({deltaY: -2, deltaMode: 1})))).toBe(1);
+        // 没凑够一步的小事件也要吃掉；手势不成立（修饰键没按）的才放行
+        expect(gesture(sample({deltaY: -30}))).toEqual({step: 0, consume: true});
+        expect(gesture(sample({ctrlKey: false}))).toEqual({step: 0, consume: false});
+    });
+
+    it("trackpad: sub-threshold deltas are consumed without a step, so page zoom never leaks", () => {
+        mount();
+
+        // 每一下都没凑够 100px：字号不动，但事件照样吃掉
+        expect(wheel({deltaY: -20})).toBe(true);
+        expect(wheel({deltaY: -30})).toBe(true);
+        expect(sizeNow()).toBe(16);
+        expect(mockState.fontSizes).toEqual([]);
+        // 凑够一步才改字号
+        expect(wheel({deltaY: -50})).toBe(true);
+        expect(sizeNow()).toBe(17);
+        expect(mockState.fontSizes).toEqual([{fontSize: 17, options: {notify: true}}]);
     });
 
     it("ctrl + wheel over the editor hands the next size to the host function and logs one line per gesture", () => {

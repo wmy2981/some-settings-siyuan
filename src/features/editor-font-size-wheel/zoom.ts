@@ -2,9 +2,10 @@
  * Ctrl + 滚轮调整编辑器字号的实现。
  *
  * 一条挂在 `document` 捕获阶段、`passive: false` 的 wheel 监听：命中缩放手势就
- * `preventDefault`（浏览器里 Ctrl + 滚轮是页面缩放，不能让它和字号缩放一起发生），
- * 然后调宿主自己导出的 `setEditorFontSize`：样式、代码块行号、标题编号的刷新和落盘
- * 都由它走原生的路（设置面板拖滑块、快捷键调字号用的是同一个函数），这里不另写一份。
+ * `preventDefault`（浏览器里 Ctrl + 滚轮是页面缩放，不能让它和字号缩放一起发生；触摸板
+ * 一次手势里没凑够一步的小事件同样要吃掉），然后调宿主自己导出的 `setEditorFontSize`：
+ * 样式、代码块行号、标题编号的刷新和落盘都由它走原生的路（设置面板拖滑块、快捷键调字号
+ * 用的是同一个函数），这里不另写一份。
  */
 import {setEditorFontSize} from "siyuan";
 import type {
@@ -47,7 +48,7 @@ export const mountEditorFontSizeWheel = (host: FeatureHost): FeatureInstance => 
     const onWheel = (event: WheelEvent): void => {
         const target = event.target;
         const element = target instanceof Element ? target : null;
-        const step = gesture({
+        const {step, consume} = gesture({
             deltaX: event.deltaX,
             deltaY: event.deltaY,
             deltaMode: event.deltaMode,
@@ -56,11 +57,15 @@ export const mountEditorFontSizeWheel = (host: FeatureHost): FeatureInstance => 
             inEditor: element !== null && element.closest(EDITOR_REGION) !== null &&
                 element.closest(MINDMAP_REGION) === null,
         });
+        if (!consume) {
+            return;
+        }
+        // 触摸板一次手势里的每个小事件浏览器都会做页面缩放，没凑够一步的那些也得吃掉
+        event.preventDefault();
+        event.stopPropagation();
         if (step === 0) {
             return;
         }
-        event.preventDefault();
-        event.stopPropagation();
         // 只读模式下宿主自己会拒绝改字号；事件已经吃掉，这里直接收手
         if (window.siyuan.config.readonly) {
             return;
