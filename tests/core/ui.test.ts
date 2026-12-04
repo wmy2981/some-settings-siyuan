@@ -595,6 +595,11 @@ describe("PANEL_CSS", () => {
         // 触屏的 :hover 会一直粘住，所以只在真有鼠标的设备上补 :hover，触屏走 :active
         expect(PANEL_CSS).toContain("@media (hover: hover)");
         expect(PANEL_CSS).toContain(`.config-items > .${INTERACTIVE_ROW_CLASS}:hover {`);
+        // 整行点了没反应的不给底色：被接管的纯开关主行、不可用条目
+        expect(PANEL_CSS).toContain(
+            `label.${INTERACTIVE_ROW_CLASS}.${PANEL_CLASS}__taken-over:hover`,
+        );
+        expect(PANEL_CSS).toContain(`.${INTERACTIVE_ROW_CLASS}.${PANEL_CLASS}__unavailable:hover`);
     });
 
     it("the interactive highlight stays square so it sits flush with the row divider", () => {

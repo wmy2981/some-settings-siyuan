@@ -39,6 +39,10 @@ import type {
     SettingField,
 } from "../../src/core/types";
 import type {FeatureActionContext} from "../../src/core/types";
+import {
+    COLLAPSIBLE_SUB_CLASS,
+    INTERACTIVE_ROW_CLASS,
+} from "../../src/core/ui";
 import {mockState} from "../mocks/siyuan";
 
 const PANEL_CLASS = "some-settings-panel";
@@ -654,6 +658,29 @@ describe("standalone settings window", () => {
         expect((root.ownerDocument.getElementById(`${PANEL_CLASS}-local-css`) as HTMLElement | null)?.textContent)
             .toContain(`.${PANEL_CLASS}__side`);
         panel.close();
+    });
+
+                panel.show();
+                expect(panel.isOpen).toBe(true);
+                return panel;
+            };
+
+            // 用户关面板：等窗口的轮询当场停掉，不等宿主回调、也不留到 30 秒超时
+            const closed = await open();
+            expect(vi.getTimerCount()).toBe(1);
+            closed.close();
+            expect(vi.getTimerCount()).toBe(0);
+
+            // 插件卸载：同样当场停掉，之后不会再报「窗口没建出对话框」
+            const disposed = await open();
+            expect(vi.getTimerCount()).toBe(1);
+            disposed.dispose();
+            expect(vi.getTimerCount()).toBe(0);
+            await vi.advanceTimersByTimeAsync(31_000);
+            expect(mockState.messages).toHaveLength(0);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });
 
@@ -2847,6 +2874,13 @@ describe("external control & notices", () => {
         expect(q<HTMLSelectElement>('[data-ss-select="switch-mode::scope"]')?.value).toBe("on");
         expect(q<HTMLSelectElement>('[data-ss-select="switch-mode::scope"]')?.disabled).toBe(true);
 
+        // 拿下拉当开关的主行补了提示行之后才可折叠：折叠按钮与整行点击的悬停底色一起补上
+        const selectMainRow = q('[data-ss-select="switch-mode::scope"]')!.closest(".config-item") as HTMLElement;
+        expect(selectMainRow.classList.contains(COLLAPSIBLE_SUB_CLASS)).toBe(true);
+        expect(selectMainRow.querySelector("[data-ss-collapse-toggle]")).not.toBeNull();
+        expect(selectMainRow.classList.contains(INTERACTIVE_ROW_CLASS)).toBe(true);
+        expect(selectMainRow.tagName).toBe("DIV");
+
         // 释放接管：控件恢复可编辑、保留改后的值、提示行移除
         api.releaseAll("live-plugin");
         expect(qa('[data-ss-switch="alpha::enabled"]').every((el) => (el as HTMLInputElement).checked)).toBe(true);
@@ -2855,6 +2889,15 @@ describe("external control & notices", () => {
         // 页签里最后一行标记保持正确
         const editorPane = root.querySelector<HTMLElement>('[data-ss-tab-panel="editor"]') as HTMLElement;
         expect(editorPane.querySelectorAll(".config-item--last-visible")).toHaveLength(1);
+
+        // 提示行撤掉后下拉开关主行回到不可折叠：折叠按钮与悬停底色一并收走，整行点了没反应就不该亮
+        const restoredRow = q('[data-ss-select="switch-mode::scope"]')!.closest(".config-item") as HTMLElement;
+        expect(restoredRow.classList.contains(COLLAPSIBLE_SUB_CLASS)).toBe(false);
+        expect(restoredRow.classList.contains(INTERACTIVE_ROW_CLASS)).toBe(false);
+        expect(restoredRow.querySelector("[data-ss-collapse-toggle]")).toBeNull();
+        // 开关主行的底色来自开关本身，提示行撤掉后仍然保留
+        const switchRow = q('[data-ss-switch="alpha::enabled"]')!.closest(".config-item") as HTMLElement;
+        expect(switchRow.classList.contains(INTERACTIVE_ROW_CLASS)).toBe(true);
     });
 
     it("renders special replacement tokens and HTML safely and stays consistent through search and clearAll", async () => {

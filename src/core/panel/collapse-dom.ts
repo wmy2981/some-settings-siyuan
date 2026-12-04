@@ -26,6 +26,7 @@ import {
     COLLAPSED_CHILD_CLASS,
     COLLAPSED_SUB_CLASS,
     COLLAPSIBLE_SUB_CLASS,
+    INTERACTIVE_ROW_CLASS,
     PANEL_CLASS,
     SUB_SWITCH_CLASS,
     TITLE_ROW_CLASS,
@@ -112,6 +113,9 @@ export class PanelCollapse {
      * 仅含开关/下拉的功能平时无子行、无折叠箭头；当外部插件动态写入黄色提示行时，
      * 补建左侧折叠按钮（若主行原为 `<label>` 则转为外层 `<div>` + 内部 `<label>` 保持开关整行可点）；
      * 当提示行被移除且不再有其他子行时，移除多余的折叠按钮。
+     *
+     * 整行点击的悬停底色跟着走：拿 selector 当开关的主行只有可折叠时整行才响应点击，
+     * 没有子行时整行点了没反应，不能留着底色（开关主行的底色来自开关本身，始终保留）。
      */
     syncFeatureCollapsibleHeader(pane: HTMLElement, featureId: string): void {
         const rows = rowsByFeature(pane).get(featureId);
@@ -129,6 +133,10 @@ export class PanelCollapse {
         if (hasChildren && !existingToggle) {
             const doc = pane.ownerDocument;
             const collapsed = !this.host.isSearchActive() && this.store.isCollapsed(featureId);
+            // `<label>` 是没有子行的开关主行，转成 <div> 后仍由开关撑着底色
+            if (subRow.tagName !== "LABEL" && !subRow.classList.contains(SUB_SWITCH_CLASS)) {
+                subRow.classList.add(INTERACTIVE_ROW_CLASS);
+            }
             const button = doc.createElement("button");
             button.className = COLLAPSE_BTN_CLASS;
             button.type = "button";
@@ -180,6 +188,9 @@ export class PanelCollapse {
                 }
             }
             subRow.classList.remove(COLLAPSIBLE_SUB_CLASS, COLLAPSED_SUB_CLASS);
+            if (!subRow.classList.contains(SUB_SWITCH_CLASS)) {
+                subRow.classList.remove(INTERACTIVE_ROW_CLASS);
+            }
             if (subRow.classList.contains(SUB_SWITCH_CLASS)) {
                 subRow.classList.remove(SUB_SWITCH_CLASS);
                 const restored = pane.ownerDocument.createElement("label");

@@ -1020,6 +1020,14 @@ export const PANEL_CSS = `
 .${PANEL_CLASS}.${COLLAPSE_DISABLED_CLASS} .config-items > .config-item.${COLLAPSIBLE_SUB_CLASS}:not(.${SUB_SWITCH_CLASS}):active {
     background-color: transparent;
 }
+/* 整行点了没反应的也不给底色：被外部接管的纯开关主行（开关已禁用）、不可用条目
+   （整块不响应指针，只有折叠箭头能点，悬停箭头不该把整行点亮） */
+.${PANEL_CLASS} .config-items > label.${INTERACTIVE_ROW_CLASS}.${PANEL_CLASS}__taken-over:hover,
+.${PANEL_CLASS} .config-items > label.${INTERACTIVE_ROW_CLASS}.${PANEL_CLASS}__taken-over:active,
+.${PANEL_CLASS} .config-items > .${INTERACTIVE_ROW_CLASS}.${PANEL_CLASS}__unavailable:hover,
+.${PANEL_CLASS} .config-items > .${INTERACTIVE_ROW_CLASS}.${PANEL_CLASS}__unavailable:active {
+    background-color: transparent;
+}
 /* 不可用条目整块禁用了指针事件，但仍允许点击左侧折叠箭头展开 / 收起以查看配置与不可用原因 */
 .${PANEL_CLASS} .config-item.${PANEL_CLASS}__unavailable .${COLLAPSE_BTN_CLASS} {
     pointer-events: auto;
