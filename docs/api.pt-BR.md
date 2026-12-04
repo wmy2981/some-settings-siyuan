@@ -107,22 +107,22 @@ export default class MyPlugin extends Plugin {
 
 ### 1. Modo de controle assumido (`takeover: true`)
 
-* Grava o arquivo de configuração do recurso e aplica imediatamente (montando ou desmontando o recurso);
+* Grava o arquivo de configuração do recurso e aplica imediatamente (montando ou desmontando o recurso).
 * O título, a descrição e o aviso amarelo permanecem nítidos no painel de configurações, enquanto **todos os controles
-  interativos daquele recurso ficam desativados e esmaecidos**;
+  interativos daquele recurso ficam desativados e esmaecidos**.
 * Uma linha de aviso amarela permanece sempre visível como última linha filha do recurso (mesmo que o valor já fosse o
-  mesmo);
+  mesmo).
 * **O bloqueio existe apenas em memória nesta execução**: seu plugin deve declarar o controle a cada inicialização e
   chamar `release()` / `releaseAll()` em `onunload()`. Se seu plugin for desativado, desinstalado ou não declarar
-  novamente após reiniciar, os controles são desbloqueados automaticamente;
+  novamente após reiniciar, os controles são desbloqueados automaticamente.
 * **Ao liberar o controle, o valor gravado na configuração é mantido** (não volta automaticamente ao valor anterior).
 
 ### 2. Modo sem controle assumido (`takeover: false`, padrão)
 
-* Grava o arquivo de configuração do recurso e aplica imediatamente **sem bloquear os controles**;
-* Exibe o aviso amarelo como última linha filha **somente quando o valor da configuração realmente mudou** (nenhum aviso é exibido se o valor já corresponder ao solicitado);
+* Grava o arquivo de configuração do recurso e aplica imediatamente **sem bloquear os controles**.
+* Exibe o aviso amarelo como última linha filha **somente quando o valor da configuração realmente mudou** (nenhum aviso é exibido se o valor já corresponder ao solicitado).
 * O aviso é salvo separadamente em `external-notices` no armazenamento do plugin (nunca misturado aos arquivos
-  `feature-*` nem às exportações) e persiste entre reinicializações;
+  `feature-*` nem às exportações) e persiste entre reinicializações.
 * Assim que o usuário editar qualquer ajuste desse recurso, ou limpar/importar as configurações, o aviso é removido.
 
 ## Métodos
@@ -209,7 +209,7 @@ seleção e valor desligado), valor atual, estado de execução, controles ativo
    são gravados (`unavailable`).
 3. **Conflitos entre múltiplos plugins (compartilhamento compatível + recusa em conflito)**:
    * Múltiplos plugins assumindo o mesmo recurso com o **mesmo valor alvo** compartilham o bloqueio; todos os detentores
-     são listados linha por linha no painel e os controles só são desbloqueados quando todos o liberarem;
+     são listados linha por linha no painel e os controles só são desbloqueados quando todos o liberarem.
    * Enquanto houver controle assumido, chamadas sem `takeover` ou com **valor alvo diferente** vindas de outro plugin
      retornam `conflict` (ordem de chegada).
 4. **Limpeza automática de plugins descarregados**: se um plugin for desativado ou desinstalado sem chamar

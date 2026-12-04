@@ -156,26 +156,26 @@ algum — a linha `skipped unknown …` no log detalhado é a única pista.
 distribuída com o plugin, e nenhum estado parcial é aplicado. (A única exceção é um id de funcionalidade
 ou uma chave de i18n desconhecidos: essa entrada é ignorada, veja acima.) Os motivos incluem:
 
-* erros de sintaxe YAML (a mensagem traz o número da linha);
+* erros de sintaxe YAML (a mensagem traz o número da linha).
 * uma chave de nível superior diferente de `features` e `i18n`, ou `features` que não seja um
-  mapeamento “id de funcionalidade → campos”;
-* um campo desconhecido, um valor de tipo errado;
+  mapeamento “id de funcionalidade → campos”.
+* um campo desconhecido, um valor de tipo errado.
 * uma seção `i18n` que não seja uma estrutura “idioma → chave → texto”, ou um valor (para uma chave que
   existe no idioma atual) que não seja uma string; uma string vazia também é rejeitada, enquanto uma
-  chave desconhecida é ignorada junto com o seu valor;
-* uma `category` inválida, uma interface inválida, uma interface duplicada;
+  chave desconhecida é ignorada junto com o seu valor.
+* uma `category` inválida, uma interface inválida, uma interface duplicada.
 * um número de versão inválido, ou um intervalo que acaba vazio porque `minAppVersion` ficou acima de
   `maxAppVersion` após a mesclagem com a declaração do código-fonte.
 
 Quando isso acontece:
 
 * o plugin inicia normalmente — a entrada de configurações, o painel de configurações e todas as outras
-  funcionalidades continuam funcionando; um patch quebrado nunca bloqueia nada;
+  funcionalidades continuam funcionando; um patch quebrado nunca bloqueia nada.
 * com o log detalhado ativado, o console mostra um `WARN` com o motivo (o conteúdo do arquivo nunca é
-  exibido);
+  exibido).
 * depois de cada abertura bem-sucedida do painel de configurações do plugin, uma mensagem não bloqueante
   avisa que o patch é inválido. O patch não tem linha no painel, então sem essa mensagem você só
-  descobriria o problema lendo o console;
+  descobriria o problema lendo o console.
 * um arquivo ausente, um arquivo vazio, um arquivo só com comentários, `features: {}` e `i18n: {}`
   significam “nenhuma substituição” e não geram erro algum.
 
@@ -195,15 +195,17 @@ Quando isso acontece:
 Só a sintaxe de que este arquivo realmente precisa é aceita; qualquer outra coisa é um erro, não um
 palpite:
 
-* mapeamentos em bloco, indentados apenas com espaços (dois espaços por nível é um bom padrão);
+* mapeamentos em bloco, indentados apenas com espaços (dois espaços por nível é um bom padrão).
 * valores: vazios (`key:`, `null`, `~`), `true` / `false`, texto simples, strings entre aspas simples e
-  duplas, listas em linha `[a, b]`, o mapeamento vazio `{}` e listas em bloco (um `- a` por linha);
+  duplas, listas em linha `[a, b]`, o mapeamento vazio `{}` e listas em bloco (um `- a` por linha).
 * comentários: uma linha inteira `# …`, ou `# …` depois de um valor separado por espaço (um `#` dentro
   de aspas não é comentário).
 
-Sem suporte: âncoras e aliases (`&` / `*`), múltiplos documentos (`---`), escalares em bloco (`|` / `>`),
-mapeamentos em linha diferentes de `{}`, tags (`!!`), indentação com tabulação e os booleanos ambíguos
-`yes` / `no` / `on` / `off` — escreva `true` / `false`.
+### Sem suporte
 
-> O patch é um ponto de entrada avançado: o plugin não promete que uma funcionalidade forçada a ser
-> ativada, ou uma cuja interface e limites de versão você alterou, funcione corretamente.
+Âncoras e aliases (`&` / `*`), múltiplos documentos (`---`), escalares em bloco (`|` / `>`), mapeamentos em
+linha diferentes de `{}`, tags (`!!`), indentação com tabulação e os booleanos ambíguos `yes` / `no` / `on` /
+`off` (use `true` / `false`).
+
+> **Observação:** O patch é um ponto de entrada avançado — o plugin não promete que uma funcionalidade forçada
+> a ser ativada, ou uma cuja interface e limites de versão você alterou, funcione corretamente.

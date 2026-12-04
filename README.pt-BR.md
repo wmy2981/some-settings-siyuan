@@ -105,7 +105,9 @@ de configurações.
    (Node 24 ou mais recente); a compilação gera o `package.zip` e um `dist/` plano; extraia `package.zip` ou copie o
    conteúdo de `dist/` para a mesma pasta.
 
-Depois abra **Configurações → Mercado → Baixado → Algumas configurações → Configurações**. Essa é a única entrada — o plugin
+### Como abrir o painel de configurações
+
+Abra **Configurações → Mercado → Baixado → Algumas configurações → Configurações**. Essa é a única entrada — o plugin
 não adiciona botão na barra superior, item na barra de status nem item de encaixe. Por padrão, o painel segue a sua própria
 configuração **Abrir configurações em uma janela independente**: uma janela independente quando ela está ativada, a
 caixa de diálogo habitual quando está desativada. Em **Este plugin → Como o painel de configurações abre**, você também

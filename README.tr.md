@@ -103,7 +103,9 @@ Kategoriler, her ayarın etkilediği yerel SiYuan özelliğine göre belirlenir 
    (Node 24 veya üzeri gerekir); derleme `package.zip` ve düz bir `dist/` oluşturur; `package.zip` dosyasını aynı
    klasöre çıkarın veya `dist/` içeriğini oraya kopyalayın.
 
-Ardından **Ayarlar → Mağaza → İndirildi → Bazı Ayarlar → Ayarlar** bölümünü açın. Tek giriş noktası burasıdır:
+### Ayarlar panelini açma
+
+**Ayarlar → Mağaza → İndirildi → Bazı Ayarlar → Ayarlar** bölümünü açın. Tek giriş noktası burasıdır:
 eklenti üst çubuk düğmesi, durum çubuğu öğesi ve dock öğesi eklemez. Varsayılan olarak panel, kendi
 **Ayarları ayrı bir pencerede aç** ayarınızı izler: açıksa ayrı bir pencerede, kapalıysa her zamanki iletişim kutusunda açılır.
 **Bu eklenti → Ayarlar panelinin açılma biçimi** altından, bu ayardan bağımsız olarak ayrı pencereye veya iletişim kutusuna da

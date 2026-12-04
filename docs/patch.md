@@ -152,33 +152,33 @@ clue.
 ships with the plugin, and no partial state is ever applied. (The only exception is an unknown
 feature id or i18n key: that entry is skipped, see above.) The reasons include:
 
-* YAML syntax errors (the message carries a line number);
+* YAML syntax errors (the message carries a line number).
 * a top-level key other than `features` and `i18n`, or `features` not being a "feature id → fields"
-  mapping;
-* an unknown field, a value of the wrong type;
+  mapping.
+* an unknown field, a value of the wrong type.
 * an `i18n` section that is not a "language → key → text" structure, or a value (for a key that
   exists in the current language) that is not a string; an empty string is rejected as well, while an
-  unknown key is skipped together with its value;
-* an invalid `category`, an invalid frontend, a duplicated frontend;
+  unknown key is skipped together with its value.
+* an invalid `category`, an invalid frontend, a duplicated frontend.
 * an invalid version number, or a range that ends up empty because `minAppVersion` is above
   `maxAppVersion` after merging with the source declaration.
 
 When that happens:
 
-* the plugin starts as usual — settings entry, settings panel and every other feature keep working;
-  a broken patch never blocks anything;
+* the plugin starts as usual — settings entry, settings panel and every other feature keep working.
+  a broken patch never blocks anything.
 * with detailed logging turned on, the console shows one `WARN` with the reason (the file content is
-  never echoed);
+  never echoed).
 * after every successful opening of the plugin's settings panel a non-blocking message tells you the
   patch is invalid. The patch has no row in the panel, so without that message you would only find out
-  by reading the console;
+  by reading the console.
 * a missing file, an empty file, a comments-only file, `features: {}` and `i18n: {}` all mean
   "no override" and produce no error at all.
 
 ## Maintenance boundaries
 
 * "Export configuration", "Import configuration" and "Clear this plugin's configuration" only touch
-  `feature-*` configuration files and internal plugin state files (`collapse-state`, `external-notices`);
+  `feature-*` configuration files and internal plugin state files (`collapse-state`, `external-notices`).
   they do **not** include `.patch.yml` and never modify it.
 * Uninstalling the plugin deletes nothing in the plugin storage directory: `.patch.yml` and every
   feature's configuration stay in place and apply again after a reinstall.
@@ -189,15 +189,17 @@ When that happens:
 
 Only the syntax this file actually needs is accepted; anything else is an error rather than a guess:
 
-* block mappings, indented with spaces only (two spaces per level is a good default);
+* block mappings, indented with spaces only (two spaces per level is a good default).
 * values: empty (`key:`, `null`, `~`), `true` / `false`, plain text, single- and double-quoted strings,
-  inline lists `[a, b]`, the empty mapping `{}` and block lists (one `- a` per line);
+  inline lists `[a, b]`, the empty mapping `{}` and block lists (one `- a` per line).
 * comments: a whole line `# …`, or `# …` after a value separated by whitespace (a `#` inside quotes
   is not a comment).
 
-Not supported: anchors and aliases (`&` / `*`), multiple documents (`---`), block scalars (`|` / `>`),
-inline mappings other than `{}`, tags (`!!`), tab indentation, and the ambiguous booleans
-`yes` / `no` / `on` / `off` — write `true` / `false` instead.
+### Not supported
 
-> The patch is an advanced entry point: the plugin does not promise that a feature forced on, or one
-> whose frontends and version limits you changed, will work correctly.
+Anchors and aliases (`&` / `*`), multiple documents (`---`), block scalars (`|` / `>`), inline mappings
+other than `{}`, tags (`!!`), tab indentation, and the ambiguous booleans `yes` / `no` / `on` / `off`
+(use `true` / `false` instead).
+
+> **Note:** The patch is an advanced entry point — the plugin does not promise that a feature forced on,
+> or one whose frontends and version limits you changed, will work correctly.

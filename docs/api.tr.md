@@ -107,21 +107,21 @@ export default class MyPlugin extends Plugin {
 
 ### 1. Devralma Modu (`takeover: true`)
 
-* Hedef özelliğin yapılandırma dosyasını günceller ve anında uygular;
+* Hedef özelliğin yapılandırma dosyasını günceller ve anında uygular.
 * Ayarlar panelinde başlık, açıklama ve sarı uyarı metni net biçimde görünmeye devam eder; yalnızca o özelliğe ait **tüm
-  etkileşimli denetimler devre dışı bırakılıp grileştirilir**;
-* Özelliğin son alt satırı olarak her zaman sarı uyarı satırı gösterilir (değer değişmemiş olsa bile);
+  etkileşimli denetimler devre dışı bırakılıp grileştirilir**.
+* Özelliğin son alt satırı olarak her zaman sarı uyarı satırı gösterilir (değer değişmemiş olsa bile).
 * **Devralma kilidi yalnızca mevcut oturumda bellekte tutulur**: eklentiniz her açılışta devralmayı yeniden bildirmeli
   ve `onunload()` içinde `release()` / `releaseAll()` çağırmalıdır. Eklentiniz devre dışı bırakılır, kaldırılır veya
-  yeniden başlatmada tekrar bildirmezse kilit otomatik olarak açılır;
+  yeniden başlatmada tekrar bildirmezse kilit otomatik olarak açılır.
 * **Devralma bırakıldığında yazılmış yapılandırma değeri korunur** (önceki değere otomatik geri dönülmez).
 
 ### 2. Devralmasız Mod (`takeover: false`, varsayılan)
 
-* Hedef özelliğin yapılandırma dosyasını günceller ve **denetimleri kilitlemeden** anında uygular;
-* Sarı uyarı satırını yalnızca **yapılandırma değeri gerçekten değiştiğinde** gösterir (ayar zaten istenen değerdeyse uyarı gösterilmez);
+* Hedef özelliğin yapılandırma dosyasını günceller ve **denetimleri kilitlemeden** anında uygular.
+* Sarı uyarı satırını yalnızca **yapılandırma değeri gerçekten değiştiğinde** gösterir (ayar zaten istenen değerdeyse uyarı gösterilmez).
 * Uyarı eklentinin özel depolama alanında `external-notices` dosyasında ayrı olarak saklanır (`feature-*` dosyalarına
-  veya dışa aktarıma karışmaz) ve yeniden başlatmalarda korunur;
+  veya dışa aktarıma karışmaz) ve yeniden başlatmalarda korunur.
 * Kullanıcı bu özelliğin herhangi bir ayarını düzenlediğinde ya da tüm yapılandırmayı temizleyip içe aktardığında uyarı
   otomatik olarak kaldırılır.
 
@@ -210,7 +210,7 @@ dahil), geçerli değerini, çalışma durumunu, etkin devralmaları ve kalıcı
    özellikler yazılmaz (`unavailable`).
 3. **Çoklu eklenti çakışmaları (uyumluysa paylaşım, çakışmada red)**:
    * Birden çok eklenti aynı özelliği **aynı hedef değerle** devralırsa kilidi birlikte tutar; tüm sahipler panelde
-     satır satır listelenir ve kilit yalnızca hepsi bıraktığında açılır;
+     satır satır listelenir ve kilit yalnızca hepsi bıraktığında açılır.
    * Devralınmış bir özellik için başka bir eklentinin devralmasız çağrısı veya **farklı hedef değerli** devralma
      çağrısı `conflict` ile reddedilir (ilk gelen önceliklidir).
 4. **Kaldırılan eklenti temizliği**: bir eklenti `releaseAll()` çağırmadan devre dışı bırakılır veya kaldırılırsa,
