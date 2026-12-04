@@ -152,6 +152,8 @@ export class CollapseStateStore {
     private loaded = false;
     private loading?: Promise<void>;
     private writeQueue: Promise<void> = Promise.resolve();
+    /** 清空代数：`clearAll()` 每执行一次加一，在途的读盘据此丢掉自己手里清空前的旧快照。 */
+    private clearGeneration = 0;
     /** 记录每个功能 id 最近一次被用户/批量写入的序号，避免旧写入失败时误回滚新改动。 */
     private readonly keySeq = new Map<string, number>();
     private editSeq = 0;
@@ -192,6 +194,8 @@ export class CollapseStateStore {
      * 从插件 petal 目录加载单文件 `collapse-state`。
      *
      * 多次并发调用复用同一次读盘；读盘期间若已有用户手动改动，保留这些改动不被旧快照覆盖。
+     * 读盘途中被 `clearAll()` 清过的话，手里那份快照已经作废：`clearAll()` 已把内存清空并标记
+     * 加载完成，这里直接丢掉快照，不能把清空前的旧记录写回来。
      */
     async load(): Promise<void> {
         if (this.loaded) {
@@ -201,7 +205,12 @@ export class CollapseStateStore {
             return this.loading;
         }
         const pending = (async () => {
+            const generation = this.clearGeneration;
             const raw = await readStoredFile(this.plugin, COLLAPSE_STATE_STORAGE);
+            if (generation !== this.clearGeneration) {
+                log.info(`${COLLAPSE_STATE_STORAGE} was cleared while loading; stale snapshot dropped`);
+                return;
+            }
             const parsed = parseCollapseStates(raw);
             this.committedStates = {...parsed};
             // 读盘期间如果用户已经手动点过某几项，保留用户的最新操作
@@ -255,10 +264,12 @@ export class CollapseStateStore {
     /**
      * 清空折叠状态文件（供「清除本插件配置」联动调用）。
      *
-     * 先排空在途写盘再删除文件，避免晚到的写入把文件重新建出来。
+     * 先排空在途写盘再删除文件，避免晚到的写入把文件重新建出来；在途的读盘由
+     * `clearGeneration` 作废，不会把清空前的旧快照写回内存。
      */
     async clearAll(): Promise<void> {
         if (isReadonly()) {
+            this.clearGeneration += 1;
             this.states = {};
             this.committedStates = {};
             this.keySeq.clear();
@@ -272,6 +283,7 @@ export class CollapseStateStore {
             if (!status.ok) {
                 throw new Error(status.detail);
             }
+            this.clearGeneration += 1;
             this.states = {};
             this.committedStates = {};
             this.keySeq.clear();
