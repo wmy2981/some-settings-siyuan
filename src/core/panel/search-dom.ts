@@ -142,8 +142,9 @@ export class PanelSearch {
     private searchKeys?: (event: KeyboardEvent) => void;
     /** 快捷键监听挂在哪份文档上：独立设置窗口模式下它不是插件所属窗口的那一份。 */
     private searchKeysDocument?: Document;
-    /** 恢复滚动位置的那一帧（个别内核算不到滚动高度时补一次）。 */
+    /** 恢复滚动位置的那一帧（个别内核算不到滚动高度时补一次），以及它排在哪个窗口上。 */
     private scrollFrame?: number;
+    private scrollFrameView?: Window;
     /** 移动端页签栏展开后，删掉过渡起点高度的那个定时器。 */
     private tabBarTimer?: number;
 
@@ -671,14 +672,19 @@ export class PanelSearch {
             });
         };
         apply();
-        if (typeof requestAnimationFrame !== "function") {
+        // 帧要排在面板所属的窗口上：独立设置窗口模式下主窗口被挡住时它的帧会停，
+        // 排到主窗口上这一帧就一直不跑
+        const view = root.ownerDocument.defaultView;
+        if (!view || typeof view.requestAnimationFrame !== "function") {
             return;
         }
         if (this.scrollFrame !== undefined) {
-            window.cancelAnimationFrame(this.scrollFrame);
+            this.scrollFrameView?.cancelAnimationFrame(this.scrollFrame);
         }
-        this.scrollFrame = requestAnimationFrame(() => {
+        this.scrollFrameView = view;
+        this.scrollFrame = view.requestAnimationFrame(() => {
             this.scrollFrame = undefined;
+            this.scrollFrameView = undefined;
             if (root.isConnected) {
                 apply();
             }
@@ -736,8 +742,9 @@ export class PanelSearch {
     dispose(): void {
         this.releaseSearchKeys();
         if (this.scrollFrame !== undefined) {
-            window.cancelAnimationFrame(this.scrollFrame);
+            this.scrollFrameView?.cancelAnimationFrame(this.scrollFrame);
             this.scrollFrame = undefined;
+            this.scrollFrameView = undefined;
         }
         if (this.tabBarTimer !== undefined) {
             window.clearTimeout(this.tabBarTimer);

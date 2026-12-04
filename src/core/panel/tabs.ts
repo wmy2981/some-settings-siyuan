@@ -63,8 +63,9 @@ export class PanelTabs {
     private tabTouched = false;
     /** 连续关闭 / 重开时页签写入按顺序完成，旧写入不能覆盖新值。 */
     private tabWriteQueue: Promise<void> = Promise.resolve();
-    /** 页签栏还没量到宽度时，下一帧补滚的那一次。 */
+    /** 页签栏还没量到宽度时，下一帧补滚的那一次，以及那一帧排在哪个窗口上。 */
     private revealFrame?: number;
+    private revealView?: Window;
 
     constructor(private readonly host: PanelTabsHost) {}
 
@@ -144,11 +145,19 @@ export class PanelTabs {
     private revealTab(id: string): void {
         // 上一帧要补滚的是别的页签：撤掉，按这一次的页签重新判断。
         this.cancelRevealFrame();
-        if (this.putTabInView(id) || typeof requestAnimationFrame !== "function") {
+        if (this.putTabInView(id)) {
             return;
         }
-        this.revealFrame = requestAnimationFrame(() => {
+        // 帧要排在面板所属的窗口上：独立设置窗口模式下主窗口被挡住时它的帧会停，
+        // 排到主窗口上这一帧就一直不跑
+        const view = this.host.root?.ownerDocument.defaultView;
+        if (!view || typeof view.requestAnimationFrame !== "function") {
+            return;
+        }
+        this.revealView = view;
+        this.revealFrame = view.requestAnimationFrame(() => {
             this.revealFrame = undefined;
+            this.revealView = undefined;
             this.putTabInView(id);
         });
     }
@@ -208,8 +217,9 @@ export class PanelTabs {
         if (this.revealFrame === undefined) {
             return;
         }
-        window.cancelAnimationFrame(this.revealFrame);
+        this.revealView?.cancelAnimationFrame(this.revealFrame);
         this.revealFrame = undefined;
+        this.revealView = undefined;
     }
 
     /**
