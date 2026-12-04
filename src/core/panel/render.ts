@@ -20,6 +20,7 @@ import type {
 } from "../external-api";
 import {categoryKey} from "../i18n-key";
 import {createLogger} from "../log";
+import {isFlatLayout} from "../panel-mode";
 import type {
     FeatureActionContext,
     FeatureCategory,
@@ -34,6 +35,7 @@ import {
     categoryEmptyHtml,
     COLLAPSE_DISABLED_CLASS,
     escapeHtml,
+    FLAT_LAYOUT_CLASS,
     externalNoticeRowHtml,
     isMobileFrontend,
     markLastChildRow,
@@ -49,6 +51,7 @@ import {
     subtitleRowHtml,
     switchControlHtml,
     switchRowHtml,
+    TABS_LAYOUT_CLASS,
     tabBarHtml,
     tabItemHtml,
     tabPaneHtml,
@@ -146,6 +149,11 @@ export class PanelRender {
         const readonly = isReadonly();
         const mobile = isMobileFrontend();
         const showUnavailable = isShowUnavailable();
+        // 布局由「插件自身」页签的 `settings-panel-layout` 功能决定：扁平化时不渲染页签，
+        // 每一页常驻文档流、分类名当分组小标题（与搜索结果的排布同构）。
+        const flat = isFlatLayout();
+        panel.classList.toggle(FLAT_LAYOUT_CLASS, flat);
+        panel.classList.toggle(TABS_LAYOUT_CLASS, !flat);
         panel.classList.toggle(SHOW_UNAVAILABLE_CLASS, showUnavailable);
         panel.classList.toggle(COLLAPSE_DISABLED_CLASS, !isCollapseEnabled());
         // 渲染前先清掉已经从宿主卸载的接管方，避免残留已停用插件的锁与提示
@@ -196,10 +204,11 @@ export class PanelRender {
                 icon: CATEGORY_ICONS[category],
             });
             // 分类名那一行是搜索结果的分组标题：平时收起，搜索时显示（见 searchGroupHtml）。
+            // 扁平化布局没有页签，它就是分类之间唯一的分界，所以始终显示。
             panes.push(tabPaneHtml(
                 category,
-                searchGroupHtml(category, this.host.t(categoryKey(category), category)) + body,
-                tabs.length === 1,
+                searchGroupHtml(category, this.host.t(categoryKey(category), category), !flat) + body,
+                flat || tabs.length === 1,
             ));
         });
         // 搜索结果里的「不可用」分组：把各分类里不可用的功能汇总到结果最底部，平时整页收起。
@@ -225,7 +234,6 @@ export class PanelRender {
             this.host.bindPanel(panel, false);
             return undefined;
         }
-        const items = tabs.map((tab, index) => tabItemHtml(tab, index === 0, mobile)).join("");
         // 搜索框两端各在自己的位置上：桌面端在内容区顶部（设置行上方），
         // 移动端在面板标题下方、页签栏上方。两端都不自动聚焦。
         const search = searchBoxHtml(this.host.t("panel.search.placeholder"), this.host.t("panel.search.clear"));
@@ -233,12 +241,24 @@ export class PanelRender {
         const empty = `<div class="${PANEL_CLASS}__empty ${PANEL_CLASS}__search-empty fn__none">${
             escapeHtml(this.host.t("panel.search.empty"))
         }</div>`;
-        panel.innerHTML = mobile ?
-            search + tabBarHtml(items) + tabViewsHtml("", panes.join(""), empty) :
-            tabSideHtml(items) + tabViewsHtml(search, panes.join(""), empty);
+        if (flat) {
+            // 扁平化：不渲染任何页签导航，每一页都留在文档流里，搜索框仍各在自己的位置上。
+            panel.innerHTML = mobile ?
+                search + tabViewsHtml("", panes.join(""), empty) :
+                tabViewsHtml(search, panes.join(""), empty);
+        } else {
+            const items = tabs.map((tab, index) => tabItemHtml(tab, index === 0, mobile)).join("");
+            panel.innerHTML = mobile ?
+                search + tabBarHtml(items) + tabViewsHtml("", panes.join(""), empty) :
+                tabSideHtml(items) + tabViewsHtml(search, panes.join(""), empty);
+        }
         this.host.bindPanel(panel, true);
-        log.info(`panel rendered with ${tabs.length} tab(s)`, tabs.map((tab) => tab.id));
-        return tabs[0].id;
+        log.info(`panel rendered with ${tabs.length} tab(s)`, {
+            layout: flat ? "flat" : "tabs",
+            categories: tabs.map((tab) => tab.id),
+        });
+        // 扁平化下没有「当前页签」：面板里所有分类同时可见。
+        return flat ? undefined : tabs[0].id;
     }
 
     /**

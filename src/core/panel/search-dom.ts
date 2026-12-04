@@ -18,6 +18,7 @@ import zhTWLocale from "../../i18n/zh-TW.json";
 import {isShowUnavailable} from "../availability";
 import {categoryKey} from "../i18n-key";
 import {createLogger} from "../log";
+import {isFlatLayout} from "../panel-mode";
 import {
     fieldOf,
     highlightSegments,
@@ -427,6 +428,8 @@ export class PanelSearch {
         if (!root) {
             return;
         }
+        // 扁平化布局本来就没有页签、分类名一直当分组小标题：退出搜索时不能把它们收回去。
+        const flat = isFlatLayout();
         // 去掉 `--search`：桌面端左侧栏、移动端页签栏一起按 CSS 过渡滑回来。
         // 页签栏的过渡起点还留着，展开完再把它删掉，让高度回到 auto。
         root.querySelector<HTMLElement>(`.${PANEL_CLASS}`)?.classList.remove(SEARCH_CLASS);
@@ -438,12 +441,12 @@ export class PanelSearch {
             pane.querySelectorAll<HTMLElement>(".config-item.fn__none").forEach((row) =>
                 row.classList.remove("fn__none")
             );
-            pane.querySelector<HTMLElement>("[data-ss-search-group]")?.classList.add("fn__none");
+            pane.querySelector<HTMLElement>("[data-ss-search-group]")?.classList.toggle("fn__none", !flat);
             refreshLastRow(pane);
             refreshChildMarks(rowsByFeature(pane));
         });
         this.clearHighlights(root);
-        if (this.host.currentTab) {
+        if (!flat && this.host.currentTab) {
             this.host.activateTab(this.host.currentTab);
         }
         // 搜索期间不可用条目一律收起（统一放在结果末尾的「不可用」分组里），

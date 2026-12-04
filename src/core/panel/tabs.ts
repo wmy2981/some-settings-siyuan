@@ -10,6 +10,7 @@ import type {Plugin} from "siyuan";
 import {storageNameOf} from "../config";
 import {reportError} from "../error";
 import {createLogger} from "../log";
+import {isFlatLayout} from "../panel-mode";
 import {
     readStoredFile,
     writeStoredFile,
@@ -57,6 +58,13 @@ export interface PanelTabsHost {
 export class PanelTabs {
     /** 当前页签；内存里先更新，关闭面板时再落盘。 */
     private currentTab?: FeatureCategory;
+    /**
+     * 用户真正落到过的最后一页（由 `activateTab()` 记下，恢复上次页签也算）。
+     *
+     * 切到扁平化布局再切回来时，用户应该回到原来那一页，而不是被扔回第一个页签：
+     * 扁平化下没有「当前页签」，`currentTab` 会变成 `undefined`，所以这里单独记一份。
+     */
+    private lastTab?: FeatureCategory;
     /** 上一次打开面板时从磁盘读到的状态，用来挡掉没有变化的重复写盘。 */
     private storedTab?: FeatureCategory;
     /** 用户已经手动选过页签后，迟到的读盘结果不能再抢回旧页签。 */
@@ -74,15 +82,25 @@ export class PanelTabs {
         return this.currentTab;
     }
 
-    /** 面板重绘会换掉所有页签：默认打开的页签由渲染结果给出（一个页签都没有时为 `undefined`）。 */
+    /** 面板重绘会换掉所有页签：默认打开的页签由渲染结果给出（扁平化布局下没有页签，传 `undefined`）。 */
     setCurrent(tab: FeatureCategory | undefined): void {
         this.currentTab = tab;
+    }
+
+    /** 扁平化 → 多页签：回到切走之前那一页（它还在时）。 */
+    restoreLastTab(): void {
+        const root = this.host.root;
+        if (!this.lastTab || !root?.querySelector(`[data-ss-tab="${this.lastTab}"]`)) {
+            return;
+        }
+        this.activateTab(this.lastTab);
     }
 
     /** 每次打开面板：上一次打开留下的页签状态属于那一次，先清掉。 */
     resetForShow(): void {
         this.tabTouched = false;
         this.storedTab = undefined;
+        this.lastTab = undefined;
         this.cancelRevealFrame();
     }
 
@@ -130,6 +148,8 @@ export class PanelTabs {
             pane.classList.toggle("fn__none", pane.dataset.ssTabPanel !== id);
         });
         this.currentTab = id as FeatureCategory;
+        // 记住用户真正落到过的那一页：扁平化下 currentTab 会变成 undefined，切回来时靠它找回
+        this.lastTab = id as FeatureCategory;
         this.revealTab(id);
     }
 
@@ -229,6 +249,10 @@ export class PanelTabs {
      * 页签可能因功能退役或前端不同而消失，只恢复当前确实存在的页签。
      */
     async restoreTab(generation: number): Promise<void> {
+        // 扁平化布局下没有页签：这里一个都不激活，否则会把其它分类整页藏起来。
+        if (isFlatLayout()) {
+            return;
+        }
         const stored = await readStoredFile(this.host.plugin, PANEL_STATE_FILE);
         if (!this.host.isCurrentGeneration(generation) || !this.host.isOpen || this.tabTouched) {
             return;

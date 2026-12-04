@@ -21,6 +21,9 @@
  *     .layout-tab-bar                 顶部页签（照抄内核代码片段弹窗）
  *     .some-settings-panel__views     同上
  *
+ * 用户在「插件自身」里选了扁平化布局时换成 `--flat`（不再是 `--tabs`）：页签整块不渲染，
+ * 每一页都留在文档流里、按分类顺序堆成一列，分类名作为分组小标题 —— 与搜索结果的排布同构。
+ *
  * 页签内部仍然是扁平的一层：行直接排在 `.config-items` 里，
  * 任何一层多余的分组容器都会让面板重新长出层级。
  */
@@ -29,6 +32,15 @@ import type {FeatureCategory} from "./types";
 
 /** 面板内的作用域类名，用于在插件自己的 CSS 里限定样式，不污染全局。 */
 export const PANEL_CLASS = "some-settings-panel";
+
+/**
+ * 面板布局在根节点上的两个状态类，由 `panel/render.ts` 按 `core/panel-mode.ts` 的标记切换。
+ *
+ * 多页签是基础样式；`--flat` 才是多出来的那一套：不渲染页签、每一页都平铺在文档流里、
+ * 分类名当分组小标题 —— 滚动与内边距和搜索结果共用同一段规则。
+ */
+export const TABS_LAYOUT_CLASS = `${PANEL_CLASS}--tabs`;
+export const FLAT_LAYOUT_CLASS = `${PANEL_CLASS}--flat`;
 
 /**
  * 子设置行的类名。
@@ -231,9 +243,10 @@ export const tabPaneHtml = (id: string, bodyHtml: string, active: boolean): stri
  *
  * 它排在页签内容的第一行，平时带 `fn__none` 收起 —— 搜索结果要把所有命中的分类拼成一列，
  * 分类名就是那一组的分组标题，而普通状态下分类由页签表达，标题不该出现。
+ * 扁平化布局下分类本来就没有页签，标题始终可见，所以由调用方传 `hidden = false`。
  */
-export const searchGroupHtml = (category: string, label: string): string =>
-    `<div class="${PANEL_CLASS}__group fn__none" data-ss-search-group="${escapeHtml(category)}">${
+export const searchGroupHtml = (category: string, label: string, hidden = true): string =>
+    `<div class="${PANEL_CLASS}__group${hidden ? " fn__none" : ""}" data-ss-search-group="${escapeHtml(category)}">${
         escapeHtml(label)
     }</div>`;
 
@@ -851,25 +864,33 @@ export const PANEL_CSS = `
     background-color: transparent;
     border-radius: 0;
 }
-/* 搜索结果视图 -----------------------------------------------------------
+/* 搜索结果视图与扁平化布局 -------------------------------------------------
    输入有效关键词后，所有命中的分类按声明顺序拼成一列：桌面端由 views 自己滚（每页不再
    各自占满整块、也不再分别滚动），移动端本来就是正常文档流、交给宿主的内容区滚。
    原来的分类导航（左侧页签列表 / 顶部页签栏）由 JS 收起，搜索框留在原处。
-   页签内容的内边距在这里归零：行有自己的内边距，再叠一层只会让结果左右缩进一大截。 */
-.${PANEL_CLASS}--search > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes {
+   页签内容的内边距在这里归零：行有自己的内边距，再叠一层只会让结果左右缩进一大截。
+
+   扁平化布局（--flat）用的是同一段规则：那里根本没有页签，每一页常驻文档流、
+   由同一列滚动，分类名当分组小标题。两套选择器写在一起，改一处两处一起走。 */
+.${PANEL_CLASS}--search > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes,
+.${PANEL_CLASS}--flat > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes {
     overflow-y: auto;
     overflow-x: hidden;
 }
-.${PANEL_CLASS}--search > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes > .${PANEL_CLASS}__view {
+.${PANEL_CLASS}--search > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes > .${PANEL_CLASS}__view,
+.${PANEL_CLASS}--flat > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes > .${PANEL_CLASS}__view {
     position: static;
     overflow: visible;
     /* 横向内边距与普通状态一致：结果列的分割线、文案不会因为搜索而左右跳一下 */
     padding: 0 24px;
 }
-.${PANEL_CLASS}--search.${PANEL_CLASS}--mobile > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes {
+.${PANEL_CLASS}--search.${PANEL_CLASS}--mobile > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes,
+.${PANEL_CLASS}--flat.${PANEL_CLASS}--mobile > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes {
     overflow: visible;
 }
 .${PANEL_CLASS}--search.${PANEL_CLASS}--mobile > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes >
+.${PANEL_CLASS}__view,
+.${PANEL_CLASS}--flat.${PANEL_CLASS}--mobile > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes >
 .${PANEL_CLASS}__view {
     position: static;
     overflow: visible;
@@ -1259,12 +1280,16 @@ export const PANEL_CSS = `
     }
     /* 窄屏下结果列的横向内边距也收到 10px，与普通状态的行一致 */
     .b3-dialog__body .${PANEL_CLASS}.${PANEL_CLASS}--search > .${PANEL_CLASS}__views >
+    .${PANEL_CLASS}__panes > .${PANEL_CLASS}__view,
+    .b3-dialog__body .${PANEL_CLASS}.${PANEL_CLASS}--flat > .${PANEL_CLASS}__views >
     .${PANEL_CLASS}__panes > .${PANEL_CLASS}__view {
         padding: 0 10px;
     }
     /* 移动端同样按 8px 走：进来搜（结果列）和没搜（普通行）时，行的分割线停在同一处，
-       否则一进搜索整列会横向挪 2px，搜索框也跟着对不齐。 */
+       否则一进搜索整列会横向挪 2px，搜索框也跟着对不齐。扁平化布局同理。 */
     .b3-dialog__body .${PANEL_CLASS}.${PANEL_CLASS}--search.${PANEL_CLASS}--mobile >
+    .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes > .${PANEL_CLASS}__view,
+    .b3-dialog__body .${PANEL_CLASS}.${PANEL_CLASS}--flat.${PANEL_CLASS}--mobile >
     .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes > .${PANEL_CLASS}__view {
         padding: 0 8px;
     }

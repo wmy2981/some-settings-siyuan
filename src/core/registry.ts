@@ -60,6 +60,7 @@ import pluginReminder from "../features/plugin-reminder";
 import recordingWindow from "../features/recording-window";
 import refCrumbsGuide from "../features/ref-crumbs-guide";
 import settingsCollapse from "../features/settings-collapse";
+import settingsPanelLayout from "../features/settings-panel-layout";
 import settingsSearch from "../features/settings-search";
 import settingsWindow from "../features/settings-window";
 import showUnavailableSettings from "../features/show-unavailable-settings";
@@ -79,6 +80,7 @@ export const FEATURES: FeatureDefinition[] = [
     showUnavailableSettings,
     settingsSearch,
     settingsCollapse,
+    settingsPanelLayout,
     settingsWindow,
     codeBlockLangEmpty,
     assetInfoMenu,

@@ -21,6 +21,10 @@
  * - 行与行之间保留内核 `.b3-label` 自带的分割线，只有整页的最后一行去掉
  * - 没有底部动作区：面板里不出现任何「保存 / 取消」按钮，宿主的动作区整块收起
  *
+ * 布局有两种，开关是「插件自身」页签的 `settings-panel-layout` 功能（默认多页签）：
+ * 上面那套多页签结构，或扁平化 —— 不分页签，全部功能按分类顺序平铺成一列，分类名当分组小标题，
+ * 与搜索结果的排布同构（`core/panel-mode.ts`）。切换后当场重排，不必关掉重开。
+ *
  * 滚动：桌面端每一页自己滚（`.some-settings-panel__view`），内容区不滚，页签栏不会被滚走；
  * 移动端的抽屉高度由宿主按内容量出来，所以整块面板按自然高度排版、由宿主的内容区滚动，
  * 页签栏吸顶。
@@ -83,6 +87,11 @@ import {type ExternalControlManager} from "./external-api";
 import {withoutMobileInputFocus} from "./frontend";
 import {preheatDialogLayer} from "./layer";
 import {createLogger} from "./log";
+import {
+    isFlatLayout,
+    panelLayoutMode,
+    subscribePanelLayoutMode,
+} from "./panel-mode";
 import {PanelActions} from "./panel/actions";
 import {PanelCollapse} from "./panel/collapse-dom";
 import {PanelEdits} from "./panel/edits";
@@ -217,6 +226,8 @@ export class SettingsPanel {
     private toggleUnsubscribe?: () => void;
     /** 「设置面板搜索」开关的订阅：开着面板时翻开关，搜索框立刻显隐。 */
     private searchToggleUnsubscribe?: () => void;
+    /** 「设置面板布局」的订阅：开着面板时切换布局，当场按新布局重排。 */
+    private layoutUnsubscribe?: () => void;
     /** 外部插件接管 / 提示状态的订阅：面板开着时实时同步控件与黄色提示。 */
     private externalUnsubscribe?: () => void;
     /** 设置项折叠状态的持久化存储（单文件 `collapse-state`）。 */
@@ -432,6 +443,8 @@ export class SettingsPanel {
                 this.toggleUnsubscribe = undefined;
                 this.searchToggleUnsubscribe?.();
                 this.searchToggleUnsubscribe = undefined;
+                this.layoutUnsubscribe?.();
+                this.layoutUnsubscribe = undefined;
                 this.externalUnsubscribe?.();
                 this.externalUnsubscribe = undefined;
                 this.collapseUnsubscribe?.();
@@ -545,9 +558,8 @@ export class SettingsPanel {
             return;
         }
         const content = ensureRegion(body, "b3-dialog__content");
-        content.innerHTML = `<div class="config ${PANEL_CLASS} ${PANEL_CLASS}--tabs${
-            mobile ? ` ${PANEL_CLASS}--mobile` : ""
-        }"></div>`;
+        // 布局类（`--tabs` / `--flat`）由 render() 按当前布局补上：它会随功能开关变化。
+        content.innerHTML = `<div class="config ${PANEL_CLASS}${mobile ? ` ${PANEL_CLASS}--mobile` : ""}"></div>`;
 
         if (mobile) {
             this.layout.applySheetLayout();
@@ -571,6 +583,12 @@ export class SettingsPanel {
         this.searchToggleUnsubscribe?.();
         this.searchToggleUnsubscribe = this.options.store.subscribe(SEARCH_FEATURE_ID, () => {
             this.applySearchAvailability();
+        });
+        // 「设置面板布局」：功能挂载 / 卸载会翻转 `core/panel-mode.ts` 里的标记，
+        // 面板按新布局当场重排（不需要关掉重开）。
+        this.layoutUnsubscribe?.();
+        this.layoutUnsubscribe = subscribePanelLayoutMode(() => {
+            this.applyPanelLayout();
         });
         // 外部插件调用 API 接管 / 释放 / 修改配置时，实时刷新对应功能的控件值、禁用态与黄色提示行。
         this.externalUnsubscribe?.();
@@ -622,6 +640,8 @@ export class SettingsPanel {
         this.collapseUnsubscribe = undefined;
         this.defaultCollapseUnsubscribe?.();
         this.defaultCollapseUnsubscribe = undefined;
+        this.layoutUnsubscribe?.();
+        this.layoutUnsubscribe = undefined;
         this.actions.dispose();
     }
 
@@ -668,6 +688,36 @@ export class SettingsPanel {
             this.search.updateSearch("");
         }
         log.info("search availability applied", {enabled});
+    }
+
+    /**
+     * 按「设置面板布局」此刻的状态把整块面板重排一遍（多页签 ⇄ 扁平化）。
+     *
+     * 两种布局的 DOM 结构不一样（页签导航在不在、每一页是否留在文档流里），所以这里不就地
+     * 改类名，而是整块重画 —— 重画之后控件事件、搜索框、折叠状态都由 `render()` 与
+     * `bindPanel()` 按当前声明重新接好。
+     *
+     * 重排会换掉整块 DOM，所以先把静默期里还没落盘的输入补写上：用户刚敲的字不能因为
+     * 换了个布局就丢掉。搜索状态属于旧 DOM（搜索框、结果视图都是重新生成的），一并清掉。
+     */
+    private applyPanelLayout(): void {
+        const root = this.root;
+        if (!root) {
+            return;
+        }
+        // 连续切两次时以最新布局为准：`render()` 每次现读标记，这里只在重画之后记一行
+        void this.edits.flushPending().then(() => {
+            if (!this.dialog) {
+                return;
+            }
+            this.search.dispose();
+            this.render();
+            if (!isFlatLayout()) {
+                // 切回多页签时回到切走之前那一页，而不是被扔回第一个页签
+                this.tabs.restoreLastTab();
+            }
+            log.info("panel layout re-applied", {layout: panelLayoutMode()});
+        });
     }
 
     /**

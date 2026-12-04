@@ -86,6 +86,7 @@ Kategoriler, her ayarın etkilediği yerel SiYuan özelliğine göre belirlenir 
 * Ayrıntılı günlük çıktısı
 * Kullanılamayan ayarları göster
 * Ayarlar panelinde arama
+* Ayarlar paneli düzeni (sekmeler veya düz liste)
 * Ayar öğelerini daraltma (yeni özellikler için varsayılan durum, tümünü daralt / genişlet)
 * Ayarlar panelinin açılma biçimi (SiYuan ayarını izle, ayrı pencere veya iletişim kutusu)
 * Bu eklentinin yapılandırmasını temizle
