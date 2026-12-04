@@ -33,6 +33,7 @@ import {
     setSearchEnabled,
 } from "../../src/core/search";
 import {SettingsPanel} from "../../src/core/setting-dialog";
+import {setSettingsWindowMode} from "../../src/core/settings-window";
 import type {
     FeatureDefinition,
     SettingField,
@@ -281,11 +282,14 @@ beforeEach(() => {
     // 「设置面板搜索」同样由功能挂载翻转；真实插件里它默认开启，测试按同一状态起步。
     setSearchEnabled(true);
     setDetailedLogging(true);
+    // 打开方式是模块级的模式（由 settings-window 功能挂载 / 卸载翻转）：测试之间必须复位。
+    setSettingsWindowMode("follow");
 });
 
 afterEach(() => {
     setSearchEnabled(false);
     setDetailedLogging(false);
+    setSettingsWindowMode("follow");
 });
 
 describe("show: render", () => {
@@ -609,6 +613,20 @@ describe("standalone settings window", () => {
         settingsWindowOf(true);
         await open();
         expect(mockState.settings[1].openInWindow).toBe(true);
+    });
+
+    it("the settings-window feature can pin the panel to a window or a dialog, whatever SiYuan says", async () => {
+        // 固定成独立窗口：思源没勾也开窗
+        settingsWindowOf(false);
+        setSettingsWindowMode("window");
+        await open();
+        expect(mockState.settings[0].openInWindow).toBe(true);
+
+        // 固定成弹窗：思源勾了也不开窗
+        settingsWindowOf(true);
+        setSettingsWindowMode("dialog");
+        await open();
+        expect(mockState.settings[1].openInWindow).toBe(false);
     });
 
     it("waits for the window to create the dialog and then renders the panel", async () => {

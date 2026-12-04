@@ -6,10 +6,15 @@
   `openInWindow`（较新的 petal 已经声明），所以只在 `setting-dialog.ts`（生命周期与编排）里做一处窄类型扩展
   （`SettingOptions` / `SettingWithDialog` / `createSetting()`），不要扩散成全局断言；
   升级 SDK 后把这处扩展删掉。
-* **打开方式跟随用户设置**：思源自己的「设置 - 应用 - 常规 - 在独立窗口中打开设置界面」
+* **打开方式默认跟随用户设置**：思源自己的「设置 - 应用 - 常规 - 在独立窗口中打开设置界面」
   （`window.siyuan.config.system.settingsWindow`，仅桌面 Electron 客户端）勾上时，
   面板按 `Setting({openInWindow: true})` 开到独立原生窗口里；没勾、或者旧宿主没有这个设置时
-  仍是弹窗。判定在 `inSettingsWindowMode()`，**每次打开现读**，跟着用户随时切换。
+  仍是弹窗。用户也可以在「插件自身」页签的 `settings-window` 功能里固定成「独立窗口」或
+  「非独立（弹窗）」，不再看思源那边的开关。判定只有一处：`core/settings-window.ts` 的
+  `openSettingsInWindow()`，**每次打开现读**（所以改完是下次打开生效），跟着用户随时切换。
+  那个功能的下拉就是开关：选「跟随思源」时不挂载，挂载时才把模式写进核心，卸载即退回跟随。
+  非桌面端由宿主兜底 —— `Setting.open()` 只在 desktop 前端才真的开窗，固定成独立窗口在移动端与
+  浏览器上仍是弹窗。
   设置窗口模式下 `Setting.close()` 还会替插件收掉那个窗口，关窗时宿主的销毁回调与弹窗一致，
   所以「关面板补写静默期改动」那条路径不用另写一份。除此之外还有三点与弹窗不同：
   * `Setting.open()` **异步**给出对话框：它只请宿主去开窗，那个窗口启动完（加载语言、外观与插件）

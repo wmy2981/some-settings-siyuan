@@ -27,6 +27,7 @@ import {
     setEffectiveFeatures,
 } from "../../src/core/registry";
 import {SEARCH_FEATURE_ID} from "../../src/core/search";
+import {SETTINGS_WINDOW_FEATURE_ID} from "../../src/core/settings-window";
 import {
     defineFeature,
     FEATURE_CATEGORIES,
@@ -66,6 +67,10 @@ describe("The registry itself", () => {
 
     it("The settings-collapse id matches the constant exported by core/collapse", () => {
         expect(featureById(COLLAPSE_FEATURE_ID)?.id).toBe(COLLAPSE_FEATURE_ID);
+    });
+
+    it("The settings-window id matches the constant exported by core/settings-window", () => {
+        expect(featureById(SETTINGS_WINDOW_FEATURE_ID)?.id).toBe(SETTINGS_WINDOW_FEATURE_ID);
     });
 
     it("ids use only lowercase letters, digits and hyphens", () => {

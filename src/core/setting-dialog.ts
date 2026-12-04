@@ -5,8 +5,9 @@
  * 因此移动端**不需要插件做任何事**就会被新版宿主渲染成底部抽屉（抓手、遮罩、拖动、
  * 返回键、可视视口与键盘避让全部由宿主接管），桌面端仍是居中的设置弹窗。
  *
- * 打开方式跟随用户在「设置 - 应用 - 常规」里的「在独立窗口中打开设置界面」：勾了就按
- * `Setting({openInWindow})` 请宿主把面板开到独立原生窗口里。那一条路径有两个额外约束 ——
+ * 打开方式默认跟随用户在「设置 - 应用 - 常规」里的「在独立窗口中打开设置界面」（「插件自身」页签的
+ * `settings-window` 功能可以固定成独立窗口或弹窗，见 `core/settings-window.ts`）：要开独立窗口就按
+ * `Setting({openInWindow})` 请宿主开。那一条路径有两个额外约束 ——
  * 对话框**异步**在**另一个窗口的文档**里建出来（`waitForWindowDialog()`），所以面板样式表与
  * 快捷键都按对话框自己的 `ownerDocument` 落位，不借插件所属窗口的 `document`。
  *
@@ -105,6 +106,10 @@ import {
     isSearchEnabled,
     SEARCH_FEATURE_ID,
 } from "./search";
+import {
+    openSettingsInWindow,
+    settingsWindowMode,
+} from "./settings-window";
 import {readStoredFile} from "./storage";
 import type {
     FeatureActionContext,
@@ -182,16 +187,6 @@ type SettingWithDialog = Setting & {
     close?: () => void;
 };
 type SettingConstructor = new(options: SettingOptions) => SettingWithDialog;
-
-/**
- * 用户在「设置 - 应用 - 常规」里勾的「在独立窗口中打开设置界面」
- * （`window.siyuan.config.system.settingsWindow`，仅桌面 Electron 客户端生效）。
- *
- * 仓库固定的 SDK 类型里还没有这个字段（较新的版本才声明），按可选读取：
- * 旧宿主没有它时是 `undefined`，面板照旧开在主窗口的对话框里。
- */
-const inSettingsWindowMode = (): boolean =>
-    (window.siyuan?.config?.system as {settingsWindow?: boolean;} | undefined)?.settingsWindow === true;
 
 /** 独立设置窗口模式下等它建出对话框的轮询间隔与上限。 */
 const SETTINGS_WINDOW_POLL_MS = 50;
@@ -398,14 +393,16 @@ export class SettingsPanel {
         if (this.setting) {
             return;
         }
-        // 打开方式跟随用户在「设置 - 应用 - 常规」里的选择：勾了「在独立窗口中打开设置界面」
-        // 就请宿主把本插件的设置也开到独立窗口里，没勾（或旧宿主没有这个设置）仍是弹窗。
-        const openInWindow = inSettingsWindowMode();
+        // 打开方式默认跟随用户在「设置 - 应用 - 常规」里的选择：勾了「在独立窗口中打开设置界面」
+        // 就请宿主把本插件的设置也开到独立窗口里，没勾（或旧宿主没有这个设置）仍是弹窗；
+        // 用户在「插件自身」页签固定成独立窗口 / 弹窗时不再看思源那边的开关。每次打开现读。
+        const openInWindow = openSettingsInWindow();
         const mobile = isMobileFrontend();
         log.info("opening the settings panel", {
             frontend: mobile ? "mobile" : "desktop",
             features: this.options.features.length,
             settingsWindow: openInWindow,
+            openMode: settingsWindowMode(),
         });
 
         const generation = ++this.showGeneration;

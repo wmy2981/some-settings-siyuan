@@ -87,6 +87,7 @@ Categories follow the native SiYuan feature each setting affects, and match the 
 * Show unavailable settings
 * Settings panel search
 * Setting item folding (default state for new features, collapse/expand all)
+* How the settings panel opens (follow SiYuan, separate window or dialog)
 * Clear this plugin's configuration
 * About this plugin
 * Import and export this plugin's configuration
@@ -103,8 +104,10 @@ Categories follow the native SiYuan feature each setting affects, and match the 
    build writes `package.zip` and a flat `dist/`, unzip either into the same folder.
 
 Then open **Settings → Marketplace → Downloaded → Some Settings → Settings**. That is the only entry point — the
-plugin adds no top bar button, no status bar item and no dock item. The panel follows your own
-**Open settings in a separate window** setting: a separate window when it is on, the usual dialog when it is off.
+plugin adds no top bar button, no status bar item and no dock item. By default the panel follows your own
+**Open settings in a separate window** setting: a separate window when it is on, the usual dialog when it
+is off. Under **This plugin → How the settings panel opens** you can also pin it to a separate window or
+to the dialog regardless of that setting.
 
 ## Advanced Use
 

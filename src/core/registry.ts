@@ -61,6 +61,7 @@ import recordingWindow from "../features/recording-window";
 import refCrumbsGuide from "../features/ref-crumbs-guide";
 import settingsCollapse from "../features/settings-collapse";
 import settingsSearch from "../features/settings-search";
+import settingsWindow from "../features/settings-window";
 import showUnavailableSettings from "../features/show-unavailable-settings";
 import tabAutoClose from "../features/tab-auto-close";
 import tabTitleMarkdown from "../features/tab-title-markdown";
@@ -78,6 +79,7 @@ export const FEATURES: FeatureDefinition[] = [
     showUnavailableSettings,
     settingsSearch,
     settingsCollapse,
+    settingsWindow,
     codeBlockLangEmpty,
     assetInfoMenu,
     assetsNewFile,
