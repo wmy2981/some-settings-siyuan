@@ -77,6 +77,15 @@ export const SUB_SWITCH_CLASS = `${PANEL_CLASS}__sub--switch`;
 export const COLLAPSE_DISABLED_CLASS = `${PANEL_CLASS}--collapse-disabled`;
 
 /**
+ * 交互行底色类名：开关行与可折叠主行共用同一套反馈。
+ *
+ * 这两类行都是整行响应点击（`<label>` 点哪儿都切开关、主行点哪儿都展开 / 折叠），
+ * 鼠标悬停或手指按下时要铺一层与思源列表项相同的浅灰底（规则见 `PANEL_CSS`）。
+ * 拿下拉当开关的行点整行不触发任何动作，不带这个类。
+ */
+export const INTERACTIVE_ROW_CLASS = `${PANEL_CLASS}__interactive`;
+
+/**
  * 给一段「某个功能名下面的全部子行」HTML 里的最后一行打上 `LAST_CHILD_CLASS`。
  *
  * 与 `setting-dialog.ts` 的 `markLastRow()` 同一套做法：认的是最后一个带 `CHILD_CLASS`
@@ -348,14 +357,17 @@ export const subtitleRowHtml = (
     const collapseClasses = collapse ?
         ` ${COLLAPSIBLE_SUB_CLASS}${collapse.collapsed ? ` ${COLLAPSED_SUB_CLASS}` : ""}` :
         "";
+    // 整行响应点击的两类主行（开关行、可折叠主行）才有悬停 / 按下底色；
+    // 拿下拉当开关的主行点整行不触发任何动作，不给底色。
+    const interactiveClass = collapse || control?.toggles ? ` ${INTERACTIVE_ROW_CLASS}` : "";
     if (!control) {
-        return `<div class="b3-label config-item ${PANEL_CLASS}__sub${collapseClasses}">${main}</div>`;
+        return `<div class="b3-label config-item ${PANEL_CLASS}__sub${collapseClasses}${interactiveClass}">${main}</div>`;
     }
     // 语义拆分：无子设置项的开关行保持 `<label>` 整行可点切开关；
     // 带子设置项的可折叠主行外层用 `<div>` + `SUB_SWITCH_CLASS`，点击标题 / 说明 / 空白区域
     // 展开或折叠子设置，只有点击右侧开关本身才切换启停，避免移动端误触。
     if (control.toggles && collapse) {
-        return `<div class="fn__flex b3-label config-item ${PANEL_CLASS}__sub ${SUB_SWITCH_CLASS}${collapseClasses}" data-ss-row="${
+        return `<div class="fn__flex b3-label config-item ${PANEL_CLASS}__sub ${SUB_SWITCH_CLASS}${collapseClasses}${interactiveClass}" data-ss-row="${
             escapeHtml(control.key)
         }">
     ${main}
@@ -364,7 +376,7 @@ export const subtitleRowHtml = (
 </div>`;
     }
     const tag = control.toggles ? "label" : "div";
-    return `<${tag} class="fn__flex b3-label config-item ${PANEL_CLASS}__sub${collapseClasses}" data-ss-row="${
+    return `<${tag} class="fn__flex b3-label config-item ${PANEL_CLASS}__sub${collapseClasses}${interactiveClass}" data-ss-row="${
         escapeHtml(control.key)
     }">
     ${main}
@@ -373,7 +385,7 @@ export const subtitleRowHtml = (
 </${tag}>`;
 };
 
-/** 原生风格的开关行。 */
+/** 原生风格的开关行（整行可点切开关，所以带交互底色）。 */
 export const switchRowHtml = (
     key: string,
     title: string,
@@ -381,7 +393,9 @@ export const switchRowHtml = (
     description?: string,
     disabled = false,
 ): string =>
-    `<label class="fn__flex b3-label config-item ${CHILD_CLASS}" data-ss-row="${escapeHtml(key)}">
+    `<label class="fn__flex b3-label config-item ${CHILD_CLASS} ${INTERACTIVE_ROW_CLASS}" data-ss-row="${
+        escapeHtml(key)
+    }">
     ${mainHtml(title, description)}
     <span class="fn__space"></span>
     ${switchControlHtml(key, title, checked, disabled)}
@@ -985,6 +999,26 @@ export const PANEL_CSS = `
 .${PANEL_CLASS}--mobile .${COLLAPSE_BTN_CLASS} svg {
     width: 11px;
     height: 11px;
+}
+/* 交互行底色 -------------------------------------------------------------
+   开关行（整行点哪儿都切开关）与可折叠主行（整行点哪儿都展开 / 折叠）给出
+   与思源列表项相同的浅灰底 --b3-list-hover —— 内核 .b3-list--background .b3-list-item
+   用的就是这个变量。底色四边都是直角：行的底边正是内核画的那条分割线，
+   一旦加圆角，底色和分割线就会在两端错开。
+   触屏没有真正的悬停（:hover 会一直粘在最后按过的那一行上），所以触屏只看 :active，
+   桌面端才补 :hover —— 与内核工具栏按钮的写法一致。 */
+.${PANEL_CLASS} .config-items > .${INTERACTIVE_ROW_CLASS}:active {
+    background-color: var(--b3-list-hover);
+}
+@media (hover: hover) {
+    .${PANEL_CLASS} .config-items > .${INTERACTIVE_ROW_CLASS}:hover {
+        background-color: var(--b3-list-hover);
+    }
+}
+/* 折叠功能被禁用时主行不再响应点击，底色一并收回；开关主行照旧，它还能切开关 */
+.${PANEL_CLASS}.${COLLAPSE_DISABLED_CLASS} .config-items > .config-item.${COLLAPSIBLE_SUB_CLASS}:not(.${SUB_SWITCH_CLASS}):hover,
+.${PANEL_CLASS}.${COLLAPSE_DISABLED_CLASS} .config-items > .config-item.${COLLAPSIBLE_SUB_CLASS}:not(.${SUB_SWITCH_CLASS}):active {
+    background-color: transparent;
 }
 /* 不可用条目整块禁用了指针事件，但仍允许点击左侧折叠箭头展开 / 收起以查看配置与不可用原因 */
 .${PANEL_CLASS} .config-item.${PANEL_CLASS}__unavailable .${COLLAPSE_BTN_CLASS} {
