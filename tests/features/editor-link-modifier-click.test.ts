@@ -3,7 +3,8 @@
  *
  * 守四件事：
  * 1. **只拦该拦的**：可编辑正文里的网页链接、块链接、块引用，没按修饰键的真实点击才拦；
- *    Ctrl / Cmd 点击、选中文字后的点击、只读正文、预览、嵌入块、数据库、程序补发的 click 一律放行。
+ *    Ctrl / Cmd / Alt / Shift 点击、选中文字后的点击、只读正文、预览、嵌入块、数据库、
+ *    程序补发的 click 一律放行。
  * 2. **拦的方式**：事件不再到达正文自己的 click 监听（宿主在那里打开链接），而不是替宿主
  *    做任何事；打开放行时也完全不插手。
  * 3. **全局处理照常**：拦下后在正文父节点补发一次 click，挂在 window 上的全局处理收得到。
@@ -159,10 +160,13 @@ describe("editor-link-modifier-click: policy", () => {
         expect(shouldBlockLinkClick({...base, ...patch})).toBe(false);
     });
 
-    it("accepts either Ctrl or Cmd as the modifier", () => {
-        expect(hasLinkModifier({ctrlKey: false, metaKey: false})).toBe(false);
-        expect(hasLinkModifier({ctrlKey: true, metaKey: false})).toBe(true);
-        expect(hasLinkModifier({ctrlKey: false, metaKey: true})).toBe(true);
+    it("accepts Ctrl, Cmd, Alt and Shift as modifiers", () => {
+        expect(hasLinkModifier({altKey: false, ctrlKey: false, metaKey: false, shiftKey: false})).toBe(false);
+        expect(hasLinkModifier({altKey: false, ctrlKey: true, metaKey: false, shiftKey: false})).toBe(true);
+        expect(hasLinkModifier({altKey: false, ctrlKey: false, metaKey: true, shiftKey: false})).toBe(true);
+        // 思源自己拿 Alt / Shift 当「分屏打开」的快捷键，不能被当成普通点击拦下
+        expect(hasLinkModifier({altKey: true, ctrlKey: false, metaKey: false, shiftKey: false})).toBe(true);
+        expect(hasLinkModifier({altKey: false, ctrlKey: false, metaKey: false, shiftKey: true})).toBe(true);
     });
 });
 
@@ -228,6 +232,20 @@ describe("editor-link-modifier-click: mounted", () => {
         expect(fixture.editorClicks).toEqual([withCtrl, withMeta]);
         expect(fixture.parentClicks).toHaveLength(0);
         expect(fixture.windowClicks).toHaveLength(0);
+    });
+
+    it("leaves the host's split-screen shortcuts (Alt + click, Shift + click) alone, on refs too", () => {
+        mount();
+        const link = buildEditor();
+        const withAlt = click(clickTarget(), {altKey: true});
+        const withShift = click(clickTarget(), {shiftKey: true});
+        expect(link.editorClicks).toEqual([withAlt, withShift]);
+        expect(link.parentClicks).toHaveLength(0);
+
+        const ref = buildEditor({ref: true});
+        const refAlt = click(ref.wysiwyg.querySelector("[data-type~='block-ref']") as HTMLElement, {altKey: true});
+        expect(ref.editorClicks).toEqual([refAlt]);
+        expect(ref.parentClicks).toHaveLength(0);
     });
 
     it("stays out of the way outside links and outside the editable editor", () => {
