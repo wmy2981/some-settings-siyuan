@@ -169,6 +169,11 @@ export class PanelActions {
                 !collapsibleHeader.classList.contains(UNAVAILABLE_CLASS) &&
                 !target?.closest?.("a, button, input, select, textarea, label")
             ) {
+                // 在标题 / 说明上拖选文字，松手时浏览器照样补一次 click：有选区就不是要点这一行
+                const selection = collapsibleHeader.ownerDocument.defaultView?.getSelection();
+                if (selection && !selection.isCollapsed) {
+                    return;
+                }
                 if (!isCollapseEnabled()) {
                     if (collapsibleHeader.classList.contains(SUB_SWITCH_CLASS)) {
                         const switchInput = collapsibleHeader.querySelector<HTMLInputElement>("[data-ss-switch]");

@@ -246,6 +246,37 @@ describe("CollapseStateStore", () => {
         expect(await plugin.loadData(COLLAPSE_STATE_STORAGE)).toBe("");
     });
 
+    it.each([
+        ["writable", false],
+        ["readonly", true],
+    ])("clearAll during an in-flight load never lets the stale snapshot come back (%s)", async (_name, readonly) => {
+        const plugin = new FakePlugin();
+        window.siyuan.config.readonly = readonly;
+        await plugin.saveData(COLLAPSE_STATE_STORAGE, {"modal-blur": true});
+        // 第一次读盘卡住：模拟启动预读还没回来时用户点了「清除本插件配置」
+        const originalLoad = plugin.loadData.bind(plugin);
+        let releaseLoad: () => void = () => undefined;
+        plugin.loadData = vi.fn((name: string) => {
+            // 磁盘内容在读的那一刻就定下来了，只是响应迟迟不回来
+            const value = plugin.files.get(name) ?? "";
+            return new Promise((resolve) => {
+                releaseLoad = () => resolve(value);
+            });
+        });
+
+        const store = new CollapseStateStore(plugin as unknown as Plugin);
+        const loading = store.load();
+        await store.clearAll();
+        expect(store.snapshot()).toEqual({});
+
+        releaseLoad();
+        await loading;
+        expect(store.snapshot()).toEqual({});
+        expect(store.isLoaded).toBe(true);
+        // 只读模式只清内存，磁盘上的文件原样留着
+        expect(await originalLoad(COLLAPSE_STATE_STORAGE)).toEqual(readonly ? {"modal-blur": true} : "");
+    });
+
     it("rolls back only the failed key when write fails without clobbering newer updates", async () => {
         const plugin = new FakePlugin();
         const originalSave = plugin.saveData.bind(plugin);
@@ -436,6 +467,37 @@ describe("SettingsPanel collapse integration", () => {
         toggle.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowRight", bubbles: true}));
         await flushMicrotasks();
         expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    });
+
+    it("ignores the click that ends a text drag-selection on a collapsible header", async () => {
+        const host = new FakePlugin();
+        const {root} = await openPanel(host);
+
+        const editorPane = root.querySelector<HTMLElement>('[data-ss-tab-panel="editor"]')!;
+        const toggleBtn = editorPane.querySelector<HTMLButtonElement>('[data-ss-collapse-toggle="alpha-feature"]')!;
+        const mainText = editorPane.querySelector<HTMLElement>(
+            '[data-ss-feature="alpha-feature"].some-settings-panel__sub .config-name',
+        )!;
+
+        // 在标题上拖选文字，松手时浏览器补发的那次 click 不该把功能折起来
+        const selection = window.getSelection()!;
+        const range = document.createRange();
+        range.selectNodeContents(mainText);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        try {
+            mainText.click();
+            await flushMicrotasks();
+            expect(toggleBtn.getAttribute("aria-expanded")).toBe("true");
+            expect(host.files.get(COLLAPSE_STATE_STORAGE)).toBeUndefined();
+        } finally {
+            selection.removeAllRanges();
+        }
+
+        // 选区没了之后普通点击照常折叠
+        mainText.click();
+        await flushMicrotasks();
+        expect(toggleBtn.getAttribute("aria-expanded")).toBe("false");
     });
 
     it("temporarily expands collapsed features during search and restores persisted collapse state on clear", async () => {
