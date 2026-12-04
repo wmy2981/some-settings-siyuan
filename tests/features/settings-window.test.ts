@@ -18,6 +18,7 @@ import {
     setSettingsWindowMode,
     settingsWindowMode,
 } from "../../src/core/settings-window";
+import type {SettingField} from "../../src/core/types";
 import definition from "../../src/features/settings-window/index";
 import {
     mountFeature,
@@ -41,12 +42,13 @@ describe("settings window feature", () => {
         expect(definition.id).toBe(SETTINGS_WINDOW_FEATURE_ID);
         expect(definition.category).toEqual(["plugin"]);
         expect(definition.enabled).toBe(true);
-        expect(definition.settings[0]).toMatchObject({
+        const mode = definition.settings[0] as Extract<SettingField, {kind: "select";}>;
+        expect(mode).toMatchObject({
             kind: "select",
             key: "mode",
             default: "follow",
         });
-        expect(definition.settings[0]?.options.map((option) => option.value)).toEqual([
+        expect(mode.options?.map((option) => option.value)).toEqual([
             "follow",
             "window",
             "dialog",
