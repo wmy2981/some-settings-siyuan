@@ -209,6 +209,17 @@ describe("feature declarations", () => {
     it("for features whose switch is a selector / option value, isEnabled must recognize the disabled value", () => {
         FEATURES.filter((feature) => feature.isEnabled).forEach((feature) => {
             const config = defaultConfig(feature.settings);
+            if (feature.defaultOn === true) {
+                const select = feature.settings.find(
+                    (field): field is Extract<SettingField, {kind: "select";}> => field.kind === "select",
+                );
+                const offOption = select?.options?.find((option) =>
+                    option.value === "disabled" || option.value === "off"
+                );
+                expect(offOption, `${feature.id}: defaultOn select feature needs a disabled/off option`).toBeDefined();
+                expect(feature.isEnabled?.({...config, [select!.key]: offOption!.value}), feature.id).toBe(false);
+                return;
+            }
             const disabled = feature.isEnabled?.(config);
             expect(disabled, feature.id).toBe(false);
         });

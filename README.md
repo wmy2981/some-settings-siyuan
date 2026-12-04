@@ -86,6 +86,7 @@ Categories follow the native SiYuan feature each setting affects, and match the 
 * Detailed log output
 * Show unavailable settings
 * Settings panel search
+* Setting item folding (default state for new features, collapse/expand all)
 * Clear this plugin's configuration
 * About this plugin
 * Import and export this plugin's configuration

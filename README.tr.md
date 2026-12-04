@@ -86,6 +86,7 @@ Kategoriler, her ayarın etkilediği yerel SiYuan özelliğine göre belirlenir 
 * Ayrıntılı günlük çıktısı
 * Kullanılamayan ayarları göster
 * Ayarlar panelinde arama
+* Ayar öğelerini daraltma (yeni özellikler için varsayılan durum, tümünü daralt / genişlet)
 * Bu eklentinin yapılandırmasını temizle
 * Bu eklenti hakkında
 * Bu eklentinin yapılandırmasını içe ve dışa aktar

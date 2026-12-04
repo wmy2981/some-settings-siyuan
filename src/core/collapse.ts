@@ -27,6 +27,9 @@ const log = createLogger("core.collapse");
 /** 折叠状态的单文件存储名（落在 `/data/storage/petal/<插件名>/collapse-state`）。 */
 export const COLLAPSE_STATE_STORAGE = "collapse-state";
 
+/** 承载「设置项折叠」默认状态与批量按钮的功能 id。 */
+export const COLLAPSE_FEATURE_ID = "settings-collapse";
+
 /** 合法的功能 id 字符集，与 `core/config.ts` 保持一致。 */
 const ID_PATTERN = /^[a-z0-9-]+$/;
 

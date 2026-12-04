@@ -122,6 +122,11 @@ export interface FeatureActionContext {
      * 原样写回；值与 id 不合规的条目原样返回给调用方汇报。校验或写盘失败时抛出（附 problems）。
      */
     importConfigs(config: Record<string, unknown>): Promise<{applied: string[]; skipped: string[];}>;
+    /**
+     * 批量折叠或展开当前全部包含子设置项的已有功能，并持久化到单文件 `collapse-state`。
+     * 返回实际处理的功能数量。
+     */
+    setAllFeaturesCollapsed(collapsed: boolean): Promise<number>;
 }
 
 /**

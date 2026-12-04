@@ -87,6 +87,7 @@ de configurações.
 * Saída detalhada de logs
 * Mostrar configurações indisponíveis
 * Pesquisa no painel de configurações
+* Recolhimento de configurações (estado padrão para novos recursos, recolher / expandir tudo)
 * Limpar a configuração deste plugin
 * Sobre este plugin
 * Importar e exportar a configuração deste plugin

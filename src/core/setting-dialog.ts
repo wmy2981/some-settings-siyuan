@@ -56,7 +56,9 @@ import {
 } from "./availability";
 import {runPendingClick} from "./click";
 import {
+    COLLAPSE_FEATURE_ID,
     CollapseStateStore,
+    hasCollapsibleSettings,
     isCollapseEnabled,
     subscribeCollapseMode,
 } from "./collapse";
@@ -1072,6 +1074,7 @@ export class SettingsPanel {
         this.bindSearch(panel);
         // 搜索框的显隐跟着「设置面板搜索」这个功能走：关掉时整块收起，不占位。
         this.applySearchAvailability();
+        this.syncCollapseActionButtons();
         log.info(`panel rendered with ${tabs.length} tab(s)`, tabs.map((tab) => tab.id));
     }
 
@@ -2005,6 +2008,24 @@ export class SettingsPanel {
                     this.frozen = false;
                     throw error;
                 }
+            },
+            setAllFeaturesCollapsed: async (collapsed: boolean) => {
+                const all = this.options.allFeatures ?? this.options.features;
+                const ids = all
+                    .filter((feature) =>
+                        // 点击「全部折叠」时不把 settings-collapse 自身收起，方便用户随时点下方的「全部展开」
+                        (!collapsed || feature.id !== COLLAPSE_FEATURE_ID) &&
+                        (hasCollapsibleSettings(feature) ||
+                            unavailableReasons(feature).length > 0 ||
+                            this.externalNoticeLinesOf(feature).length > 0)
+                    )
+                    .map((feature) => feature.id);
+                const count = await this.collapseStore.setAllCollapsed(ids, collapsed);
+                if (this.searchActive) {
+                    this.syncAllCollapseStates(true);
+                }
+                log.info("applied bulk collapse state to existing features", {collapsed, count});
+                return count;
             },
         };
     }
@@ -3055,6 +3076,21 @@ export class SettingsPanel {
     }
 
     /** 切换单个功能的折叠状态：冻结期间忽略；搜索模式下仅临时切换视图不写盘，普通模式下持久化到单文件。 */
+    /** 折叠功能禁用时同步禁用「全部折叠 / 全部展开」批量动作按钮（仍尊重只读模式）。 */
+    private syncCollapseActionButtons(): void {
+        const root = this.dialog?.element;
+        if (!root) {
+            return;
+        }
+        const disabled = isReadonly() || !isCollapseEnabled();
+        for (const key of ["collapseAll", "expandAll"]) {
+            const encoded = bindKey(COLLAPSE_FEATURE_ID, key);
+            root.querySelectorAll<HTMLButtonElement>(`[data-ss-button="${encoded}"]`).forEach((button) => {
+                button.disabled = disabled;
+            });
+        }
+    }
+
     /** 响应折叠模式变化（启用 / 禁用 / 默认态切换）：切换面板根类并原地同步全部行的折叠态。 */
     private applyCollapseAvailability(): void {
         const root = this.dialog?.element;
@@ -3063,6 +3099,7 @@ export class SettingsPanel {
         }
         const enabled = isCollapseEnabled();
         this.panelElement(root)?.classList.toggle(COLLAPSE_DISABLED_CLASS, !enabled);
+        this.syncCollapseActionButtons();
         this.syncAllCollapseStates();
         log.info("collapse availability applied", {enabled});
     }
@@ -3101,9 +3138,9 @@ export class SettingsPanel {
     }
 
     /** 按存储中的最新状态同步整个面板（批量折叠/展开、默认折叠变化、失败回滚、退出搜索后调用）。 */
-    private syncAllCollapseStates(): void {
+    private syncAllCollapseStates(forceDuringSearch = false): void {
         const root = this.dialog?.element;
-        if (!root || this.searchActive) {
+        if (!root || (this.searchActive && !forceDuringSearch)) {
             return;
         }
         root.querySelectorAll<HTMLElement>("[data-ss-tab-panel]").forEach((pane) => {
