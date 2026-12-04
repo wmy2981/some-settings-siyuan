@@ -200,6 +200,8 @@ export class SettingsPanel {
     private readonly options: SettingsPanelOptions;
     private setting?: SettingWithDialog;
     private dialog?: Dialog;
+    /** 独立窗口模式下等对话框的轮询定时器；面板一关就收掉，不留到超时。 */
+    private windowDialogTimer?: number;
     /** 插件卸载中：这时不再补写待落地的改动（宿主已经不再接受写入）。 */
     private disposed = false;
     /**
@@ -479,16 +481,18 @@ export class SettingsPanel {
      *
      * `Setting.open()` 走独立窗口时**不同步**给出对话框：它只是请宿主去开窗，那个窗口启动完
      * （加载语言、外观与插件）才回调挂载，主窗口这边这时才拿得到 `setting.dialog`。
-     * 所以这里轮询等它出现，出现之后再把面板画进去；面板关掉、重开或一直等不到都立刻停。
+     * 所以这里轮询等它出现，出现之后再把面板画进去；面板关掉、重开或一直等不到都立刻停
+     * （`close()` 里显式清定时器，不依赖宿主的关闭回调把 `setting` 清掉）。
      *
      * 30 秒等不到就当作窗口没建起来：收掉这次打开（`Setting.close()` 会取消还没落地的开窗请求），
      * 不让用户对着一个空白窗口、也不留下一个永远等下去的定时器。
      */
     private waitForWindowDialog(setting: SettingWithDialog, generation: number): void {
         const started = Date.now();
-        const timer = window.setInterval(() => {
-            if (generation !== this.showGeneration || this.setting !== setting) {
-                window.clearInterval(timer);
+        this.clearWindowDialogTimer();
+        this.windowDialogTimer = window.setInterval(() => {
+            if (this.disposed || generation !== this.showGeneration || this.setting !== setting) {
+                this.clearWindowDialogTimer();
                 return;
             }
             const dialog = setting.dialog;
@@ -496,15 +500,23 @@ export class SettingsPanel {
                 if (Date.now() - started < SETTINGS_WINDOW_TIMEOUT_MS) {
                     return;
                 }
-                window.clearInterval(timer);
+                this.clearWindowDialogTimer();
                 reportError("settings.open", new Error("the settings window did not create a dialog"));
                 this.close();
                 return;
             }
-            window.clearInterval(timer);
+            this.clearWindowDialogTimer();
             log.info("the settings window created the dialog", {elapsedMs: Date.now() - started});
             this.attachDialog(dialog, generation);
         }, SETTINGS_WINDOW_POLL_MS);
+    }
+
+    private clearWindowDialogTimer(): void {
+        if (this.windowDialogTimer === undefined) {
+            return;
+        }
+        window.clearInterval(this.windowDialogTimer);
+        this.windowDialogTimer = undefined;
     }
 
     /**
@@ -592,6 +604,8 @@ export class SettingsPanel {
         if (this.setting) {
             log.info("closing the settings panel");
         }
+        // 独立窗口还没建出对话框就被收掉：等它的轮询一并停掉
+        this.clearWindowDialogTimer();
         // Setting.close() 自己区分「普通对话框」与「独立设置窗口」两种收法。
         this.setting?.close?.();
     }

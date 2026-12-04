@@ -660,6 +660,21 @@ describe("standalone settings window", () => {
         panel.close();
     });
 
+    it("stops waiting for the window the moment the panel is closed or disposed", async () => {
+        settingsWindowOf(true);
+        mockState.settingAsWindow = true;
+        mockState.settingWindowPending = true;
+        vi.useFakeTimers();
+        try {
+            const open = async () => {
+                const host = new FakeHost();
+                const store = new ConfigStore(host.asPlugin());
+                await store.register(featureOf("alpha"));
+                const panel = new SettingsPanel({
+                    plugin: host.asPlugin(),
+                    store,
+                    features: [featureOf("alpha")],
+                });
                 panel.show();
                 expect(panel.isOpen).toBe(true);
                 return panel;
