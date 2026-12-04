@@ -180,7 +180,7 @@ export default class MyPlugin extends Plugin {
 
 ### `enableFeature(caller, featureId, options?)`
 
-`setFeature({ caller, featureId, enabled: options?.value ?? true, ...options })` の短縮メソッドです。複数の有効選択肢を持つセレクト型スイッチでは `options.value` に選択肢を指定してください。
+`setFeature({ caller, featureId, enabled: options?.value ?? true, ...options })` の短縮メソッドです。複数の有効選択肢を持つセレクト型スイッチ（`inline-code-copy`、`outline-level-filter`、`exit-confirm` など）では `options.value` に選択肢を明示してください。
 
 ### `release(caller, featureId)` と `releaseAll(caller)`
 
@@ -188,14 +188,14 @@ export default class MyPlugin extends Plugin {
 
 ### `getFeatureState(featureId)` と `listControllableFeatures()`
 
-単一機能または制御可能な全機能の状態（利用可否・制御可否・スイッチ情報・現在値・実行状態・引き継ぎ一覧・永続通知）を読み取り専用で取得します。
+単一機能または制御可能な全機能の状態（利用可否・制御可否・スイッチのメタ情報（セレクト選択肢とオフ値を含む）・現在値・実行状態・引き継ぎ一覧・永続通知）を読み取り専用で取得します。
 
 ## 境界と競合ルール
 
 1. **保護範囲**：「このプラグイン（`plugin`）」カテゴリの機能（`log-output`、`show-unavailable-settings`、`settings-search` 等）およびスイッチを持たない機能は外部制御できません（`protected` / `no-switch`）。
 2. **利用不可な機能**：現在の端末・SiYuan バージョンで利用不可、または宣言・パッチで無効化された機能は書き込まず `unavailable` を返します。
 3. **複数プラグイン間の競合（一致時は共存・不一致時は拒否）**：
-   * 複数プラグインが**同じ目標値**で引き継ぐ場合は共同でロックを保持し、全員が解放するまでロックを維持します；
+   * 複数プラグインが**同じ目標値**で引き継ぐ場合は共同でロックを保持し、設定画面にすべての引き継ぎ元を行ごとに表示して、全員が解放するまでロックを維持します；
    * すでに引き継ぎ中の機能に対して、他プラグインからの非引き継ぎ呼び出しや**異なる目標値**での引き継ぎ呼び出しは `conflict` を返します（先着優先）。
 4. **アンロード時のフォールバック**：呼び出し元が `releaseAll()` を呼ばずに無効化・アンインストールされた場合でも、設定画面を開く際や API 参照時に `app.plugins` から消えていることを検知し、自動的に引き継ぎを解放します。
 5. **リアルタイム同期**：設定パネルを開いたまま引き継ぎ・解放・設定変更が行われた場合、コントロール値・無効状態・黄色の通知行はその場でリアルタイム更新されます。

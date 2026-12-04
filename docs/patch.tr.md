@@ -103,9 +103,9 @@ i18n anahtarıdır:
 
 ```yaml
 i18n:
-  en:
-    feature.clearConfig.action: "Clear everything"
-    panel.unavailable.frontend: "Only available on {platform}"
+  tr:
+    feature.clearConfig.action: "Her şeyi temizle"
+    panel.unavailable.frontend: "Yalnızca {platform} üzerinde kullanılabilir"
 ```
 
 * **Yalnızca geçerli arayüz dili uygulanır.** Eklenti çalışma zamanında tek bir dil dosyası yükler (arayüz
@@ -128,7 +128,7 @@ satırıdır.
 ## Ne zaman devreye girer
 
 * Dosya **eklenti yüklenirken** yalnızca bir kez okunur. Düzenledikten sonra "Ayarlar → Mağaza → İndirildi →
-  Some Settings" bölümünde eklentiyi devre dışı bırakıp yeniden etkinleştirin ya da eklentiyi yeniden yükleyin;
+  Bazı Ayarlar" bölümünde eklentiyi devre dışı bırakıp yeniden etkinleştirin ya da eklentiyi yeniden yükleyin;
   dosyayı hiçbir şey izlemez.
 * Metin geçersiz kılmaları, herhangi bir özellik bağlanmadan önce ana programın zaten yüklediği dil dosyasına
   yazılır; bu nedenle panel, iletiler, işlem düğmeleri ve tüm özellikler yamalanmış metni gösterir, panel
@@ -175,8 +175,8 @@ Bu durumda:
 ## Bakım sınırları
 
 * "Yapılandırmayı dışa aktar", "Yapılandırmayı içe aktar" ve "Bu eklentinin yapılandırmasını temizle" yalnızca
-  dizindeki `feature-*` yapılandırma dosyalarına dokunur; `.patch.yml` dosyasını **kapsamaz** ve onu hiçbir
-  zaman değiştirmez.
+  dizindeki `feature-*` yapılandırma dosyalarına ve eklentinin dahili durum dosyalarına (`collapse-state`,
+  `external-notices`) dokunur; `.patch.yml` dosyasını **kapsamaz** ve onu hiçbir zaman değiştirmez.
 * Eklentiyi kaldırmak eklentinin veri dizinindeki hiçbir dosyayı silmez: `.patch.yml` ve her özelliğin
   yapılandırması yerinde kalır, yeniden kurulumdan sonra yine geçerli olur.
 * Panel ve panel araması yamanın kendisini hiçbir zaman göstermez: satır, kontrol, yol, içerik veya durum

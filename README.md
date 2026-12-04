@@ -71,7 +71,7 @@ Categories follow the native SiYuan feature each setting affects, and match the 
 * Ask before quitting
 * Aliyun OSS bucket usage
 * Syntax highlighting for snippets
-* F12 toggles the developer tools
+* F12 toggles the developer tools on desktop
 * Console log viewer
 
 ### Marketplace
@@ -101,7 +101,7 @@ Categories follow the native SiYuan feature each setting affects, and match the 
    `<workspace>/data/plugins/some-settings-siyuan/`, so `plugin.json` sits directly in that folder; then restart
    SiYuan.
 3. **Build from source** — clone the repository, run `npm install` and then `npm run build` (Node 24 or newer); the
-   build writes `package.zip` and a flat `dist/`, unzip either into the same folder.
+   build writes `package.zip` and a flat `dist/`; unzip `package.zip` or copy the contents of `dist/` into the same folder.
 
 Then open **Settings → Marketplace → Downloaded → Some Settings → Settings**. That is the only entry point — the
 plugin adds no top bar button, no status bar item and no dock item. By default the panel follows your own

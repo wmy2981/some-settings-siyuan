@@ -39,7 +39,7 @@
 * `enabled` 必须显式写 `true` / `false`，缺失由 `npm run check` 拦下。
 * 每个功能的第一个设置项是开关，**默认关闭**（`key: "enabled"`、`default: false`），后面的控件才是参数。
   例外一：需求本身就是「用一个 selector 当开关」的功能不额外加开关，改声明 `isEnabled(config)` 谓词。
-  例外二：需求明确要求「保持加进来之前的行为」时（目前只有面板搜索），在声明里写 `defaultOn: true`，
+  例外二：需求明确要求「保持加进来之前的行为」时（目前有面板搜索与设置项折叠），在声明里写 `defaultOn: true`，
   开关同时写 `default: true`；两者不一致 `npm run check` 与声明测试都会拦下。
 * 保存开关后立即挂载或**完整卸载**该功能，不需要重载插件。
 * 上游自己实现了某个能力后，功能必须能退场：声明 `maxAppVersion: "<前一个思源版本>"`，
@@ -59,7 +59,7 @@
   插件不生成模板、不在面板里显示、不监听变化）按功能 id 覆盖 `enabled` / `category` / `frontends` /
   `minAppVersion` / `maxAppVersion`，并按界面语言覆盖 `i18n` 文案；结构或取值错误整份作废，
   点名的功能 id / i18n 键不存在时只跳过那一条。结果是一份新的声明视图，i18n 文案写回 `plugin.i18n`
-  （`core/registry.ts` 的 `effectiveFeatures()`，用户文档见 [docs/patch.zh-CN.md](docs/patch.zh-CN.md)（另有英文与繁体版））。
+  （`core/registry.ts` 的 `effectiveFeatures()`，用户文档见 [docs/patch.zh-CN.md](docs/patch.zh-CN.md)（另有英文、繁体中文、日文、巴西葡萄牙语与土耳其语版））。
   写新功能时不用为它做任何事，但**不要**在核心之外绕过那份视图、自己拿 `FEATURES` 重判可用性。
 
 **新增功能**：建 `src/features/<id>/`（id 只用小写字母、数字、连字符）→ `defineFeature` 里
@@ -153,8 +153,9 @@ from "siyuan"` 去注册 UI；需要新的平台能力时先加进 `FeatureHost`
 ## 8. 提交与文档
 
 * **Conventional Commits**，一个小改动一个 commit，提交信息用英文说清「改了什么」。
-* 用户可见的文案必须同时写进**全部语言文件**（英文 / 简体中文 / 繁体中文），键名按第 3 节「i18n 键名」的规则取，
+* 用户可见的文案必须同时写进**全部语言文件**（`src/i18n/` 下的全部 23 个语言文件），键名按第 3 节「i18n 键名」的规则取，
   不自己另起一套（`npm run check` 会校验前缀、末段、各语言文件的键集与顺序）。
-* `README.md` / `README.zh-CN.md` / `README.zh-TW.md` 是集市展示页，改动用户可见行为时要同步更新，三份内容必须一致。
+* `README.md` / `README.zh-CN.md` / `README.zh-TW.md` / `README.ja.md` / `README.tr.md` / `README.pt-BR.md` 是集市展示页，
+  改动用户可见行为时要同步更新，六份内容必须一致（`docs/patch.*.md` 与 `docs/api.*.md` 同样维护六种语言版本）。
 * **`dev-refs/` 是本地唯一权威开发参考资料，不得纳入版本管理，也不得在任何文档、注释、提交信息里引用或提及。**
 * 非用户明确要求，**禁止自行进行端到端测试或操作用户的思源工作空间**。

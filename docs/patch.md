@@ -178,8 +178,8 @@ When that happens:
 ## Maintenance boundaries
 
 * "Export configuration", "Import configuration" and "Clear this plugin's configuration" only touch
-  the `feature-*` configuration files in the directory; they do **not** include `.patch.yml` and never
-  modify it.
+  `feature-*` configuration files and internal plugin state files (`collapse-state`, `external-notices`);
+  they do **not** include `.patch.yml` and never modify it.
 * Uninstalling the plugin deletes nothing in the plugin storage directory: `.patch.yml` and every
   feature's configuration stay in place and apply again after a reinstall.
 * The panel and its search never show the patch itself: no row, no control, no path, no content, no

@@ -105,9 +105,9 @@ terceiro nível é a chave de i18n com o seu texto:
 
 ```yaml
 i18n:
-  en:
-    feature.clearConfig.action: "Clear everything"
-    panel.unavailable.frontend: "Only available on {platform}"
+  pt-BR:
+    feature.clearConfig.action: "Limpar tudo"
+    panel.unavailable.frontend: "Disponível apenas em {platform}"
 ```
 
 * **Apenas o idioma atual da interface é aplicado.** O plugin carrega um único arquivo de idioma em tempo
@@ -132,7 +132,7 @@ algum — a linha `skipped unknown …` no log detalhado é a única pista.
 ## Quando entra em vigor
 
 * O arquivo é lido **quando o plugin carrega**, uma única vez. Depois de editá-lo, desative e ative o
-  plugin em “Configurações → Mercado → Baixado → Some Settings”, ou recarregue o plugin; nada monitora o
+  plugin em “Configurações → Mercado → Baixado → Algumas configurações”, ou recarregue o plugin; nada monitora o
   arquivo.
 * As substituições de texto são gravadas no arquivo de idioma que o host já carregou antes de qualquer
   funcionalidade ser montada, então o painel, as mensagens, os botões de ação e cada funcionalidade
@@ -182,8 +182,8 @@ Quando isso acontece:
 ## Limites de manutenção
 
 * “Exportar a configuração”, “Importar a configuração” e “Limpar a configuração deste plugin” só mexem
-  nos arquivos de configuração `feature-*` do diretório; eles **não** incluem o `.patch.yml` e nunca o
-  modificam.
+  nos arquivos de configuração `feature-*` e nos arquivos internos de estado (`collapse-state`,
+  `external-notices`); eles **não** incluem o `.patch.yml` e nunca o modificam.
 * Desinstalar o plugin não apaga nada no diretório de armazenamento do plugin: o `.patch.yml` e a
   configuração de cada funcionalidade permanecem no lugar e voltam a valer depois de uma reinstalação.
 * O painel e a pesquisa do painel nunca mostram o próprio patch: nenhuma linha, nenhum controle, nenhum

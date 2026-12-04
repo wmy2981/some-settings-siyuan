@@ -99,7 +99,7 @@
    `package.zip`，解壓縮到 `<工作空間>/data/plugins/some-settings-siyuan/`，讓 `plugin.json` 直接放在這個目錄下，
    然後重新啟動思源。
 3. **自行編譯** —— 取得儲存庫後 `npm install`，再 `npm run build`（需要 Node 24 以上）；建置產物裡有
-   `package.zip` 與扁平的 `dist/`，把其中任一個解壓縮到同一個目錄即可。
+   `package.zip` 與扁平的 `dist/`，將 `package.zip` 解壓縮或把 `dist/` 內容複製到同一個目錄即可。
 
 然後開啟 **設定 → 市集 → 已下載 → 一些設定 → 設定**，這是唯一的入口 —— 外掛不在頂欄、狀態列、
 停靠欄註冊任何按鈕。面板預設跟隨思源自己的「在獨立視窗中開啟設定介面」：勾選就在獨立視窗中開啟，
