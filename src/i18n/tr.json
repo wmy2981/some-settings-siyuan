@@ -41,6 +41,7 @@
   "common.scope": "Kapsam",
   "common.scope.disabled": "Devre dışı",
   "common.scope.desktop": "Masaüstü",
+  "common.scope.electronDesktop": "Electron masaüstü",
   "common.scope.mobile": "Mobil",
   "common.scope.both": "Masaüstü ve mobil",
   "feature.logOutput.title": "Ayrıntılı günlük çıktısı",

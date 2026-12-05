@@ -41,6 +41,7 @@
   "common.scope": "Застосовується до",
   "common.scope.disabled": "Вимкнено",
   "common.scope.desktop": "Настільний",
+  "common.scope.electronDesktop": "Настільний Electron",
   "common.scope.mobile": "Мобільний",
   "common.scope.both": "Настільний і мобільний",
   "feature.logOutput.title": "Докладний вивід журналу",

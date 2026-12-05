@@ -26,6 +26,7 @@ import type {
     FeatureCategory,
     FeatureConfig,
     FeatureDefinition,
+    FeatureFrontend,
     SettingField,
 } from "../types";
 import {FEATURE_CATEGORIES} from "../types";
@@ -110,6 +111,13 @@ const REASON_KEYS: Record<UnavailableReason, string> = {
  * 直接沿用上一条会渲染成「仅适用于 」，等于什么都没说。
  */
 const NO_FRONTEND_KEY = "panel.unavailable.frontendNone";
+
+/** 适用端标识 → 端名文案。`electron-desktop` 是 `desktop` 的子集，端名也单独一条。 */
+const FRONTEND_LABEL_KEYS: Record<FeatureFrontend, string> = {
+    "desktop": "common.scope.desktop",
+    "mobile": "common.scope.mobile",
+    "electron-desktop": "common.scope.electronDesktop",
+};
 
 /** 渲染需要从面板拿到的东西。 */
 export interface PanelRenderHost {
@@ -386,9 +394,7 @@ export class PanelRender {
      * 功能声明的适用端名字：`["mobile"]` → 「移动端」。空数组时返回空串，调用方改用另一条文案。
      */
     private platformLabelsOf(feature: FeatureDefinition): string {
-        return (feature.frontends ?? []).map((frontend) =>
-            this.host.t(frontend === "mobile" ? "common.scope.mobile" : "common.scope.desktop")
-        ).join(" / ");
+        return (feature.frontends ?? []).map((frontend) => this.host.t(FRONTEND_LABEL_KEYS[frontend])).join(" / ");
     }
 
     /** 一个功能此刻要展示的外部接管 / 修改黄色提示文案（每条来源一行）。 */

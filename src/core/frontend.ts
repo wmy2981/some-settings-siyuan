@@ -1,10 +1,13 @@
 /**
  * 前端判别。
  *
- * 插件里到处都要回答「现在是桌面端还是移动端」，但 `getFrontend()` 会返回四个值
- * （desktop / desktop-window / mobile / browser-mobile），每处各写一遍判断迟早会漏。
- * 这里收敛成一个二元结论，并把它带来的两个后果（面板要不要显示、功能要不要挂载）
+ * 插件里到处都要回答「现在是桌面端还是移动端」，但 `getFrontend()` 会返回五个值
+ * （desktop / desktop-window / mobile / browser-desktop / browser-mobile），每处各写一遍判断迟早会漏。
+ * 这里收敛成二元结论，并把它带来的两个后果（面板要不要显示、功能要不要挂载）
  * 一并放在同一个文件里，避免两处判定不一致导致「显示了但没挂载」。
+ *
+ * 声明里还有一个更细的标识：`electron-desktop` 是 `desktop` 的子集，只有思源自己的桌面程序
+ * （Electron 外壳）才满足它，浏览器里打开的桌面端不满足。
  */
 import {getFrontend} from "siyuan";
 import type {
@@ -12,11 +15,26 @@ import type {
     FeatureFrontend,
 } from "./types";
 
-/** 当前前端，只区分桌面端与移动端。 */
-export const currentFrontend = (): FeatureFrontend => {
+/**
+ * 这台设备满足的全部前端标识。
+ *
+ * 只有桌面端的 Electron 程序同时满足两个：`getFrontend()` 返回 desktop / desktop-window 时
+ * 既是 `desktop` 也是 `electron-desktop`。认不出来的取值按桌面端处理，与 `currentFrontend()`
+ * 的兜底一致。
+ */
+export const currentFrontends = (): FeatureFrontend[] => {
     const frontend = getFrontend();
-    return frontend === "mobile" || frontend === "browser-mobile" ? "mobile" : "desktop";
+    if (frontend === "mobile" || frontend === "browser-mobile") {
+        return ["mobile"];
+    }
+    if (frontend === "desktop" || frontend === "desktop-window") {
+        return ["desktop", "electron-desktop"];
+    }
+    return ["desktop"];
 };
+
+/** 当前前端，只区分桌面端与移动端。 */
+export const currentFrontend = (): FeatureFrontend => currentFrontends().includes("mobile") ? "mobile" : "desktop";
 
 export const isMobile = (): boolean => currentFrontend() === "mobile";
 
@@ -55,10 +73,14 @@ export const withoutMobileInputFocus = <T>(run: () => T): T => {
  *
  * 不写 `frontends` 表示两端都适用；显式写空数组表示**两端都不适用**（用户级补丁用它把功能
  * 彻底关掉，见 `core/patch.ts`），所以这里不能把空数组当成「不写」——两者含义正好相反。
+ *
+ * 判定是「声明与当前设备有交集」：声明 `desktop` 的功能在 Electron 桌面端也适用，
+ * 因为那台设备同时满足 `desktop` 与 `electron-desktop`。
  */
 export const supportsCurrentFrontend = (definition: FeatureDefinition): boolean => {
     if (!definition.frontends) {
         return true;
     }
-    return definition.frontends.includes(currentFrontend());
+    const current = currentFrontends();
+    return definition.frontends.some((frontend) => current.includes(frontend));
 };

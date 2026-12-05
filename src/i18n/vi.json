@@ -41,6 +41,7 @@
   "common.scope": "Áp dụng cho",
   "common.scope.disabled": "Đã tắt",
   "common.scope.desktop": "Máy tính để bàn",
+  "common.scope.electronDesktop": "Máy tính để bàn Electron",
   "common.scope.mobile": "Di động",
   "common.scope.both": "Máy tính để bàn và di động",
   "feature.logOutput.title": "Xuất nhật ký chi tiết",

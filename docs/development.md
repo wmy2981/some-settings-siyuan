@@ -54,6 +54,10 @@ API 签名、样式类名、文件布局，以及每个功能**为什么**这么
   面板据此把原因写成「已被用户禁用」而不是「已被开发者禁用」。
 * **`frontends: []` 是「两端都不适用」，与不写（两端都适用）相反。** `null` / 空值才是解除限制；
   `minAppVersion` / `maxAppVersion` 同理，省略字段不会解除源码里的那条限制。
+* **`frontends` 的取值是 `desktop` / `mobile` / `electron-desktop`，最后一个是 `desktop` 的子集**：只有思源自己的
+  桌面程序（Electron 外壳，`getFrontend()` 返回 desktop / desktop-window）才算，浏览器里打开的桌面端不算。
+  判定是「声明与当前设备有交集」，所以声明 `desktop` 的功能在 Electron 桌面端照常适用，反过来不成立；
+  两边同时写是冗余。实现在 `core/frontend.ts` 的 `currentFrontends()`，面板据此填端名。
 * **补丁不读盘外的任何东西，也不写盘**：只走 `plugin.loadData()`（宿主对不存在的文件兑现空串），
   不生成模板、不监听变化、不提供面板入口。导入 / 导出按文件名筛 `feature-*`，清除同时清理插件内部状态文件
   （`collapse-state`、`external-notices`），都自动跳过 `.patch.yml`；卸载不碰目录，它原样留着。

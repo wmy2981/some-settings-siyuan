@@ -41,6 +41,7 @@
   "common.scope": "Platí pre",
   "common.scope.disabled": "Vypnuté",
   "common.scope.desktop": "Počítač",
+  "common.scope.electronDesktop": "Počítač (Electron)",
   "common.scope.mobile": "Mobil",
   "common.scope.both": "Počítač a mobil",
   "feature.logOutput.title": "Podrobný výpis záznamov",

@@ -50,7 +50,10 @@ const FEATURES_KEY = "features";
 const I18N_KEY = "i18n";
 const TOP_LEVEL_KEYS = [FEATURES_KEY, I18N_KEY];
 
-const VALID_FRONTENDS: string[] = ["desktop", "mobile"];
+const VALID_FRONTENDS: string[] = ["desktop", "mobile", "electron-desktop"];
+
+/** 报错文案里的取值清单，跟着上面那一行走，不另写一份。 */
+const FRONTEND_VALUES = VALID_FRONTENDS.join(" / ");
 
 /**
  * 应用补丁的结果。
@@ -139,23 +142,22 @@ const categoryListOf = (id: string, value: YamlValue): FeatureCategory[] => {
 };
 
 /**
- * `frontends` 的取值：`null` / 空值解除限制，数组里的每一项只能是 desktop / mobile 且不重复。
+ * `frontends` 的取值：`null` / 空值解除限制，数组里的每一项只能是 desktop / mobile / electron-desktop 且不重复。
  *
  * 空数组是合法的，含义是「两端都不适用」—— 与省略字段（两端都适用）相反。
+ * `electron-desktop` 是 `desktop` 的子集（只算思源自己的桌面程序），写在一起不报错，只是冗余。
  */
 const frontendsOf = (id: string, value: YamlValue): FeatureFrontend[] | null => {
     if (value === null) {
         return null;
     }
     if (!Array.isArray(value)) {
-        reject(`feature "${id}": frontends must be a list such as [desktop, mobile], or null`);
+        reject(`feature "${id}": frontends must be a list such as [${VALID_FRONTENDS.join(", ")}], or null`);
     }
     const frontends: FeatureFrontend[] = [];
     value.forEach((item) => {
         if (typeof item !== "string" || !VALID_FRONTENDS.includes(item)) {
-            reject(
-                `feature "${id}": frontends may only contain desktop / mobile, but holds "${String(item)}"`,
-            );
+            reject(`feature "${id}": frontends may only contain ${FRONTEND_VALUES}, but holds "${String(item)}"`);
         }
         if (frontends.includes(item as FeatureFrontend)) {
             reject(`feature "${id}": frontends lists "${item}" twice`);

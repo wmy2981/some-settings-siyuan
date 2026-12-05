@@ -9,6 +9,7 @@ import {
 } from "vitest";
 import {
     currentFrontend,
+    currentFrontends,
     isMobile,
     supportsCurrentFrontend,
     withoutMobileInputFocus,
@@ -53,6 +54,28 @@ describe("currentFrontend", () => {
     });
 });
 
+describe("currentFrontends", () => {
+    it("the Electron desktop app satisfies desktop and its subset electron-desktop", () => {
+        mockState.frontend = "desktop";
+        expect(currentFrontends()).toEqual(["desktop", "electron-desktop"]);
+        // 独立窗口也是同一个 Electron 程序
+        mockState.frontend = "desktop-window";
+        expect(currentFrontends()).toEqual(["desktop", "electron-desktop"]);
+    });
+
+    it("a desktop opened in a browser is desktop only", () => {
+        mockState.frontend = "browser-desktop";
+        expect(currentFrontends()).toEqual(["desktop"]);
+    });
+
+    it("mobile is mobile only, never electron-desktop", () => {
+        mockState.frontend = "mobile";
+        expect(currentFrontends()).toEqual(["mobile"]);
+        mockState.frontend = "browser-mobile";
+        expect(currentFrontends()).toEqual(["mobile"]);
+    });
+});
+
 describe("supportsCurrentFrontend", () => {
     it("both frontends work when frontends is not declared", () => {
         mockState.frontend = "mobile";
@@ -73,6 +96,25 @@ describe("supportsCurrentFrontend", () => {
         mockState.frontend = "browser-mobile";
         expect(supportsCurrentFrontend(definitionWith(["mobile"]))).toBe(true);
         expect(supportsCurrentFrontend(definitionWith(["desktop"]))).toBe(false);
+    });
+
+    it("electron-desktop applies only inside the Electron desktop app", () => {
+        mockState.frontend = "desktop";
+        expect(supportsCurrentFrontend(definitionWith(["electron-desktop"]))).toBe(true);
+        mockState.frontend = "desktop-window";
+        expect(supportsCurrentFrontend(definitionWith(["electron-desktop"]))).toBe(true);
+        // 浏览器里打开的桌面端与移动端都不算
+        mockState.frontend = "browser-desktop";
+        expect(supportsCurrentFrontend(definitionWith(["electron-desktop"]))).toBe(false);
+        mockState.frontend = "mobile";
+        expect(supportsCurrentFrontend(definitionWith(["electron-desktop"]))).toBe(false);
+    });
+
+    it("a desktop declaration covers the Electron desktop too", () => {
+        mockState.frontend = "desktop";
+        expect(supportsCurrentFrontend(definitionWith(["desktop"]))).toBe(true);
+        mockState.frontend = "browser-desktop";
+        expect(supportsCurrentFrontend(definitionWith(["desktop"]))).toBe(true);
     });
 
     it("always applies when both frontends are listed", () => {

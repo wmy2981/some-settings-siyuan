@@ -30,17 +30,19 @@ As declarações de funcionalidades ficam sob a chave de nível superior `featur
 funcionalidade**. Cada funcionalidade pode definir um ou todos os cinco campos abaixo. Um campo omitido
 mantém a declaração do código-fonte; ele **não** remove uma restrição.
 
-| Campo           | Substitui                                           | Valores válidos                                                                                                   |
-| --------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `enabled`       | se a funcionalidade é entregue com o plugin         | `true` / `false`                                                                                                  |
-| `category`      | a(s) aba(s) de configurações em que ela fica        | `ai` / `editor` / `doc-tree` / `appearance` / `connection` / `settings` / `bazaar` / `plugin`, ou uma lista delas |
-| `frontends`     | as interfaces a que se aplica                       | uma lista de `desktop` / `mobile`; `[]` significa nenhuma interface; `null` ou vazio significa sem restrição      |
-| `minAppVersion` | a versão mais baixa do SiYuan suportada (inclusive) | uma string de versão do SiYuan, como `"3.8.7"`; `null` ou vazio remove o limite inferior                          |
-| `maxAppVersion` | a versão mais alta do SiYuan suportada (inclusive)  | uma string de versão do SiYuan, como `"3.9.0"`; `null` ou vazio remove o limite superior                          |
+| Campo           | Substitui                                           | Valores válidos                                                                                                                   |
+| --------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`       | se a funcionalidade é entregue com o plugin         | `true` / `false`                                                                                                                  |
+| `category`      | a(s) aba(s) de configurações em que ela fica        | `ai` / `editor` / `doc-tree` / `appearance` / `connection` / `settings` / `bazaar` / `plugin`, ou uma lista delas                 |
+| `frontends`     | as interfaces a que se aplica                       | uma lista de `desktop` / `mobile` / `electron-desktop`; `[]` significa nenhuma interface; `null` ou vazio significa sem restrição |
+| `minAppVersion` | a versão mais baixa do SiYuan suportada (inclusive) | uma string de versão do SiYuan, como `"3.8.7"`; `null` ou vazio remove o limite inferior                                          |
+| `maxAppVersion` | a versão mais alta do SiYuan suportada (inclusive)  | uma string de versão do SiYuan, como `"3.9.0"`; `null` ou vazio remove o limite superior                                          |
 
 `category` usa o id da aba, não o rótulo da aba. Escreva uma lista, como `[editor, doc-tree]`, para mostrar a
 funcionalidade em várias abas ao mesmo tempo; a lista não pode estar vazia nem repetir uma aba. Coloque as versões
-entre aspas: `3.8` não é uma versão válida, `"3.8.7"` é.
+entre aspas: `3.8` não é uma versão válida, `"3.8.7"` é. `electron-desktop` é um subconjunto de `desktop`: vale
+apenas dentro do aplicativo de desktop do próprio SiYuan (o shell Electron), não na interface de desktop aberta no
+navegador, então declarar os dois é redundante.
 
 ## Exemplo
 

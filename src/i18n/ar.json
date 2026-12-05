@@ -41,6 +41,7 @@
   "common.scope": "ينطبق على",
   "common.scope.disabled": "معطّل",
   "common.scope.desktop": "سطح المكتب",
+  "common.scope.electronDesktop": "سطح مكتب Electron",
   "common.scope.mobile": "الهاتف المحمول",
   "common.scope.both": "سطح المكتب والهاتف المحمول",
   "feature.logOutput.title": "إخراج سجل مفصّل",

@@ -41,6 +41,7 @@
   "common.scope": "Применяется к",
   "common.scope.disabled": "Отключено",
   "common.scope.desktop": "Компьютер",
+  "common.scope.electronDesktop": "Компьютер (Electron)",
   "common.scope.mobile": "Мобильный",
   "common.scope.both": "Компьютер и мобильный",
   "feature.logOutput.title": "Подробный вывод журнала",

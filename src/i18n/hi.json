@@ -41,6 +41,7 @@
   "common.scope": "लागू होता है",
   "common.scope.disabled": "अक्षम",
   "common.scope.desktop": "डेस्कटॉप",
+  "common.scope.electronDesktop": "Electron डेस्कटॉप",
   "common.scope.mobile": "मोबाइल",
   "common.scope.both": "डेस्कटॉप और मोबाइल",
   "feature.logOutput.title": "विस्तृत लॉग आउटपुट",

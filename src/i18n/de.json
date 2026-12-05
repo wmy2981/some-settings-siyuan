@@ -41,6 +41,7 @@
   "common.scope": "Gilt für",
   "common.scope.disabled": "Deaktiviert",
   "common.scope.desktop": "Desktop",
+  "common.scope.electronDesktop": "Electron-Desktop",
   "common.scope.mobile": "Mobil",
   "common.scope.both": "Desktop und Mobil",
   "feature.logOutput.title": "Detaillierte Protokollausgabe",

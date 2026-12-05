@@ -29,17 +29,18 @@ Feature declarations live under the top-level key `features`, grouped by **featu
 all of the five fields below. An omitted field keeps the declaration from the source; it does **not**
 remove a restriction.
 
-| Field           | Overrides                                        | Valid values                                                                                                     |
-| --------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `enabled`       | whether the feature ships with the plugin        | `true` / `false`                                                                                                 |
-| `category`      | the settings tab(s) the feature lives in         | `ai` / `editor` / `doc-tree` / `appearance` / `connection` / `settings` / `bazaar` / `plugin`, or a list of them |
-| `frontends`     | the frontends it applies to                      | a list of `desktop` / `mobile`; `[]` means neither frontend; `null` or an empty value means no restriction       |
-| `minAppVersion` | the lowest supported SiYuan version (inclusive)  | a SiYuan version string such as `"3.8.7"`; `null` or an empty value removes the lower bound                      |
-| `maxAppVersion` | the highest supported SiYuan version (inclusive) | a SiYuan version string such as `"3.9.0"`; `null` or an empty value removes the upper bound                      |
+| Field           | Overrides                                        | Valid values                                                                                                                    |
+| --------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`       | whether the feature ships with the plugin        | `true` / `false`                                                                                                                |
+| `category`      | the settings tab(s) the feature lives in         | `ai` / `editor` / `doc-tree` / `appearance` / `connection` / `settings` / `bazaar` / `plugin`, or a list of them                |
+| `frontends`     | the frontends it applies to                      | a list of `desktop` / `mobile` / `electron-desktop`; `[]` means neither frontend; `null` or an empty value means no restriction |
+| `minAppVersion` | the lowest supported SiYuan version (inclusive)  | a SiYuan version string such as `"3.8.7"`; `null` or an empty value removes the lower bound                                     |
+| `maxAppVersion` | the highest supported SiYuan version (inclusive) | a SiYuan version string such as `"3.9.0"`; `null` or an empty value removes the upper bound                                     |
 
 `category` takes the tab id, not the tab label. Write a list such as `[editor, doc-tree]` to show the feature in
 several tabs at once; the list must not be empty or repeat a tab. Quote version numbers: `3.8` is not a valid
-version, `"3.8.7"` is.
+version, `"3.8.7"` is. `electron-desktop` is a subset of `desktop`: it only holds inside SiYuan's own desktop app
+(the Electron shell), not in the desktop UI opened in a browser, so declaring both is redundant.
 
 ## Example
 

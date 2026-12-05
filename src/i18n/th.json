@@ -41,6 +41,7 @@
   "common.scope": "ใช้กับ",
   "common.scope.disabled": "ปิดใช้งาน",
   "common.scope.desktop": "เดสก์ท็อป",
+  "common.scope.electronDesktop": "เดสก์ท็อป Electron",
   "common.scope.mobile": "มือถือ",
   "common.scope.both": "เดสก์ท็อปและมือถือ",
   "feature.logOutput.title": "บันทึกโดยละเอียด",

@@ -41,6 +41,7 @@
   "common.scope": "적용 대상",
   "common.scope.disabled": "비활성",
   "common.scope.desktop": "데스크톱",
+  "common.scope.electronDesktop": "Electron 데스크톱",
   "common.scope.mobile": "모바일",
   "common.scope.both": "데스크톱 + 모바일",
   "feature.logOutput.title": "상세 로그 출력",

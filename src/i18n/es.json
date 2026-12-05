@@ -41,6 +41,7 @@
   "common.scope": "Se aplica a",
   "common.scope.disabled": "Deshabilitado",
   "common.scope.desktop": "Escritorio",
+  "common.scope.electronDesktop": "Escritorio Electron",
   "common.scope.mobile": "Móvil",
   "common.scope.both": "Escritorio y móvil",
   "feature.logOutput.title": "Salida detallada del registro",

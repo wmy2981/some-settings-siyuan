@@ -41,6 +41,7 @@
   "common.scope": "適用端",
   "common.scope.disabled": "停用",
   "common.scope.desktop": "桌面端",
+  "common.scope.electronDesktop": "Electron 桌面端",
   "common.scope.mobile": "行動端",
   "common.scope.both": "桌面端 + 行動端",
   "feature.logOutput.title": "詳細日誌輸出",

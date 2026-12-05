@@ -41,6 +41,7 @@
   "common.scope": "適用範囲",
   "common.scope.disabled": "無効",
   "common.scope.desktop": "デスクトップ",
+  "common.scope.electronDesktop": "Electron デスクトップ",
   "common.scope.mobile": "モバイル",
   "common.scope.both": "デスクトップとモバイル",
   "feature.logOutput.title": "詳細ログ出力",

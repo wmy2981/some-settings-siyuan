@@ -138,6 +138,9 @@ describe("applyPatch: overriding", () => {
     it("overrides the frontends, including the empty list that applies nowhere", () => {
         expect(byId(patchedView("features:\n  beta:\n    frontends: [mobile]\n"), "beta").frontends)
             .toEqual(["mobile"]);
+        // electron-desktop 是 desktop 的子集，同样是合法的适用端
+        expect(byId(patchedView("features:\n  beta:\n    frontends: [electron-desktop]\n"), "beta").frontends)
+            .toEqual(["electron-desktop"]);
         expect(byId(patchedView("features:\n  beta:\n    frontends: []\n"), "beta").frontends).toEqual([]);
         // 块状列表是同一个意思
         expect(byId(patchedView("features:\n  beta:\n    frontends:\n      - mobile\n"), "beta").frontends)
@@ -334,7 +337,7 @@ describe("applyPatch: the whole file is rejected", () => {
 
     it("an unknown or duplicated frontend", () => {
         expect(detailOf("features:\n  alpha:\n    frontends: [tablet]\n")).toContain(
-            "may only contain desktop / mobile",
+            "may only contain desktop / mobile / electron-desktop",
         );
         expect(detailOf("features:\n  alpha:\n    frontends: [desktop, desktop]\n")).toContain("twice");
     });

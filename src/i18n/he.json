@@ -41,6 +41,7 @@
   "common.scope": "חל על",
   "common.scope.disabled": "מושבת",
   "common.scope.desktop": "דסקטופ",
+  "common.scope.electronDesktop": "דסקטופ Electron",
   "common.scope.mobile": "נייד",
   "common.scope.both": "דסקטופ ונייד",
   "feature.logOutput.title": "פלט יומן מפורט",

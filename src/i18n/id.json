@@ -41,6 +41,7 @@
   "common.scope": "Berlaku untuk",
   "common.scope.disabled": "Dinonaktifkan",
   "common.scope.desktop": "Desktop",
+  "common.scope.electronDesktop": "Desktop Electron",
   "common.scope.mobile": "Seluler",
   "common.scope.both": "Desktop dan seluler",
   "feature.logOutput.title": "Keluaran log terperinci",

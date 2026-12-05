@@ -41,6 +41,7 @@
   "common.scope": "Važi za",
   "common.scope.disabled": "Onemogućeno",
   "common.scope.desktop": "Desktop",
+  "common.scope.electronDesktop": "Desktop Electron",
   "common.scope.mobile": "Mobilni",
   "common.scope.both": "Desktop i mobilni",
   "feature.logOutput.title": "Detaljan izlaz u dnevnik",

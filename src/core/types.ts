@@ -62,8 +62,12 @@ export const FEATURE_CATEGORIES: FeatureCategory[] = [
  *
  * 不写表示「两端都适用」；写了则只在该前端注册面板、挂载实现。
  * 只有那些天生只对一个前端有意义的项才需要声明，例如只在移动端存在的入口。
+ *
+ * `electron-desktop` 是 `desktop` 的子集：只有思源自己的桌面程序（Electron 外壳）才算，
+ * 在浏览器里打开的桌面端不算。声明 `desktop` 的功能在 Electron 桌面端照常适用；
+ * 声明 `electron-desktop` 的功能则不出现在浏览器桌面端。两者都列出来是冗余写法。
  */
-export type FeatureFrontend = "desktop" | "mobile";
+export type FeatureFrontend = "desktop" | "mobile" | "electron-desktop";
 
 /** 每个功能的配置值。字符串 key 与 SettingField.key 一一对应。 */
 export type FeatureConfig = Record<string, unknown>;

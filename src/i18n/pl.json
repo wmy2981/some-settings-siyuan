@@ -41,6 +41,7 @@
   "common.scope": "Dotyczy",
   "common.scope.disabled": "Wyłączone",
   "common.scope.desktop": "Desktop",
+  "common.scope.electronDesktop": "Desktop Electron",
   "common.scope.mobile": "Mobilny",
   "common.scope.both": "Desktop i mobilny",
   "feature.logOutput.title": "Szczegółowe logi",

@@ -28,17 +28,19 @@ oluşturmaz ve hakkında hiçbir şey söylemez.
 aşağıdaki beş alandan birini ya da tamamını yazabilir. Yazılmayan alan kaynaktaki bildirimi korur; kısıtlamayı
 **kaldırmaz**.
 
-| Alan            | Geçersiz kıldığı bildirim                                   | Geçerli değerler                                                                                                          |
-| --------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `enabled`       | özelliğin eklentiyle birlikte sunulup sunulmayacağı         | `true` / `false`                                                                                                          |
-| `category`      | özelliğin bulunduğu ayarlar sekmesi (birden fazla olabilir) | `ai` / `editor` / `doc-tree` / `appearance` / `connection` / `settings` / `bazaar` / `plugin` veya bunların listesi       |
-| `frontends`     | geçerli olduğu ön yüzler                                    | `desktop` / `mobile` listesi; `[]` iki ön yüzde de geçerli değil; `null` veya boş değer kısıtlama olmadığı anlamına gelir |
-| `minAppVersion` | desteklenen en düşük SiYuan sürümü (bu sürüm dahil)         | `"3.8.7"` gibi bir SiYuan sürüm dizesi; `null` veya boş değer alt sınırı kaldırır                                         |
-| `maxAppVersion` | desteklenen en yüksek SiYuan sürümü (bu sürüm dahil)        | `"3.9.0"` gibi bir SiYuan sürüm dizesi; `null` veya boş değer üst sınırı kaldırır                                         |
+| Alan            | Geçersiz kıldığı bildirim                                   | Geçerli değerler                                                                                                                               |
+| --------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`       | özelliğin eklentiyle birlikte sunulup sunulmayacağı         | `true` / `false`                                                                                                                               |
+| `category`      | özelliğin bulunduğu ayarlar sekmesi (birden fazla olabilir) | `ai` / `editor` / `doc-tree` / `appearance` / `connection` / `settings` / `bazaar` / `plugin` veya bunların listesi                            |
+| `frontends`     | geçerli olduğu ön yüzler                                    | `desktop` / `mobile` / `electron-desktop` listesi; `[]` iki ön yüzde de geçerli değil; `null` veya boş değer kısıtlama olmadığı anlamına gelir |
+| `minAppVersion` | desteklenen en düşük SiYuan sürümü (bu sürüm dahil)         | `"3.8.7"` gibi bir SiYuan sürüm dizesi; `null` veya boş değer alt sınırı kaldırır                                                              |
+| `maxAppVersion` | desteklenen en yüksek SiYuan sürümü (bu sürüm dahil)        | `"3.9.0"` gibi bir SiYuan sürüm dizesi; `null` veya boş değer üst sınırı kaldırır                                                              |
 
 `category` alanına sekme etiketi değil sekme kimliği yazılır; `[editor, doc-tree]` gibi bir liste yazmak
 özelliğin aynı anda birkaç sekmede görünmesini sağlar, liste boş olamaz ve bir sekmeyi tekrarlayamaz. Sürüm
-numaralarını tırnak içine alın: `3.8` geçerli bir sürüm değildir, `"3.8.7"` geçerlidir.
+numaralarını tırnak içine alın: `3.8` geçerli bir sürüm değildir, `"3.8.7"` geçerlidir. `electron-desktop`, `desktop`'ın
+bir alt kümesidir: yalnızca SiYuan'ın kendi masaüstü uygulamasında (Electron kabuğu) geçerlidir, tarayıcıda açılan
+masaüstü arayüzünde geçerli değildir; ikisini birlikte yazmak gereksizdir.
 
 ## Örnek
 

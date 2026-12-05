@@ -89,6 +89,7 @@ class FakeHost {
         "category.settings": "Settings",
         "common.enabled": "启用",
         "common.scope.desktop": "Desktop",
+        "common.scope.electronDesktop": "Electron desktop",
         "common.scope.mobile": "Mobile",
         "panel.empty": "No available settings on this host",
         "panel.categoryEmpty": "No available feature in this category.",
@@ -2588,6 +2589,26 @@ describe("unavailable settings", () => {
         expect(reasonOf("nowhere-demo")).toContain("Not available on any frontend");
         expect(reasonOf("new-demo")).toContain("Requires SiYuan 9.0.0 or later");
         expect(reasonOf("old-demo")).toContain("Only supported up to SiYuan 3.0.0");
+    });
+
+    it("an electron-desktop feature names that platform in a browser desktop", async () => {
+        // 浏览器里打开的桌面端只是 desktop，不是 electron-desktop
+        mockState.frontend = "browser-desktop";
+        setShowUnavailable(true);
+        const {q} = await open(
+            [featureOf("alpha"), toggleOf()],
+            {},
+            undefined,
+            [
+                featureOf("alpha"),
+                toggleOf(),
+                betaOf({id: "electron-demo", frontends: ["electron-desktop"]}),
+            ],
+        );
+        const pane = q('[data-ss-tab-panel="editor"]');
+        expect(rowsIn(pane, "electron-demo").pop()?.textContent ?? "").toContain(
+            "Only available on Electron desktop",
+        );
     });
 
     it("several matching reasons are listed one by one instead of just the first", async () => {

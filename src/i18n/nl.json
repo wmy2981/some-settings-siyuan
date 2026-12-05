@@ -41,6 +41,7 @@
   "common.scope": "Geldt voor",
   "common.scope.disabled": "Uitgeschakeld",
   "common.scope.desktop": "Desktop",
+  "common.scope.electronDesktop": "Electron-desktop",
   "common.scope.mobile": "Mobiel",
   "common.scope.both": "Desktop en mobiel",
   "feature.logOutput.title": "Gedetailleerde loguitvoer",
