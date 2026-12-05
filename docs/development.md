@@ -55,7 +55,10 @@ API 签名、样式类名、文件布局，以及每个功能**为什么**这么
 * **`frontends: []` 是「两端都不适用」，与不写（两端都适用）相反。** `null` / 空值才是解除限制；
   `minAppVersion` / `maxAppVersion` 同理，省略字段不会解除源码里的那条限制。
 * **`frontends` 的取值是 `desktop` / `mobile` / `electron-desktop`，最后一个是 `desktop` 的子集**：只有思源自己的
-  桌面程序（Electron 外壳，`getFrontend()` 返回 desktop / desktop-window）才算，浏览器里打开的桌面端不算。
+  桌面程序（Electron 外壳）才算，浏览器里打开的桌面端不算，平板上开着「桌面模式」的移动端 App 也不算。
+  `getFrontend()` 单独判不出来：平板上的移动端 App 在桌面模式下加载的是桌面端构建，UA 同样以 `SiYuan/` 开头，
+  又没有 Electron 的标题栏，它给的就是 desktop / desktop-window —— 所以还要 UA 里带 `Electron` 标识（内核自己
+  也是按它决定发哪个构建）。
   判定是「声明与当前设备有交集」，所以声明 `desktop` 的功能在 Electron 桌面端照常适用，反过来不成立；
   两边同时写是冗余。实现在 `core/frontend.ts` 的 `currentFrontends()`，面板据此填端名。
 * **补丁不读盘外的任何东西，也不写盘**：只走 `plugin.loadData()`（宿主对不存在的文件兑现空串），

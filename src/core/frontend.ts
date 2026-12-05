@@ -7,7 +7,7 @@
  * 一并放在同一个文件里，避免两处判定不一致导致「显示了但没挂载」。
  *
  * 声明里还有一个更细的标识：`electron-desktop` 是 `desktop` 的子集，只有思源自己的桌面程序
- * （Electron 外壳）才满足它，浏览器里打开的桌面端不满足。
+ * （Electron 外壳）才满足它。浏览器里打开的桌面端不满足，平板上开着「桌面模式」的移动端 App 也不满足。
  */
 import {getFrontend} from "siyuan";
 import type {
@@ -16,11 +16,22 @@ import type {
 } from "./types";
 
 /**
+ * 宿主是不是思源自己的桌面程序（Electron 外壳）。
+ *
+ * `getFrontend()` 分不出这件事：平板上的移动端 App 开着「桌面模式」时加载的是桌面端构建，
+ * UA 同样以 `SiYuan/` 开头，又没有 Electron 的标题栏（`isWindow()` 因此报 `desktop-window`），
+ * 于是 `getFrontend()` 返回 desktop / desktop-window —— 与真正的桌面程序一模一样。
+ * 唯一可靠的差别是 Electron 外壳的 UA 带 `Electron` 标识（内核自己也是按它决定发哪个构建），
+ * 移动端 App 与浏览器都没有。
+ */
+const isElectronShell = (): boolean => /\bElectron\b/.test(navigator.userAgent);
+
+/**
  * 这台设备满足的全部前端标识。
  *
- * 只有桌面端的 Electron 程序同时满足两个：`getFrontend()` 返回 desktop / desktop-window 时
- * 既是 `desktop` 也是 `electron-desktop`。认不出来的取值按桌面端处理，与 `currentFrontend()`
- * 的兜底一致。
+ * 只有桌面端的 Electron 程序同时满足两个：`getFrontend()` 返回 desktop / desktop-window 且
+ * 宿主是 Electron 外壳时既是 `desktop` 也是 `electron-desktop`。认不出来的取值按桌面端处理，
+ * 与 `currentFrontend()` 的兜底一致。
  */
 export const currentFrontends = (): FeatureFrontend[] => {
     const frontend = getFrontend();
@@ -28,7 +39,7 @@ export const currentFrontends = (): FeatureFrontend[] => {
         return ["mobile"];
     }
     if (frontend === "desktop" || frontend === "desktop-window") {
-        return ["desktop", "electron-desktop"];
+        return isElectronShell() ? ["desktop", "electron-desktop"] : ["desktop"];
     }
     return ["desktop"];
 };

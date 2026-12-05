@@ -23,6 +23,26 @@ export interface MessageCall {
 }
 
 /**
+ * 思源桌面程序的 UA：`app/electron` 拼出来的那条，带 `Electron` 标识。
+ *
+ * 判「是不是 Electron 外壳」只能看它，所以默认取这条 —— 与默认的 `frontend: "desktop"` 一致。
+ */
+export const electronDesktopUserAgent =
+    "SiYuan/3.8.7 https://b3log.org/siyuan Electron Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36";
+
+/**
+ * 移动端 App 在平板上开着「桌面模式」的 UA：同一个 App，加载的却是桌面端构建。
+ *
+ * 它同样以 `SiYuan/` 开头、同样没有 Electron 标识，`getFrontend()` 与桌面程序给不出区别。
+ */
+export const mobileAppUserAgent =
+    "SiYuan/3.8.7 https://b3log.org/siyuan Mozilla/5.0 (Linux; Android 14; SM-X910) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36";
+
+/** 浏览器里打开思源的 UA：没有 `SiYuan/` 前缀，也没有 Electron。 */
+export const browserUserAgent =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36";
+
+/**
  * 全部可驱动的宿主状态。
  *
  * 每个测试开始前由 `tests/setup.ts` 复位，测试里只改自己关心的字段。
@@ -30,6 +50,8 @@ export interface MessageCall {
 export const mockState = {
     /** `getFrontend()` 的返回值：desktop / desktop-window / mobile / browser-mobile。 */
     frontend: "desktop",
+    /** `navigator.userAgent`：默认是桌面程序，移动端 App / 浏览器按场景换掉。 */
+    userAgent: electronDesktopUserAgent,
     /** `confirm()` 统一按「确定」处理，改成 false 就走取消分支。 */
     confirmAnswer: true,
     confirms: [] as ConfirmCall[],
@@ -83,6 +105,7 @@ export const closeOpenSettings = (): void => {
 /** 复位所有宿主状态；`tests/setup.ts` 在每个测试前调用。 */
 export const resetMockState = (): void => {
     mockState.frontend = "desktop";
+    mockState.userAgent = electronDesktopUserAgent;
     mockState.confirmAnswer = true;
     mockState.confirms = [];
     mockState.messages = [];

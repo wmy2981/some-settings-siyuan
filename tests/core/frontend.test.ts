@@ -15,7 +15,11 @@ import {
     withoutMobileInputFocus,
 } from "../../src/core/frontend";
 import type {FeatureDefinition} from "../../src/core/types";
-import {mockState} from "../mocks/siyuan";
+import {
+    browserUserAgent,
+    mobileAppUserAgent,
+    mockState,
+} from "../mocks/siyuan";
 
 const definitionWith = (frontends?: FeatureDefinition["frontends"]): FeatureDefinition => ({
     id: "demo",
@@ -65,14 +69,27 @@ describe("currentFrontends", () => {
 
     it("a desktop opened in a browser is desktop only", () => {
         mockState.frontend = "browser-desktop";
+        mockState.userAgent = browserUserAgent;
         expect(currentFrontends()).toEqual(["desktop"]);
     });
 
     it("mobile is mobile only, never electron-desktop", () => {
         mockState.frontend = "mobile";
+        mockState.userAgent = mobileAppUserAgent;
         expect(currentFrontends()).toEqual(["mobile"]);
         mockState.frontend = "browser-mobile";
+        mockState.userAgent = browserUserAgent;
         expect(currentFrontends()).toEqual(["mobile"]);
+    });
+
+    it("a tablet mobile app in desktop mode is desktop only", () => {
+        // 平板上的移动端 App 开着「桌面模式」时加载的是桌面端构建：UA 同样以 SiYuan/ 开头，
+        // 又没有 Electron 的标题栏，`getFrontend()` 与桌面程序给不出区别 —— 但它不是桌面程序
+        mockState.userAgent = mobileAppUserAgent;
+        mockState.frontend = "desktop-window";
+        expect(currentFrontends()).toEqual(["desktop"]);
+        mockState.frontend = "desktop";
+        expect(currentFrontends()).toEqual(["desktop"]);
     });
 });
 
@@ -103,9 +120,15 @@ describe("supportsCurrentFrontend", () => {
         expect(supportsCurrentFrontend(definitionWith(["electron-desktop"]))).toBe(true);
         mockState.frontend = "desktop-window";
         expect(supportsCurrentFrontend(definitionWith(["electron-desktop"]))).toBe(true);
-        // 浏览器里打开的桌面端与移动端都不算
+        // 浏览器里打开的桌面端不算
+        mockState.userAgent = browserUserAgent;
         mockState.frontend = "browser-desktop";
         expect(supportsCurrentFrontend(definitionWith(["electron-desktop"]))).toBe(false);
+        // 平板上的移动端 App 开着桌面模式也不算：它只是套着桌面端界面，不是 Electron 外壳
+        mockState.userAgent = mobileAppUserAgent;
+        mockState.frontend = "desktop-window";
+        expect(supportsCurrentFrontend(definitionWith(["electron-desktop"]))).toBe(false);
+        // 移动端同样不算
         mockState.frontend = "mobile";
         expect(supportsCurrentFrontend(definitionWith(["electron-desktop"]))).toBe(false);
     });

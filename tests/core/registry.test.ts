@@ -34,7 +34,10 @@ import {
 } from "../../src/core/types";
 import type {FeatureDefinition} from "../../src/core/types";
 import {supportsCurrentHost} from "../../src/core/version";
-import {mockState} from "../mocks/siyuan";
+import {
+    mobileAppUserAgent,
+    mockState,
+} from "../mocks/siyuan";
 
 const ROOT = path.join(__dirname, "..", "..");
 const LOCALE_DIR = path.join(ROOT, "src", "i18n");
@@ -277,6 +280,16 @@ describe("activeFeatures", () => {
         // desktop 的功能在浏览器里打开的桌面端照常适用
         expect(ids).toContain("devtools-hotkey");
         // electron-desktop 是 desktop 的子集，只算思源自己的桌面程序
+        expect(ids).not.toContain("settings-panel-layout");
+    });
+
+    it("electron-desktop features drop out in a tablet's desktop mode too", () => {
+        // 移动端 App 在平板上开着「桌面模式」时加载桌面端构建，`getFrontend()` 报 desktop-window，
+        // 与桌面程序一模一样 —— 只有 UA 里的 Electron 标识能把两者分开
+        mockState.frontend = "desktop-window";
+        mockState.userAgent = mobileAppUserAgent;
+        const ids = activeFeatures().map((feature) => feature.id);
+        expect(ids).toContain("devtools-hotkey");
         expect(ids).not.toContain("settings-panel-layout");
     });
 
