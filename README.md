@@ -86,7 +86,7 @@ Categories follow the native SiYuan feature each setting affects, and match the 
 * Detailed log output
 * Show unavailable settings
 * Settings panel search
-* Settings panel layout (tabs or one flat list)
+* Settings panel layout on desktop (tabs or one flat list)
 * Setting item folding (default state for new features, collapse/expand all)
 * How the settings panel opens (follow SiYuan, separate window or dialog)
 * Clear this plugin's configuration

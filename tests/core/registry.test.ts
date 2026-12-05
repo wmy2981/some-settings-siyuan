@@ -271,26 +271,38 @@ describe("activeFeatures", () => {
         }
     });
 
+    it("electron-desktop features drop out in a browser desktop, desktop ones stay", () => {
+        mockState.frontend = "browser-desktop";
+        const ids = activeFeatures().map((feature) => feature.id);
+        // desktop 的功能在浏览器里打开的桌面端照常适用
+        expect(ids).toContain("devtools-hotkey");
+        // electron-desktop 是 desktop 的子集，只算思源自己的桌面程序
+        expect(ids).not.toContain("settings-panel-layout");
+    });
+
     it("Active features are enabled, fit the current frontend and stay inside their version range", () => {
+        // 桌面端的 Electron 程序：desktop 与它的子集 electron-desktop 都适用
         mockState.frontend = "desktop";
         window.siyuan.config.system.kernelVersion = "3.8.7";
+        const fitsElectronDesktop = (feature: FeatureDefinition): boolean =>
+            !feature.frontends ||
+            feature.frontends.some((frontend) => frontend === "desktop" || frontend === "electron-desktop");
         const active = new Set(activeFeatures().map((feature) => feature.id));
         active.forEach((id) => {
             const feature = featureById(id);
             expect(feature?.enabled).toBe(true);
-            if (feature?.frontends?.length) {
-                expect(feature.frontends).toContain("desktop");
+            if (feature) {
+                expect(fitsElectronDesktop(feature)).toBe(true);
             }
         });
         // 本宿主版本（3.8.7）在 3.8.10-alpha.1 之前，那几个「上游已实现就退场」的功能仍然生效
         expect(active.has("doc-tree-title-markdown")).toBe(true);
-        // 与「enabled、适用桌面端且在支持区间内」的手工筛选完全一致
+        // 与「enabled、适用 Electron 桌面端且在支持区间内」的手工筛选完全一致
         expect(active.size).toBe(
             FEATURES.filter((feature) =>
-                feature.enabled &&
-                (!feature.frontends || feature.frontends.includes("desktop")) &&
-                supportsCurrentHost(feature)
-            ).length,
+                feature.enabled && fitsElectronDesktop(feature) && supportsCurrentHost(feature)
+            )
+                .length,
         );
     });
 });

@@ -87,7 +87,7 @@ de configurações.
 * Saída detalhada de logs
 * Mostrar configurações indisponíveis
 * Pesquisa no painel de configurações
-* Layout do painel de configurações (abas ou lista plana)
+* Layout do painel de configurações no desktop (abas ou lista plana)
 * Recolhimento de configurações (estado padrão para novos recursos, recolher / expandir tudo)
 * Como o painel de configurações abre (seguir o SiYuan, janela separada ou caixa de diálogo)
 * Limpar a configuração deste plugin

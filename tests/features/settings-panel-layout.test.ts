@@ -31,6 +31,11 @@ afterEach(() => {
 });
 
 describe("settings panel layout", () => {
+    it("only ships on the Electron desktop", () => {
+        // electron-desktop 是 desktop 的子集：浏览器里打开的桌面端与移动端不出现这个设置
+        expect(definition.frontends).toEqual(["electron-desktop"]);
+    });
+
     it("the core flag starts on the tabbed layout", () => {
         expect(panelLayoutMode()).toBe("tabs");
         expect(isFlatLayout()).toBe(false);
