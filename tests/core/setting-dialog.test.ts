@@ -22,6 +22,7 @@ import {
     ExternalControlManager,
 } from "../../src/core/external-api";
 import {setDetailedLogging} from "../../src/core/log";
+import {setMobileNewTabBarEnabled} from "../../src/core/mobile-tab-bar";
 import {setPanelLayoutMode} from "../../src/core/panel-mode";
 import {
     activeFeatures,
@@ -43,6 +44,7 @@ import type {FeatureActionContext} from "../../src/core/types";
 import {
     COLLAPSIBLE_SUB_CLASS,
     INTERACTIVE_ROW_CLASS,
+    MOBILE_NEW_TAB_BAR_CLASS,
     TAB_BAR_ARROW_VISIBLE_CLASS,
     TAB_BAR_MORE_END_CLASS,
     TAB_BAR_MORE_START_CLASS,
@@ -296,6 +298,7 @@ beforeEach(() => {
     setSettingsWindowMode("follow");
     // 面板布局同样是模块级标记（由 settings-panel-layout 功能挂载 / 卸载翻转）：默认多页签。
     setPanelLayoutMode("tabs");
+    setMobileNewTabBarEnabled(false);
 });
 
 afterEach(() => {
@@ -980,19 +983,27 @@ describe("tab interaction", () => {
         expect(bar.classList.contains(TAB_BAR_MORE_END_CLASS)).toBe(true);
     });
 
-    it("toggles mobile tab bar edge arrows in lockstep with overflow state", async () => {
+    it("keeps mobile tab bar arrows hidden by default and applies the new tab bar style immediately on toggle", async () => {
         mockState.frontend = "mobile";
         const {qa, q} = await open(twoTabs());
+        const panel = q<HTMLElement>(`.${PANEL_CLASS}`) as HTMLElement;
         const bar = q<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`) as HTMLElement;
         const startArrow = q<HTMLButtonElement>('[data-ss-tabbar-scroll="start"]') as HTMLButtonElement;
         const endArrow = q<HTMLButtonElement>('[data-ss-tabbar-scroll="end"]') as HTMLButtonElement;
 
-        // 停在最左端：只显示右箭头
+        // 默认关闭新版页签栏：即使存在溢出也不加修饰类、不显示箭头
         stubScrollBox(bar, qa("[data-ss-tab]")[1], {view: 300, content: 900, start: 520, size: 130});
         bar.dispatchEvent(new Event("scroll"));
+        expect(panel.classList.contains(MOBILE_NEW_TAB_BAR_CLASS)).toBe(false);
+        expect(bar.classList.contains(TAB_BAR_MORE_END_CLASS)).toBe(true);
+        expect(endArrow.classList.contains(TAB_BAR_ARROW_VISIBLE_CLASS)).toBe(false);
+        expect(endArrow.getAttribute("aria-hidden")).toBe("true");
+        expect(endArrow.tabIndex).toBe(-1);
+
+        // 面板开着时打开开关：立刻加上修饰类并亮出右箭头
+        setMobileNewTabBarEnabled(true);
+        expect(panel.classList.contains(MOBILE_NEW_TAB_BAR_CLASS)).toBe(true);
         expect(startArrow.classList.contains(TAB_BAR_ARROW_VISIBLE_CLASS)).toBe(false);
-        expect(startArrow.getAttribute("aria-hidden")).toBe("true");
-        expect(startArrow.tabIndex).toBe(-1);
         expect(endArrow.classList.contains(TAB_BAR_ARROW_VISIBLE_CLASS)).toBe(true);
         expect(endArrow.getAttribute("aria-hidden")).toBe("false");
         expect(endArrow.tabIndex).toBe(0);
@@ -1010,10 +1021,18 @@ describe("tab interaction", () => {
         expect(endArrow.classList.contains(TAB_BAR_ARROW_VISIBLE_CLASS)).toBe(false);
         expect(endArrow.getAttribute("aria-hidden")).toBe("true");
         expect(endArrow.tabIndex).toBe(-1);
+
+        // 再次关闭开关：立刻退回原版样式并收起箭头
+        setMobileNewTabBarEnabled(false);
+        expect(panel.classList.contains(MOBILE_NEW_TAB_BAR_CLASS)).toBe(false);
+        expect(startArrow.classList.contains(TAB_BAR_ARROW_VISIBLE_CLASS)).toBe(false);
+        expect(startArrow.getAttribute("aria-hidden")).toBe("true");
+        expect(startArrow.tabIndex).toBe(-1);
     });
 
     it("clicking mobile tab bar arrows scrolls by 70% of the visible width and respects reduced motion", async () => {
         mockState.frontend = "mobile";
+        setMobileNewTabBarEnabled(true);
         const {qa, q} = await open(twoTabs());
         const bar = q<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`) as HTMLElement;
         const startArrow = q<HTMLButtonElement>('[data-ss-tabbar-scroll="start"]') as HTMLButtonElement;

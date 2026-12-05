@@ -31,6 +31,7 @@ import {
     subtitleRowHtml,
     switchControlHtml,
     switchRowHtml,
+    MOBILE_NEW_TAB_BAR_CLASS,
     TAB_BAR_ARROW_CLASS,
     TAB_BAR_ARROW_END_CLASS,
     TAB_BAR_ARROW_START_CLASS,
@@ -626,21 +627,51 @@ describe("PANEL_CSS", () => {
             expect(declarations).toContain("-webkit-mask-image");
             expect(declarations).toContain("mask-image");
         }
+        // 原版页签栏保持 1.5rem 边缘渐隐
         for (const [, , declarations] of rules) {
-            expect(declarations).toContain("1.35rem");
-            expect(declarations).toContain("3.25rem");
-            expect(declarations).toContain("rgba(0, 0, 0, 0.35)");
-            expect(declarations).not.toContain("1.5rem");
+            expect(declarations).toContain("1.5rem");
+        }
+        // 新版页签栏在修饰类下启用 1.35rem 净空 + 3.25rem 更强渐隐
+        const enhancedRules = [
+            PANEL_CSS.match(
+                new RegExp(
+                    `\.${PANEL_CLASS}--mobile\.${MOBILE_NEW_TAB_BAR_CLASS} \.${TAB_BAR_MORE_END_CLASS} \{([^}]+)\}`,
+                ),
+            ),
+            PANEL_CSS.match(
+                new RegExp(
+                    `\.${PANEL_CLASS}--mobile\.${MOBILE_NEW_TAB_BAR_CLASS} \.${TAB_BAR_MORE_START_CLASS} \{([^}]+)\}`,
+                ),
+            ),
+            PANEL_CSS.match(
+                new RegExp(
+                    `\.${PANEL_CLASS}--mobile\.${MOBILE_NEW_TAB_BAR_CLASS} \.${TAB_BAR_MORE_START_CLASS}\.${TAB_BAR_MORE_END_CLASS} \{([^}]+)\}`,
+                ),
+            ),
+        ];
+        for (const match of enhancedRules) {
+            expect(match).not.toBeNull();
+            expect(match?.[1]).toContain("1.35rem");
+            expect(match?.[1]).toContain("3.25rem");
+            expect(match?.[1]).toContain("rgba(0, 0, 0, 0.35)");
         }
         // 遮罩只罩滚动层：外壳带着吸顶用的底色，罩住它从下面滚过的行会透出来
         expect(PANEL_CSS).not.toMatch(/\.layout-tab-bar \{[^}]*mask/);
     });
 
-    it("mobile tab bar uses content-sized tabs for peek and styles subtle overflow arrows", () => {
+    it("mobile tab bar keeps classic defaults and scopes peek + arrows to the opt-in modifier", () => {
+        expect(PANEL_CSS).toContain("min-width: 6.5rem;");
+        expect(PANEL_CSS).toContain("padding: 0 10px;");
+        expect(PANEL_CSS).toContain(
+            `.${PANEL_CLASS}--mobile.${MOBILE_NEW_TAB_BAR_CLASS} > .layout-tab-bar > .${TAB_BAR_SCROLL_CLASS} > .${PANEL_CLASS}__tab {`,
+        );
         expect(PANEL_CSS).toContain("min-width: auto;");
         expect(PANEL_CSS).toContain("padding: 0 12px;");
-        expect(PANEL_CSS).not.toContain("min-width: 6.5rem;");
         expect(PANEL_CSS).toContain(`.${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS} {`);
+        expect(PANEL_CSS).toContain("display: none;");
+        expect(PANEL_CSS).toContain(
+            `.${PANEL_CLASS}--mobile.${MOBILE_NEW_TAB_BAR_CLASS} > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS} {`,
+        );
         expect(PANEL_CSS).toContain(
             `.${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS}.${TAB_BAR_ARROW_VISIBLE_CLASS} {`,
         );

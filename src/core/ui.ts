@@ -61,6 +61,9 @@ export const TAB_BAR_MORE_START_CLASS = `${TAB_BAR_SCROLL_CLASS}--more-start`;
 export const TAB_BAR_MORE_END_CLASS = `${TAB_BAR_SCROLL_CLASS}--more-end`;
 
 /** 移动端页签栏左右两端的轻提示箭头按钮类名：只在对应侧仍有页签溢出时淡入显示。 */
+/** 移动端启用新版页签栏（自适应宽度、更强边缘渐隐、左右滚动箭头）时加在面板根上的修饰类。 */
+export const MOBILE_NEW_TAB_BAR_CLASS = `${PANEL_CLASS}--mobile-new-tabbar`;
+
 export const TAB_BAR_ARROW_CLASS = `${TAB_BAR_SCROLL_CLASS}-arrow`;
 export const TAB_BAR_ARROW_START_CLASS = `${TAB_BAR_ARROW_CLASS}--start`;
 export const TAB_BAR_ARROW_END_CLASS = `${TAB_BAR_ARROW_CLASS}--end`;
@@ -718,35 +721,45 @@ export const PANEL_CSS = `
    （分类有八个，手机上一屏只放得下三个左右）。遮罩只让被截断的页签淡出、不另加颜色，
    深浅主题下都不用改；两端同时有内容时各淡各的。
    标记类由 core/panel/tabs.ts 按滚动位置切换：整条放得下时两端都不标，滑到头的那端也摘掉。 */
-/* 边缘渐隐预留 1.35rem 的完全透明净空区盖住箭头图标位置，再经由柔和中间档过渡到 3.25rem 处完全显形，
-   避免箭头直接压在半透明文字上产生视觉干扰。 */
 .${TAB_BAR_MORE_END_CLASS} {
-    --ss-tabbar-mask: linear-gradient(to right, #000 0, #000 calc(100% - 3.25rem),
-        rgba(0, 0, 0, 0.35) calc(100% - 2.1rem), transparent calc(100% - 1.35rem), transparent 100%);
+    --ss-tabbar-mask: linear-gradient(to right, #000 0, #000 calc(100% - 1.5rem), transparent 100%);
     -webkit-mask-image: var(--ss-tabbar-mask);
     mask-image: var(--ss-tabbar-mask);
 }
 .${TAB_BAR_MORE_START_CLASS} {
-    --ss-tabbar-mask: linear-gradient(to right, transparent 0, transparent 1.35rem,
-        rgba(0, 0, 0, 0.35) 2.1rem, #000 3.25rem);
+    --ss-tabbar-mask: linear-gradient(to right, transparent 0, #000 1.5rem);
     -webkit-mask-image: var(--ss-tabbar-mask);
     mask-image: var(--ss-tabbar-mask);
 }
 .${TAB_BAR_MORE_START_CLASS}.${TAB_BAR_MORE_END_CLASS} {
-    --ss-tabbar-mask: linear-gradient(to right, transparent 0, transparent 1.35rem,
-        rgba(0, 0, 0, 0.35) 2.1rem, #000 3.25rem, #000 calc(100% - 3.25rem),
-        rgba(0, 0, 0, 0.35) calc(100% - 2.1rem), transparent calc(100% - 1.35rem), transparent 100%);
+    --ss-tabbar-mask: linear-gradient(to right, transparent 0, #000 1.5rem, #000 calc(100% - 1.5rem),
+        transparent 100%);
     -webkit-mask-image: var(--ss-tabbar-mask);
     mask-image: var(--ss-tabbar-mask);
 }
-/* 页签栏左右两端的轻提示箭头：透明底浮在渐隐净空区外缘，仅在对应侧还有溢出时淡入显示，
-   滑到头平滑淡出，不占滚动区宽度，避免出现 / 隐藏时造成页签跳动。 */
+/* 新版移动端页签栏：边缘渐隐预留 1.35rem 的完全透明净空区盖住箭头图标位置，
+   再经由柔和中间档过渡到 3.25rem 处完全显形，避免箭头直接压在半透明文字上产生视觉干扰。 */
+.${PANEL_CLASS}--mobile.${MOBILE_NEW_TAB_BAR_CLASS} .${TAB_BAR_MORE_END_CLASS} {
+    --ss-tabbar-mask: linear-gradient(to right, #000 0, #000 calc(100% - 3.25rem),
+        rgba(0, 0, 0, 0.35) calc(100% - 2.1rem), transparent calc(100% - 1.35rem), transparent 100%);
+}
+.${PANEL_CLASS}--mobile.${MOBILE_NEW_TAB_BAR_CLASS} .${TAB_BAR_MORE_START_CLASS} {
+    --ss-tabbar-mask: linear-gradient(to right, transparent 0, transparent 1.35rem,
+        rgba(0, 0, 0, 0.35) 2.1rem, #000 3.25rem);
+}
+.${PANEL_CLASS}--mobile.${MOBILE_NEW_TAB_BAR_CLASS} .${TAB_BAR_MORE_START_CLASS}.${TAB_BAR_MORE_END_CLASS} {
+    --ss-tabbar-mask: linear-gradient(to right, transparent 0, transparent 1.35rem,
+        rgba(0, 0, 0, 0.35) 2.1rem, #000 3.25rem, #000 calc(100% - 3.25rem),
+        rgba(0, 0, 0, 0.35) calc(100% - 2.1rem), transparent calc(100% - 1.35rem), transparent 100%);
+}
+/* 页签栏左右两端的轻提示箭头：默认（原版页签栏）隐藏；仅在启用新版页签栏后显示，
+   透明底浮在渐隐净空区外缘，对应侧有溢出时淡入、滑到头平滑淡出，不占滚动区宽度。 */
 .${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS} {
     position: absolute;
     top: 0;
     bottom: 0;
     z-index: 1;
-    display: flex;
+    display: none;
     align-items: center;
     box-sizing: border-box;
     width: 28px;
@@ -759,6 +772,9 @@ export const PANEL_CSS = `
     visibility: hidden;
     pointer-events: none;
     transition: opacity .16s ease, visibility 0s linear .16s, color .15s ease;
+}
+.${PANEL_CLASS}--mobile.${MOBILE_NEW_TAB_BAR_CLASS} > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS} {
+    display: flex;
 }
 .${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS}.${TAB_BAR_ARROW_VISIBLE_CLASS} {
     opacity: 0.85;
@@ -805,8 +821,13 @@ export const PANEL_CSS = `
     display: flex;
     align-items: center;
     justify-content: center;
-    /* 按内容自适应宽度：常见 375-430px 手机屏宽下天然露出第 4 个页签的图标与部分文字，
-       打破 3 项刚好对齐撑满导致渐隐遮罩罩在空白处的情况。 */
+    /* 原版：每项一个能整块点中的宽度：图标 + 四个汉字上下，再窄就只能靠精准点字 */
+    min-width: 6.5rem;
+    padding: 0 10px;
+}
+/* 新版移动端页签栏：按内容自适应宽度，在常见手机屏宽下自然露出后续分类的图标与部分文字，
+   打破 3 项刚好对齐撑满导致渐隐遮罩罩在空白处的情况。 */
+.${PANEL_CLASS}--mobile.${MOBILE_NEW_TAB_BAR_CLASS} > .layout-tab-bar > .${TAB_BAR_SCROLL_CLASS} > .${PANEL_CLASS}__tab {
     min-width: auto;
     padding: 0 12px;
 }

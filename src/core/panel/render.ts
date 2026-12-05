@@ -20,6 +20,7 @@ import type {
 } from "../external-api";
 import {categoryKey} from "../i18n-key";
 import {createLogger} from "../log";
+import {isMobileNewTabBarEnabled} from "../mobile-tab-bar";
 import {isFlatLayout} from "../panel-mode";
 import type {
     FeatureActionContext,
@@ -39,6 +40,7 @@ import {
     FLAT_LAYOUT_CLASS,
     externalNoticeRowHtml,
     isMobileFrontend,
+    MOBILE_NEW_TAB_BAR_CLASS,
     markLastChildRow,
     noteBodyHtml,
     noteRowHtml,
@@ -164,6 +166,7 @@ export class PanelRender {
         panel.classList.toggle(TABS_LAYOUT_CLASS, !flat);
         panel.classList.toggle(SHOW_UNAVAILABLE_CLASS, showUnavailable);
         panel.classList.toggle(COLLAPSE_DISABLED_CLASS, !isCollapseEnabled());
+        panel.classList.toggle(MOBILE_NEW_TAB_BAR_CLASS, mobile && isMobileNewTabBarEnabled());
         // 渲染前先清掉已经从宿主卸载的接管方，避免残留已停用插件的锁与提示
         this.host.externalControl?.pruneStaleTakeovers();
         const tabs: PanelTab[] = [];

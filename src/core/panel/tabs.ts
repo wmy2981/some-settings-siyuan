@@ -10,6 +10,7 @@ import type {Plugin} from "siyuan";
 import {storageNameOf} from "../config";
 import {reportError} from "../error";
 import {createLogger} from "../log";
+import {isMobileNewTabBarEnabled} from "../mobile-tab-bar";
 import {isFlatLayout} from "../panel-mode";
 import {
     readStoredFile,
@@ -180,12 +181,23 @@ export class PanelTabs {
         this.edgeObserver = undefined;
     }
 
+    /** 切换新版页签栏样式时主动重算两端溢出与箭头显隐。 */
+    refreshTabBarEdges(): void {
+        const bar = this.host.root?.querySelector<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`);
+        if (!bar) {
+            return;
+        }
+        this.syncTabBarEdges(bar);
+    }
+
     /** 页签栏此刻哪一端还有没露出来的页签：有就打上标记类做渐隐，没有就摘掉；只在变化时记一行。 */
     private syncTabBarEdges(bar: HTMLElement): void {
         // 还没排版（抽屉刚挂上、宽度为 0）：量出来的都是假的，等尺寸出来再算
         const view = bar.clientWidth;
         const start = view > 0 && bar.scrollLeft > EDGE_TOLERANCE;
         const end = view > 0 && bar.scrollLeft < bar.scrollWidth - view - EDGE_TOLERANCE;
+        const arrowsEnabled = isMobileNewTabBarEnabled();
+        this.syncTabBarArrows(bar, arrowsEnabled && start, arrowsEnabled && end);
         if (
             start === bar.classList.contains(TAB_BAR_MORE_START_CLASS) &&
             end === bar.classList.contains(TAB_BAR_MORE_END_CLASS)
@@ -194,7 +206,6 @@ export class PanelTabs {
         }
         bar.classList.toggle(TAB_BAR_MORE_START_CLASS, start);
         bar.classList.toggle(TAB_BAR_MORE_END_CLASS, end);
-        this.syncTabBarArrows(bar, start, end);
         log.info("tab bar overflow hint updated", {start, end});
     }
 
@@ -227,6 +238,9 @@ export class PanelTabs {
 
     /** 点击左右轻指示箭头：按约 70% 可视宽度平滑滚动，尊重 prefers-reduced-motion。 */
     private scrollTabBar(bar: HTMLElement, direction: "start" | "end"): void {
+        if (!isMobileNewTabBarEnabled()) {
+            return;
+        }
         const view = bar.clientWidth;
         if (view <= 0) {
             return;

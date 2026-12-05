@@ -88,6 +88,10 @@ import {withoutMobileInputFocus} from "./frontend";
 import {preheatDialogLayer} from "./layer";
 import {createLogger} from "./log";
 import {
+    isMobileNewTabBarEnabled,
+    subscribeMobileNewTabBar,
+} from "./mobile-tab-bar";
+import {
     isFlatLayout,
     panelLayoutMode,
     subscribePanelLayoutMode,
@@ -133,6 +137,7 @@ import {
     COLLAPSED_SUB_CLASS,
     ensurePanelCss,
     isMobileFrontend,
+    MOBILE_NEW_TAB_BAR_CLASS,
     PANEL_CLASS,
 } from "./ui";
 
@@ -228,6 +233,8 @@ export class SettingsPanel {
     private searchToggleUnsubscribe?: () => void;
     /** 「设置面板布局」的订阅：开着面板时切换布局，当场按新布局重排。 */
     private layoutUnsubscribe?: () => void;
+    /** 「启用新版页签栏」的订阅：开着面板时切换开关，移动端页签栏当场切换样式。 */
+    private mobileTabBarUnsubscribe?: () => void;
     /** 外部插件接管 / 提示状态的订阅：面板开着时实时同步控件与黄色提示。 */
     private externalUnsubscribe?: () => void;
     /** 设置项折叠状态的持久化存储（单文件 `collapse-state`）。 */
@@ -446,6 +453,8 @@ export class SettingsPanel {
                 this.searchToggleUnsubscribe = undefined;
                 this.layoutUnsubscribe?.();
                 this.layoutUnsubscribe = undefined;
+                this.mobileTabBarUnsubscribe?.();
+                this.mobileTabBarUnsubscribe = undefined;
                 this.externalUnsubscribe?.();
                 this.externalUnsubscribe = undefined;
                 this.collapseUnsubscribe?.();
@@ -591,6 +600,11 @@ export class SettingsPanel {
         this.layoutUnsubscribe = subscribePanelLayoutMode(() => {
             this.applyPanelLayout();
         });
+        // 「启用新版页签栏」：移动端开关翻转时当场切换样式并重算页签栏溢出与箭头。
+        this.mobileTabBarUnsubscribe?.();
+        this.mobileTabBarUnsubscribe = subscribeMobileNewTabBar(() => {
+            this.applyMobileTabBarStyle();
+        });
         // 外部插件调用 API 接管 / 释放 / 修改配置时，实时刷新对应功能的控件值、禁用态与黄色提示行。
         this.externalUnsubscribe?.();
         this.externalUnsubscribe = this.options.externalControl?.subscribe((featureId) => {
@@ -643,6 +657,8 @@ export class SettingsPanel {
         this.defaultCollapseUnsubscribe = undefined;
         this.layoutUnsubscribe?.();
         this.layoutUnsubscribe = undefined;
+        this.mobileTabBarUnsubscribe?.();
+        this.mobileTabBarUnsubscribe = undefined;
         this.actions.dispose();
     }
 
@@ -701,6 +717,18 @@ export class SettingsPanel {
      * 重排会换掉整块 DOM，所以先把静默期里还没落盘的输入补写上：用户刚敲的字不能因为
      * 换了个布局就丢掉。搜索状态属于旧 DOM（搜索框、结果视图都是重新生成的），一并清掉。
      */
+    /** 按「启用新版页签栏」此刻的状态就地切换移动端页签栏样式，并立即重算两端溢出与箭头。 */
+    private applyMobileTabBarStyle(): void {
+        const panel = this.root?.querySelector<HTMLElement>(`.${PANEL_CLASS}`);
+        if (!panel) {
+            return;
+        }
+        const enabled = isMobileFrontend() && isMobileNewTabBarEnabled();
+        panel.classList.toggle(MOBILE_NEW_TAB_BAR_CLASS, enabled);
+        this.tabs.refreshTabBarEdges();
+        log.info("mobile tab bar style applied", {enabled});
+    }
+
     private applyPanelLayout(): void {
         const root = this.root;
         if (!root) {
