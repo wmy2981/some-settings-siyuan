@@ -23,6 +23,8 @@
   "panel.search.empty": "Brak wyników",
   "panel.collapse.collapse": "Zwiń podustawienia",
   "panel.collapse.expand": "Rozwiń podustawienia",
+  "panel.tabBar.scrollLeft": "Przewiń karty w lewo",
+  "panel.tabBar.scrollRight": "Przewiń karty w prawo",
   "panel.readonlyTip": "SiYuan jest w trybie tylko do odczytu lub publikacji, więc ustawień nie można zapisać",
   "panel.patchInvalid": "Łatka deklaracji funkcji .patch.yml jest nieprawidłowa i została zignorowana",
   "panel.external.takeoverEnabled": "Zarządzane przez wtyczkę „{plugin}” (włączone)",

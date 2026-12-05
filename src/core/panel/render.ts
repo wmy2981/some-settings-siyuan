@@ -257,7 +257,10 @@ export class PanelRender {
         } else {
             const items = tabs.map((tab, index) => tabItemHtml(tab, index === 0, mobile)).join("");
             panel.innerHTML = mobile ?
-                search + tabBarHtml(items) + tabViewsHtml("", panes.join(""), empty) :
+                search + tabBarHtml(items, {
+                    start: this.host.t("panel.tabBar.scrollLeft"),
+                    end: this.host.t("panel.tabBar.scrollRight"),
+                }) + tabViewsHtml("", panes.join(""), empty) :
                 tabSideHtml(items) + tabViewsHtml(search, panes.join(""), empty);
         }
         this.host.bindPanel(panel, true);

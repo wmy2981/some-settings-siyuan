@@ -23,6 +23,8 @@
   "panel.search.empty": "אין תוצאות",
   "panel.collapse.collapse": "כווץ הגדרות משנה",
   "panel.collapse.expand": "הרחב הגדרות משנה",
+  "panel.tabBar.scrollLeft": "גלול לשוניות שמאלה",
+  "panel.tabBar.scrollRight": "גלול לשוניות ימינה",
   "panel.readonlyTip": "SiYuan נמצא במצב קריאה בלבד או פרסום, ולכן אי אפשר לשמור הגדרות",
   "panel.patchInvalid": "ה־patch .patch.yml להצהרות התכונות אינו תקין והתעלמנו ממנו",
   "panel.external.takeoverEnabled": "מנוהל על ידי התוסף \"{plugin}\" (מופעל)",

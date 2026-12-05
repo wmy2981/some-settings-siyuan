@@ -23,6 +23,8 @@
   "panel.search.empty": "Không có kết quả",
   "panel.collapse.collapse": "Thu gọn cài đặt con",
   "panel.collapse.expand": "Mở rộng cài đặt con",
+  "panel.tabBar.scrollLeft": "Cuộn thẻ sang trái",
+  "panel.tabBar.scrollRight": "Cuộn thẻ sang phải",
   "panel.readonlyTip": "SiYuan đang ở chế độ chỉ đọc hoặc xuất bản nên không thể lưu cài đặt",
   "panel.patchInvalid": "Bản vá khai báo tính năng .patch.yml không hợp lệ nên đã bị bỏ qua",
   "panel.external.takeoverEnabled": "Được quản lý bởi plugin \"{plugin}\" (đã bật)",

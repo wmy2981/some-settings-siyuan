@@ -23,6 +23,8 @@
   "panel.search.empty": "Aucun résultat",
   "panel.collapse.collapse": "Replier les sous-paramètres",
   "panel.collapse.expand": "Déplier les sous-paramètres",
+  "panel.tabBar.scrollLeft": "Faire défiler les onglets vers la gauche",
+  "panel.tabBar.scrollRight": "Faire défiler les onglets vers la droite",
   "panel.readonlyTip": "SiYuan est en lecture seule ou en mode publication, les paramètres ne peuvent donc pas être enregistrés",
   "panel.patchInvalid": "Le patch de déclaration des fonctionnalités .patch.yml n’est pas valide et a été ignoré",
   "panel.external.takeoverEnabled": "Géré par l'extension « {plugin} » (activé)",

@@ -23,6 +23,8 @@
   "panel.search.empty": "Ничего не найдено",
   "panel.collapse.collapse": "Свернуть поднастройки",
   "panel.collapse.expand": "Развернуть поднастройки",
+  "panel.tabBar.scrollLeft": "Прокрутить вкладки влево",
+  "panel.tabBar.scrollRight": "Прокрутить вкладки вправо",
   "panel.readonlyTip": "SiYuan работает в режиме только для чтения или публикации, поэтому настройки нельзя сохранить",
   "panel.patchInvalid": "Патч объявления функций .patch.yml недействителен и был проигнорирован",
   "panel.external.takeoverEnabled": "Управляется плагином «{plugin}» (включено)",

@@ -23,6 +23,8 @@
   "panel.search.empty": "Žiadne výsledky",
   "panel.collapse.collapse": "Zbaliť podnastavenia",
   "panel.collapse.expand": "Rozbaliť podnastavenia",
+  "panel.tabBar.scrollLeft": "Posunúť karty doľava",
+  "panel.tabBar.scrollRight": "Posunúť karty doprava",
   "panel.readonlyTip": "SiYuan je v režime iba na čítanie alebo v publikačnom režime, preto sa nastavenia nedajú ukladať",
   "panel.patchInvalid": "Súbor .patch.yml s úpravou deklarácií funkcií je neplatný, preto bol ignorovaný",
   "panel.external.takeoverEnabled": "Spravované doplnkom „{plugin}“ (zapnuté)",

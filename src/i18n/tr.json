@@ -23,6 +23,8 @@
   "panel.search.empty": "Sonuç yok",
   "panel.collapse.collapse": "Alt ayarları daralt",
   "panel.collapse.expand": "Alt ayarları genişlet",
+  "panel.tabBar.scrollLeft": "Sekmeleri sola kaydır",
+  "panel.tabBar.scrollRight": "Sekmeleri sağa kaydır",
   "panel.readonlyTip": "SiYuan salt okunur veya yayın modunda olduğu için ayarlar kaydedilemiyor",
   "panel.patchInvalid": ".patch.yml özellik bildirimi yaması geçersiz olduğu için yok sayıldı",
   "panel.external.takeoverEnabled": "\"{plugin}\" eklentisi tarafından yönetiliyor (etkin)",

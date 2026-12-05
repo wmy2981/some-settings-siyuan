@@ -23,6 +23,8 @@
   "panel.search.empty": "कोई परिणाम नहीं",
   "panel.collapse.collapse": "उप-सेटिंग्स संक्षिप्त करें",
   "panel.collapse.expand": "उप-सेटिंग्स विस्तृत करें",
+  "panel.tabBar.scrollLeft": "टैब बाईं ओर स्क्रॉल करें",
+  "panel.tabBar.scrollRight": "टैब दाईं ओर स्क्रॉल करें",
   "panel.readonlyTip": "SiYuan केवल-पढ़ने या प्रकाशन मोड में है, इसलिए सेटिंग सहेजी नहीं जा सकती",
   "panel.patchInvalid": "सुविधा घोषणा पैच .patch.yml अमान्य है, इसलिए उसे अनदेखा कर दिया गया",
   "panel.external.takeoverEnabled": "प्लगइन \"{plugin}\" द्वारा प्रबंधित (सक्षम)",

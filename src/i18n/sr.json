@@ -23,6 +23,8 @@
   "panel.search.empty": "Nema rezultata",
   "panel.collapse.collapse": "Скупи потподешавања",
   "panel.collapse.expand": "Прошири потподешавања",
+  "panel.tabBar.scrollLeft": "Pomeri kartice ulevo",
+  "panel.tabBar.scrollRight": "Pomeri kartice udesno",
   "panel.readonlyTip": "SiYuan je u režimu samo za čitanje ili u režimu objavljivanja, pa podešavanja ne mogu da se sačuvaju",
   "panel.patchInvalid": "Patch deklaracije funkcija .patch.yml nije ispravan i zanemaren je",
   "panel.external.takeoverEnabled": "Управља додатак „{plugin}“ (укључено)",

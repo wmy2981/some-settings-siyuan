@@ -23,6 +23,8 @@
   "panel.search.empty": "ไม่พบผลลัพธ์",
   "panel.collapse.collapse": "ยุบการตั้งค่าย่อย",
   "panel.collapse.expand": "ขยายการตั้งค่าย่อย",
+  "panel.tabBar.scrollLeft": "เลื่อนแท็บไปทางซ้าย",
+  "panel.tabBar.scrollRight": "เลื่อนแท็บไปทางขวา",
   "panel.readonlyTip": "SiYuan อยู่ในโหมดอ่านอย่างเดียวหรือโหมดเผยแพร่ จึงบันทึกการตั้งค่าไม่ได้",
   "panel.patchInvalid": "แพตช์ประกาศฟีเจอร์ .patch.yml ไม่ถูกต้องและถูกเพิกเฉย",
   "panel.external.takeoverEnabled": "จัดการโดยปลั๊กอิน \"{plugin}\" (เปิดใช้งาน)",

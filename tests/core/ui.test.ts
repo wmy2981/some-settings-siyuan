@@ -31,6 +31,10 @@ import {
     subtitleRowHtml,
     switchControlHtml,
     switchRowHtml,
+    TAB_BAR_ARROW_CLASS,
+    TAB_BAR_ARROW_END_CLASS,
+    TAB_BAR_ARROW_START_CLASS,
+    TAB_BAR_ARROW_VISIBLE_CLASS,
     TAB_BAR_MORE_END_CLASS,
     TAB_BAR_MORE_START_CLASS,
     TAB_BAR_SCROLL_CLASS,
@@ -109,10 +113,24 @@ describe("tab structure", () => {
     });
 
     it("mobile is a top tab bar using the kernel layout-tab-bar", () => {
-        const root = parse(tabBarHtml("<div></div>"));
+        const root = parse(tabBarHtml("<div></div>", {start: "Scroll left", end: "Scroll right"}));
         expect(root.querySelector(".layout-tab-bar.fn__flex.fn__flex-shrink")).not.toBeNull();
         // 页签放在里面那层滚动区里：渐隐遮罩罩在这一层上，不碰带底色的外壳
         expect(root.querySelector(`.layout-tab-bar > .${TAB_BAR_SCROLL_CLASS} > div`)).not.toBeNull();
+        const startArrow = root.querySelector<HTMLButtonElement>(`.${TAB_BAR_ARROW_START_CLASS}`);
+        const endArrow = root.querySelector<HTMLButtonElement>(`.${TAB_BAR_ARROW_END_CLASS}`);
+        expect(startArrow?.classList.contains(TAB_BAR_ARROW_CLASS)).toBe(true);
+        expect(endArrow?.classList.contains(TAB_BAR_ARROW_CLASS)).toBe(true);
+        expect(startArrow?.dataset.ssTabbarScroll).toBe("start");
+        expect(endArrow?.dataset.ssTabbarScroll).toBe("end");
+        expect(startArrow?.getAttribute("aria-label")).toBe("Scroll left");
+        expect(endArrow?.getAttribute("aria-label")).toBe("Scroll right");
+        expect(startArrow?.getAttribute("aria-hidden")).toBe("true");
+        expect(endArrow?.getAttribute("aria-hidden")).toBe("true");
+        expect(startArrow?.getAttribute("tabindex")).toBe("-1");
+        expect(endArrow?.getAttribute("tabindex")).toBe("-1");
+        expect(startArrow?.innerHTML).toContain('xlink:href="#iconLeft"');
+        expect(endArrow?.innerHTML).toContain('xlink:href="#iconRight"');
     });
 
     it("the views container wraps every pane", () => {
@@ -608,8 +626,26 @@ describe("PANEL_CSS", () => {
             expect(declarations).toContain("-webkit-mask-image");
             expect(declarations).toContain("mask-image");
         }
+        for (const [, , declarations] of rules) {
+            expect(declarations).toContain("1.35rem");
+            expect(declarations).toContain("3.25rem");
+            expect(declarations).toContain("rgba(0, 0, 0, 0.35)");
+            expect(declarations).not.toContain("1.5rem");
+        }
         // 遮罩只罩滚动层：外壳带着吸顶用的底色，罩住它从下面滚过的行会透出来
         expect(PANEL_CSS).not.toMatch(/\.layout-tab-bar \{[^}]*mask/);
+    });
+
+    it("mobile tab bar uses content-sized tabs for peek and styles subtle overflow arrows", () => {
+        expect(PANEL_CSS).toContain("min-width: auto;");
+        expect(PANEL_CSS).toContain("padding: 0 12px;");
+        expect(PANEL_CSS).not.toContain("min-width: 6.5rem;");
+        expect(PANEL_CSS).toContain(`.${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS} {`);
+        expect(PANEL_CSS).toContain(
+            `.${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS}.${TAB_BAR_ARROW_VISIBLE_CLASS} {`,
+        );
+        expect(PANEL_CSS).toContain("background: transparent;");
+        expect(PANEL_CSS).toContain("color: var(--b3-theme-on-surface-light);");
     });
 
     it("interactive rows highlight exactly like a native list item", () => {

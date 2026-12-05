@@ -23,6 +23,8 @@
   "panel.search.empty": "لا نتائج",
   "panel.collapse.collapse": "طي الإعدادات الفرعية",
   "panel.collapse.expand": "توسيع الإعدادات الفرعية",
+  "panel.tabBar.scrollLeft": "تمرير علامات التبويب لليسار",
+  "panel.tabBar.scrollRight": "تمرير علامات التبويب لليمين",
   "panel.readonlyTip": "SiYuan في وضع القراءة فقط أو وضع النشر، لذلك لا يمكن حفظ الإعدادات",
   "panel.patchInvalid": "ملف التصحيح .patch.yml لتعريف الميزات غير صالح وتم تجاهله",
   "panel.external.takeoverEnabled": "تُدار بواسطة الإضافة \"{plugin}\" (مُفعّل)",

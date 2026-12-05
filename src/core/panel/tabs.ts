@@ -21,6 +21,7 @@ import type {
 } from "../types";
 import {FEATURE_CATEGORIES} from "../types";
 import {
+    TAB_BAR_ARROW_VISIBLE_CLASS,
     TAB_BAR_MORE_END_CLASS,
     TAB_BAR_MORE_START_CLASS,
     TAB_BAR_SCROLL_CLASS,
@@ -33,6 +34,9 @@ const CATEGORY_ORDER: FeatureCategory[] = FEATURE_CATEGORIES;
 
 /** 页签栏两端「还有没有页签没露出来」的判定容差：亚像素布局下滚到头也可能差零点几像素。 */
 const EDGE_TOLERANCE = 1;
+
+/** 点击移动端页签栏左右箭头时，单次滚动距离占可视宽度的比例。 */
+const TAB_BAR_SCROLL_RATIO = 0.7;
 
 /** 面板自身的状态与功能配置放在一起，导出、导入和清除时也会一并处理。 */
 const PANEL_STATE_ID = "panel-state";
@@ -153,6 +157,13 @@ export class PanelTabs {
         if (!bar) {
             return;
         }
+        bar.parentElement?.querySelectorAll<HTMLButtonElement>("[data-ss-tabbar-scroll]").forEach((arrow) => {
+            const direction = arrow.dataset.ssTabbarScroll;
+            if (direction !== "start" && direction !== "end") {
+                return;
+            }
+            arrow.addEventListener("click", () => this.scrollTabBar(bar, direction));
+        });
         // 被动监听：这里只切类名，不会调 preventDefault
         bar.addEventListener("scroll", () => this.syncTabBarEdges(bar), {passive: true});
         this.syncTabBarEdges(bar);
@@ -183,7 +194,53 @@ export class PanelTabs {
         }
         bar.classList.toggle(TAB_BAR_MORE_START_CLASS, start);
         bar.classList.toggle(TAB_BAR_MORE_END_CLASS, end);
+        this.syncTabBarArrows(bar, start, end);
         log.info("tab bar overflow hint updated", {start, end});
+    }
+
+    /** 同步页签栏左右指示箭头的显隐与无障碍属性：仅对应侧仍有溢出时可见、可聚焦。 */
+    private syncTabBarArrows(bar: HTMLElement, start: boolean, end: boolean): void {
+        const container = bar.parentElement;
+        if (!container) {
+            return;
+        }
+        const toggle = (direction: "start" | "end", visible: boolean): void => {
+            const arrow = container.querySelector<HTMLButtonElement>(`[data-ss-tabbar-scroll="${direction}"]`);
+            if (!arrow) {
+                return;
+            }
+            arrow.classList.toggle(TAB_BAR_ARROW_VISIBLE_CLASS, visible);
+            arrow.setAttribute("aria-hidden", String(!visible));
+            arrow.tabIndex = visible ? 0 : -1;
+        };
+        toggle("start", start);
+        toggle("end", end);
+    }
+
+    private prefersReducedMotion(doc: Document): boolean {
+        try {
+            return doc.defaultView?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
+        } catch {
+            return false;
+        }
+    }
+
+    /** 点击左右轻指示箭头：按约 70% 可视宽度平滑滚动，尊重 prefers-reduced-motion。 */
+    private scrollTabBar(bar: HTMLElement, direction: "start" | "end"): void {
+        const view = bar.clientWidth;
+        if (view <= 0) {
+            return;
+        }
+        const step = Math.max(1, Math.round(view * TAB_BAR_SCROLL_RATIO));
+        const delta = direction === "start" ? -step : step;
+        const behavior: ScrollBehavior = this.prefersReducedMotion(bar.ownerDocument) ? "auto" : "smooth";
+        if (typeof bar.scrollBy === "function") {
+            bar.scrollBy({left: delta, behavior});
+        } else {
+            bar.scrollLeft += delta;
+            this.syncTabBarEdges(bar);
+        }
+        log.info("scrolled tab bar via arrow", {direction, delta, behavior});
     }
 
     /**

@@ -43,6 +43,7 @@ import type {FeatureActionContext} from "../../src/core/types";
 import {
     COLLAPSIBLE_SUB_CLASS,
     INTERACTIVE_ROW_CLASS,
+    TAB_BAR_ARROW_VISIBLE_CLASS,
     TAB_BAR_MORE_END_CLASS,
     TAB_BAR_MORE_START_CLASS,
     TAB_BAR_SCROLL_CLASS,
@@ -977,6 +978,66 @@ describe("tab interaction", () => {
         expect(bar.scrollLeft).toBe(350);
         expect(bar.classList.contains(TAB_BAR_MORE_START_CLASS)).toBe(true);
         expect(bar.classList.contains(TAB_BAR_MORE_END_CLASS)).toBe(true);
+    });
+
+    it("toggles mobile tab bar edge arrows in lockstep with overflow state", async () => {
+        mockState.frontend = "mobile";
+        const {qa, q} = await open(twoTabs());
+        const bar = q<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`) as HTMLElement;
+        const startArrow = q<HTMLButtonElement>('[data-ss-tabbar-scroll="start"]') as HTMLButtonElement;
+        const endArrow = q<HTMLButtonElement>('[data-ss-tabbar-scroll="end"]') as HTMLButtonElement;
+
+        // 停在最左端：只显示右箭头
+        stubScrollBox(bar, qa("[data-ss-tab]")[1], {view: 300, content: 900, start: 520, size: 130});
+        bar.dispatchEvent(new Event("scroll"));
+        expect(startArrow.classList.contains(TAB_BAR_ARROW_VISIBLE_CLASS)).toBe(false);
+        expect(startArrow.getAttribute("aria-hidden")).toBe("true");
+        expect(startArrow.tabIndex).toBe(-1);
+        expect(endArrow.classList.contains(TAB_BAR_ARROW_VISIBLE_CLASS)).toBe(true);
+        expect(endArrow.getAttribute("aria-hidden")).toBe("false");
+        expect(endArrow.tabIndex).toBe(0);
+
+        // 滑到中间：左右箭头同时显示
+        bar.scrollLeft = 300;
+        bar.dispatchEvent(new Event("scroll"));
+        expect(startArrow.classList.contains(TAB_BAR_ARROW_VISIBLE_CLASS)).toBe(true);
+        expect(endArrow.classList.contains(TAB_BAR_ARROW_VISIBLE_CLASS)).toBe(true);
+
+        // 滑到最右端：只显示左箭头，右箭头淡出隐藏
+        bar.scrollLeft = 600;
+        bar.dispatchEvent(new Event("scroll"));
+        expect(startArrow.classList.contains(TAB_BAR_ARROW_VISIBLE_CLASS)).toBe(true);
+        expect(endArrow.classList.contains(TAB_BAR_ARROW_VISIBLE_CLASS)).toBe(false);
+        expect(endArrow.getAttribute("aria-hidden")).toBe("true");
+        expect(endArrow.tabIndex).toBe(-1);
+    });
+
+    it("clicking mobile tab bar arrows scrolls by 70% of the visible width and respects reduced motion", async () => {
+        mockState.frontend = "mobile";
+        const {qa, q} = await open(twoTabs());
+        const bar = q<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`) as HTMLElement;
+        const startArrow = q<HTMLButtonElement>('[data-ss-tabbar-scroll="start"]') as HTMLButtonElement;
+        const endArrow = q<HTMLButtonElement>('[data-ss-tabbar-scroll="end"]') as HTMLButtonElement;
+        stubScrollBox(bar, qa("[data-ss-tab]")[1], {view: 300, content: 900, start: 520, size: 130});
+
+        const scrollBy = vi.fn();
+        bar.scrollBy = scrollBy;
+
+        const originalMatchMedia = window.matchMedia;
+        try {
+            window.matchMedia = vi.fn().mockReturnValue({matches: false}) as unknown as typeof window.matchMedia;
+            endArrow.click();
+            expect(scrollBy).toHaveBeenLastCalledWith({left: 210, behavior: "smooth"});
+
+            startArrow.click();
+            expect(scrollBy).toHaveBeenLastCalledWith({left: -210, behavior: "smooth"});
+
+            window.matchMedia = vi.fn().mockReturnValue({matches: true}) as unknown as typeof window.matchMedia;
+            endArrow.click();
+            expect(scrollBy).toHaveBeenLastCalledWith({left: 210, behavior: "auto"});
+        } finally {
+            window.matchMedia = originalMatchMedia;
+        }
     });
 
     it("the desktop tab list scrolls the selected tab into view as well", async () => {

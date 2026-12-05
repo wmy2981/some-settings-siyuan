@@ -60,6 +60,12 @@ export const TAB_BAR_SCROLL_CLASS = `${PANEL_CLASS}__tabbar`;
 export const TAB_BAR_MORE_START_CLASS = `${TAB_BAR_SCROLL_CLASS}--more-start`;
 export const TAB_BAR_MORE_END_CLASS = `${TAB_BAR_SCROLL_CLASS}--more-end`;
 
+/** 移动端页签栏左右两端的轻提示箭头按钮类名：只在对应侧仍有页签溢出时淡入显示。 */
+export const TAB_BAR_ARROW_CLASS = `${TAB_BAR_SCROLL_CLASS}-arrow`;
+export const TAB_BAR_ARROW_START_CLASS = `${TAB_BAR_ARROW_CLASS}--start`;
+export const TAB_BAR_ARROW_END_CLASS = `${TAB_BAR_ARROW_CLASS}--end`;
+export const TAB_BAR_ARROW_VISIBLE_CLASS = `${TAB_BAR_ARROW_CLASS}--visible`;
+
 /**
  * 子设置行的类名。
  *
@@ -227,8 +233,21 @@ export const tabSideHtml = (itemsHtml: string): string =>
  * 内核这一条的左右内边距（4px）跟着挪到滚动区上，第一项的位置不变，
  * 遮罩却能一直做到页签栏的边缘。
  */
-export const tabBarHtml = (itemsHtml: string): string =>
-    `<div class="layout-tab-bar fn__flex fn__flex-shrink"><div class="${TAB_BAR_SCROLL_CLASS}">${itemsHtml}</div></div>`;
+/** 移动端页签栏左右轻指示箭头按钮的无障碍文案。 */
+export interface TabBarArrowLabels {
+    start: string;
+    end: string;
+}
+
+export const tabBarHtml = (itemsHtml: string, arrows?: TabBarArrowLabels): string => {
+    const startAttr = arrows?.start ?
+        ` aria-label="${escapeHtml(arrows.start)}" title="${escapeHtml(arrows.start)}"` :
+        "";
+    const endAttr = arrows?.end ?
+        ` aria-label="${escapeHtml(arrows.end)}" title="${escapeHtml(arrows.end)}"` :
+        "";
+    return `<div class="layout-tab-bar fn__flex fn__flex-shrink"><button class="${TAB_BAR_ARROW_CLASS} ${TAB_BAR_ARROW_START_CLASS}" type="button" data-ss-tabbar-scroll="start" tabindex="-1" aria-hidden="true"${startAttr}><svg aria-hidden="true"><use xlink:href="#iconLeft"></use></svg></button><div class="${TAB_BAR_SCROLL_CLASS}">${itemsHtml}</div><button class="${TAB_BAR_ARROW_CLASS} ${TAB_BAR_ARROW_END_CLASS}" type="button" data-ss-tabbar-scroll="end" tabindex="-1" aria-hidden="true"${endAttr}><svg aria-hidden="true"><use xlink:href="#iconRight"></use></svg></button></div>`;
+};
 
 /** 页签图标：桌面端与移动端显示同一个 symbol。 */
 const tabIconHtml = (tab: PanelTab): string =>
@@ -699,21 +718,78 @@ export const PANEL_CSS = `
    （分类有八个，手机上一屏只放得下三个左右）。遮罩只让被截断的页签淡出、不另加颜色，
    深浅主题下都不用改；两端同时有内容时各淡各的。
    标记类由 core/panel/tabs.ts 按滚动位置切换：整条放得下时两端都不标，滑到头的那端也摘掉。 */
+/* 边缘渐隐预留 1.35rem 的完全透明净空区盖住箭头图标位置，再经由柔和中间档过渡到 3.25rem 处完全显形，
+   避免箭头直接压在半透明文字上产生视觉干扰。 */
 .${TAB_BAR_MORE_END_CLASS} {
-    --ss-tabbar-mask: linear-gradient(to right, #000 0, #000 calc(100% - 1.5rem), transparent 100%);
+    --ss-tabbar-mask: linear-gradient(to right, #000 0, #000 calc(100% - 3.25rem),
+        rgba(0, 0, 0, 0.35) calc(100% - 2.1rem), transparent calc(100% - 1.35rem), transparent 100%);
     -webkit-mask-image: var(--ss-tabbar-mask);
     mask-image: var(--ss-tabbar-mask);
 }
 .${TAB_BAR_MORE_START_CLASS} {
-    --ss-tabbar-mask: linear-gradient(to right, transparent 0, #000 1.5rem);
+    --ss-tabbar-mask: linear-gradient(to right, transparent 0, transparent 1.35rem,
+        rgba(0, 0, 0, 0.35) 2.1rem, #000 3.25rem);
     -webkit-mask-image: var(--ss-tabbar-mask);
     mask-image: var(--ss-tabbar-mask);
 }
 .${TAB_BAR_MORE_START_CLASS}.${TAB_BAR_MORE_END_CLASS} {
-    --ss-tabbar-mask: linear-gradient(to right, transparent 0, #000 1.5rem, #000 calc(100% - 1.5rem),
-        transparent 100%);
+    --ss-tabbar-mask: linear-gradient(to right, transparent 0, transparent 1.35rem,
+        rgba(0, 0, 0, 0.35) 2.1rem, #000 3.25rem, #000 calc(100% - 3.25rem),
+        rgba(0, 0, 0, 0.35) calc(100% - 2.1rem), transparent calc(100% - 1.35rem), transparent 100%);
     -webkit-mask-image: var(--ss-tabbar-mask);
     mask-image: var(--ss-tabbar-mask);
+}
+/* 页签栏左右两端的轻提示箭头：透明底浮在渐隐净空区外缘，仅在对应侧还有溢出时淡入显示，
+   滑到头平滑淡出，不占滚动区宽度，避免出现 / 隐藏时造成页签跳动。 */
+.${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS} {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: 28px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--b3-theme-on-surface-light);
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .16s ease, visibility 0s linear .16s, color .15s ease;
+}
+.${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS}.${TAB_BAR_ARROW_VISIBLE_CLASS} {
+    opacity: 0.85;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity .16s ease, visibility 0s, color .15s ease;
+}
+.${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS}:active {
+    color: var(--b3-theme-on-surface);
+}
+@media (hover: hover) {
+    .${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS}:hover {
+        color: var(--b3-theme-on-surface);
+        opacity: 1;
+    }
+}
+.${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS} svg {
+    width: 12px;
+    height: 12px;
+    fill: currentColor;
+    flex: 0 0 auto;
+}
+.${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_START_CLASS} {
+    left: 0;
+    justify-content: flex-start;
+    padding-left: 4px;
+}
+.${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_END_CLASS} {
+    right: 0;
+    justify-content: flex-end;
+    padding-right: 4px;
 }
 /* 搜索时收起页签栏：高度收到 0、淡出，收完之后才真正隐身（点不到、Tab 不到），
    展开时这个延时为 0，一有高度就看得见 —— 与桌面端左侧栏的收起规则同构。 */
@@ -729,9 +805,10 @@ export const PANEL_CSS = `
     display: flex;
     align-items: center;
     justify-content: center;
-    /* 每项一个能整块点中的宽度：图标 + 四个汉字上下，再窄就只能靠精准点字 */
-    min-width: 6.5rem;
-    padding: 0 10px;
+    /* 按内容自适应宽度：常见 375-430px 手机屏宽下天然露出第 4 个页签的图标与部分文字，
+       打破 3 项刚好对齐撑满导致渐隐遮罩罩在空白处的情况。 */
+    min-width: auto;
+    padding: 0 12px;
 }
 /* 页签图标：两端同一份，移动端不再只有文字 */
 .${PANEL_CLASS}__tab-icon {
@@ -778,6 +855,8 @@ export const PANEL_CSS = `
     .${PANEL_CLASS}--search > .${PANEL_CLASS}__side,
     .${PANEL_CLASS}--mobile > .layout-tab-bar,
     .${PANEL_CLASS}--search.${PANEL_CLASS}--mobile > .layout-tab-bar,
+    .${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS},
+    .${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS}.${TAB_BAR_ARROW_VISIBLE_CLASS},
     .${COLLAPSE_BTN_CLASS},
     .${COLLAPSE_BTN_CLASS} svg,
     .${PANEL_CLASS} .config-items > .${ANIMATING_CHILD_CLASS} {
