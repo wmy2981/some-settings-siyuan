@@ -19,6 +19,7 @@
  *
  *   .some-settings-panel--tabs.some-settings-panel--mobile   移动端：上下分栏
  *     .layout-tab-bar                 顶部页签（照抄内核代码片段弹窗）
+ *       .some-settings-panel__tabbar  横向滚动区，还有页签没露出来的一端渐隐
  *     .some-settings-panel__views     同上
  *
  * 用户在「插件自身」里选了扁平化布局时换成 `--flat`（不再是 `--tabs`）：页签整块不渲染，
@@ -41,6 +42,23 @@ export const PANEL_CLASS = "some-settings-panel";
  */
 export const TABS_LAYOUT_CLASS = `${PANEL_CLASS}--tabs`;
 export const FLAT_LAYOUT_CLASS = `${PANEL_CLASS}--flat`;
+
+/**
+ * 移动端页签栏里真正横向滚动的那一层。
+ *
+ * 外面的 `.layout-tab-bar` 只负责吸顶、底色与底边（内核的形制），滚动与渐隐都落在这一层：
+ * 遮罩会把它盖住的所有东西一起变透明，罩在带底色的外壳上，吸顶时从页签栏下面滚过的
+ * 设置行会从渐隐处透出来。
+ */
+export const TAB_BAR_SCROLL_CLASS = `${PANEL_CLASS}__tabbar`;
+
+/**
+ * 页签栏「这一侧还有页签没露出来」的两个标记类，有了它那一端才做渐隐。
+ *
+ * 由 `panel/tabs.ts` 按滚动位置切换：整条放得下时两端都不标，滑到头的那一端也把标记摘掉。
+ */
+export const TAB_BAR_MORE_START_CLASS = `${TAB_BAR_SCROLL_CLASS}--more-start`;
+export const TAB_BAR_MORE_END_CLASS = `${TAB_BAR_SCROLL_CLASS}--more-end`;
 
 /**
  * 子设置行的类名。
@@ -204,11 +222,13 @@ export const tabSideHtml = (itemsHtml: string): string =>
 /**
  * 页签栏（移动端：弹窗顶部一条，照抄内核代码片段弹窗的 `.layout-tab-bar`）。
  *
- * 左右两侧各一个 `fn__flex-1` 把文字夹在中间，这是内核那份标记的写法，
- * 少一个就会让文字贴边。
+ * 外面那层是吸顶的外壳；页签放在里面那层横向滚动区里（`TAB_BAR_SCROLL_CLASS`），
+ * 渐隐遮罩罩在滚动区上。
+ * 内核这一条的左右内边距（4px）跟着挪到滚动区上，第一项的位置不变，
+ * 遮罩却能一直做到页签栏的边缘。
  */
 export const tabBarHtml = (itemsHtml: string): string =>
-    `<div class="layout-tab-bar fn__flex fn__flex-shrink">${itemsHtml}</div>`;
+    `<div class="layout-tab-bar fn__flex fn__flex-shrink"><div class="${TAB_BAR_SCROLL_CLASS}">${itemsHtml}</div></div>`;
 
 /** 页签图标：桌面端与移动端显示同一个 symbol。 */
 const tabIconHtml = (tab: PanelTab): string =>
@@ -642,15 +662,9 @@ export const PANEL_CSS = `
     z-index: 2;
     flex-shrink: 0;
     background-color: var(--b3-theme-surface);
-    /* 页签按原生功能区划分后有八个，一屏放不下：整条可以左右滑动，
-       每一项按内容给宽度（flex: 0 0 auto），不做等分也不换行。
-       刻意不加 scroll-snap：吸附会在每一项上顿一下，手指的惯性被打断，滑起来是「一格一格」的黏感；
-       页签本来就短，靠惯性滑到看得见的位置比被吸附到整项更顺手。 */
-    overflow-x: auto;
-    overflow-y: hidden;
-    overscroll-behavior-x: contain;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
+    /* 内核给这一条的左右 4px 内边距挪到里面那层滚动区上：渐隐遮罩要一直做到页签栏的边缘，
+       外壳自己留内边距的话，遮罩会停在离边 4px 的地方。第一项的位置不变。 */
+    padding: 0;
     /* 搜索时这一条也要收起来，过渡与桌面端左侧栏一套时长、一条曲线。
        高度是内容撑出来的 auto，auto → 0 不能过渡：JS 在收起前把实测高度写进
        --ss-tabbar-height 当起点（见 core/panel/search-dom.ts 的 lockTabBarHeight），
@@ -660,8 +674,46 @@ export const PANEL_CSS = `
     height: var(--ss-tabbar-height, auto);
     transition: height .2s ease, opacity .12s ease, visibility 0s;
 }
-.${PANEL_CLASS}--mobile > .layout-tab-bar::-webkit-scrollbar {
+/* 页签栏里真正横向滚动的一层。页签按原生功能区划分后有八个，一屏放不下：整条可以左右滑动，
+   每一项按内容给宽度（flex: 0 0 auto），不做等分也不换行。
+   刻意不加 scroll-snap：吸附会在每一项上顿一下，手指的惯性被打断，滑起来是「一格一格」的黏感；
+   页签本来就短，靠惯性滑到看得见的位置比被吸附到整项更顺手。
+   遮罩罩在这一层而不是外壳上：外壳带着吸顶用的底色，罩住它等于把底色也变透明，
+   从页签栏下面滚过的设置行会从渐隐处透出来。 */
+.${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_SCROLL_CLASS} {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    padding: 0 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+}
+.${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_SCROLL_CLASS}::-webkit-scrollbar {
     display: none;
+}
+/* 一屏放不下时，在还有页签没露出来的那一端做渐隐：用户不滑动也看得出后面还有分类
+   （分类有八个，手机上一屏只放得下三个左右）。遮罩只让被截断的页签淡出、不另加颜色，
+   深浅主题下都不用改；两端同时有内容时各淡各的。
+   标记类由 core/panel/tabs.ts 按滚动位置切换：整条放得下时两端都不标，滑到头的那端也摘掉。 */
+.${TAB_BAR_MORE_END_CLASS} {
+    --ss-tabbar-mask: linear-gradient(to right, #000 0, #000 calc(100% - 1.5rem), transparent 100%);
+    -webkit-mask-image: var(--ss-tabbar-mask);
+    mask-image: var(--ss-tabbar-mask);
+}
+.${TAB_BAR_MORE_START_CLASS} {
+    --ss-tabbar-mask: linear-gradient(to right, transparent 0, #000 1.5rem);
+    -webkit-mask-image: var(--ss-tabbar-mask);
+    mask-image: var(--ss-tabbar-mask);
+}
+.${TAB_BAR_MORE_START_CLASS}.${TAB_BAR_MORE_END_CLASS} {
+    --ss-tabbar-mask: linear-gradient(to right, transparent 0, #000 1.5rem, #000 calc(100% - 1.5rem),
+        transparent 100%);
+    -webkit-mask-image: var(--ss-tabbar-mask);
+    mask-image: var(--ss-tabbar-mask);
 }
 /* 搜索时收起页签栏：高度收到 0、淡出，收完之后才真正隐身（点不到、Tab 不到），
    展开时这个延时为 0，一有高度就看得见 —— 与桌面端左侧栏的收起规则同构。 */
@@ -672,7 +724,7 @@ export const PANEL_CSS = `
     pointer-events: none;
     transition: height .2s ease, opacity .12s ease, visibility 0s linear .2s;
 }
-.${PANEL_CLASS}--mobile > .layout-tab-bar > .${PANEL_CLASS}__tab {
+.${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_SCROLL_CLASS} > .${PANEL_CLASS}__tab {
     flex: 0 0 auto;
     display: flex;
     align-items: center;

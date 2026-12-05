@@ -438,6 +438,7 @@ export class SettingsPanel {
                 this.edits.reset();
                 this.layout.stopViewportWatch();
                 this.tabs.cancelRevealFrame();
+                this.tabs.unwatchTabBarEdges();
                 this.search.dispose();
                 this.toggleUnsubscribe?.();
                 this.toggleUnsubscribe = undefined;

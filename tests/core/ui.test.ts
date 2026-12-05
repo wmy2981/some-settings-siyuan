@@ -31,6 +31,9 @@ import {
     subtitleRowHtml,
     switchControlHtml,
     switchRowHtml,
+    TAB_BAR_MORE_END_CLASS,
+    TAB_BAR_MORE_START_CLASS,
+    TAB_BAR_SCROLL_CLASS,
     tabBarHtml,
     tabItemHtml,
     tabPaneHtml,
@@ -108,6 +111,8 @@ describe("tab structure", () => {
     it("mobile is a top tab bar using the kernel layout-tab-bar", () => {
         const root = parse(tabBarHtml("<div></div>"));
         expect(root.querySelector(".layout-tab-bar.fn__flex.fn__flex-shrink")).not.toBeNull();
+        // 页签放在里面那层滚动区里：渐隐遮罩罩在这一层上，不碰带底色的外壳
+        expect(root.querySelector(`.layout-tab-bar > .${TAB_BAR_SCROLL_CLASS} > div`)).not.toBeNull();
     });
 
     it("the views container wraps every pane", () => {
@@ -586,6 +591,25 @@ describe("PANEL_CSS", () => {
     it("the title row is not bold: the panel never raises font weight", () => {
         // 层级只由缩进与引导线表达（回归：曾把 __sub 的标题设为 600）
         expect(PANEL_CSS).not.toMatch(/font-weight:\s*(bold|[5-9]00)/);
+    });
+
+    it("the mobile tab bar fades only the edge that still hides tabs", () => {
+        // 渐隐是遮罩、不是另加的颜色：深浅主题下都不用改，所以不出现 --b3-theme-* 的渐变
+        const rules = [...PANEL_CSS.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+            .filter((match) => match[2].includes("mask-image"));
+        // 选择器取每条规则里最后一个空白分隔的词：前面可能带着注释，组合选择器还会折行
+        expect(rules.map((match) => match[1].trim().split(/\s+/).at(-1))).toEqual([
+            `.${TAB_BAR_MORE_END_CLASS}`,
+            `.${TAB_BAR_MORE_START_CLASS}`,
+            `.${TAB_BAR_MORE_START_CLASS}.${TAB_BAR_MORE_END_CLASS}`,
+        ]);
+        for (const [, , declarations] of rules) {
+            expect(declarations).not.toContain("--b3-theme");
+            expect(declarations).toContain("-webkit-mask-image");
+            expect(declarations).toContain("mask-image");
+        }
+        // 遮罩只罩滚动层：外壳带着吸顶用的底色，罩住它从下面滚过的行会透出来
+        expect(PANEL_CSS).not.toMatch(/\.layout-tab-bar \{[^}]*mask/);
     });
 
     it("interactive rows highlight exactly like a native list item", () => {
