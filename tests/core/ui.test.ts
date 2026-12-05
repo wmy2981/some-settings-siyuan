@@ -14,6 +14,7 @@ import {
     buttonRowHtml,
     ensurePanelCss,
     escapeHtml,
+    INTERACTIVE_ROW_CLASS,
     isMobileFrontend,
     LAST_CHILD_CLASS,
     mainHtml,
@@ -294,6 +295,44 @@ describe("row containers", () => {
         expect(row.querySelector(".b3-label__text")?.textContent).toBe("Description");
     });
 
+    it("only rows that respond to a whole-row click carry the interactive background marker", () => {
+        const switchRow = query<HTMLElement>(switchRowHtml("demo::x", "Title", true), "label")!;
+        expect(switchRow.classList.contains(INTERACTIVE_ROW_CLASS)).toBe(true);
+
+        const titleSwitchRow = query<HTMLElement>(
+            subtitleRowHtml("Feature name", "Description", {
+                key: "demo::enabled",
+                html: switchControlHtml("demo::enabled", "Enable", true),
+                toggles: true,
+            }),
+            "label",
+        )!;
+        expect(titleSwitchRow.classList.contains(INTERACTIVE_ROW_CLASS)).toBe(true);
+
+        const collapsibleRow = query<HTMLElement>(
+            subtitleRowHtml("Feature name", "Description", {
+                key: "demo::scope",
+                html: selectControlHtml("demo::scope", [], "disabled"),
+            }, {featureId: "demo", collapsed: false, label: "Collapse"}),
+            "div",
+        )!;
+        expect(collapsibleRow.classList.contains(INTERACTIVE_ROW_CLASS)).toBe(true);
+
+        // 拿下拉当开关、又不可折叠的主行：点整行不触发任何动作，不该有底色
+        const selectRow = query<HTMLElement>(
+            subtitleRowHtml("Feature name", "Description", {
+                key: "demo::scope",
+                html: selectControlHtml("demo::scope", [], "disabled"),
+            }),
+            "div",
+        )!;
+        expect(selectRow.classList.contains(INTERACTIVE_ROW_CLASS)).toBe(false);
+
+        // 纯文案主行同理
+        expect(query<HTMLElement>(subtitleRowHtml("Feature name", "Description"), "div")!
+            .classList.contains(INTERACTIVE_ROW_CLASS)).toBe(false);
+    });
+
     it("the select row and the text row are both child rows", () => {
         expect(query<HTMLElement>(selectRowHtml("demo::m", "Title", [{value: "a", label: "A"}], "a"), "div")!
             .classList.contains(CHILD_CLASS)).toBe(true);
@@ -547,6 +586,30 @@ describe("PANEL_CSS", () => {
     it("the title row is not bold: the panel never raises font weight", () => {
         // 层级只由缩进与引导线表达（回归：曾把 __sub 的标题设为 600）
         expect(PANEL_CSS).not.toMatch(/font-weight:\s*(bold|[5-9]00)/);
+    });
+
+    it("interactive rows highlight exactly like a native list item", () => {
+        // 底色取内核给 .b3-list--background .b3-list-item 的那一个变量
+        expect(PANEL_CSS).toContain(`.config-items > .${INTERACTIVE_ROW_CLASS}:active {`);
+        expect(PANEL_CSS).toContain("background-color: var(--b3-list-hover)");
+        // 触屏的 :hover 会一直粘住，所以只在真有鼠标的设备上补 :hover，触屏走 :active
+        expect(PANEL_CSS).toContain("@media (hover: hover)");
+        expect(PANEL_CSS).toContain(`.config-items > .${INTERACTIVE_ROW_CLASS}:hover {`);
+        // 整行点了没反应的不给底色：被接管的纯开关主行、不可用条目
+        expect(PANEL_CSS).toContain(
+            `label.${INTERACTIVE_ROW_CLASS}.${PANEL_CLASS}__taken-over:hover`,
+        );
+        expect(PANEL_CSS).toContain(`.${INTERACTIVE_ROW_CLASS}.${PANEL_CLASS}__unavailable:hover`);
+    });
+
+    it("the interactive highlight stays square so it sits flush with the row divider", () => {
+        // 行底边就是内核画的分割线：底色一旦有圆角，两者会在两端错开
+        const rules = [...PANEL_CSS.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+            .filter((match) => match[1].includes(INTERACTIVE_ROW_CLASS));
+        expect(rules.length).toBeGreaterThan(0);
+        for (const [, , declarations] of rules) {
+            expect(declarations).not.toContain("border-radius");
+        }
     });
 
     it("searching collapses the side list with a width transition rather than display:none", () => {

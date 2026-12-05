@@ -1,6 +1,6 @@
 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [Türkçe](README.tr.md) | **Português**
 
-# Some Settings
+# Algumas configurações
 
 > Um conjunto de aprimoramentos do SiYuan **ativáveis de forma independente** — cada item de configuração pode ser ativado ou desativado por conta própria.
 
@@ -23,6 +23,7 @@ de configurações.
 ### Editor
 
 * Nunca lembrar a linguagem do código
+* Abrir links no editor com Ctrl/⌘ + clique
 * Confirmar antes de abrir um link da web
 * Tamanho e metadados do arquivo no menu do ativo
 * Criar um arquivo em assets pelo menu slash
@@ -36,6 +37,7 @@ de configurações.
 * Ícone inicial fixo do documento
 * Ir para a última posição quando um marcador abre uma nota
 * Destaque para a nota aberta
+* Largura do recuo da árvore de documentos (opcional: zerar ao passar o ponteiro)
 * Markdown em linha nos títulos da árvore de documentos
 * Markdown em linha nos títulos das abas
 * Fechar abas inativas
@@ -48,6 +50,7 @@ de configurações.
 
 * Desfoque atrás das caixas de diálogo
 * Manter a tela de saída desfocada
+* Ctrl + roda do mouse muda o tamanho da fonte do editor
 * Painel de comandos do desktop mais enxuto
 * Desfoque atrás da barra de encaixe do celular
 * Barras do celular mais suaves
@@ -69,7 +72,7 @@ de configurações.
 * Perguntar antes de sair
 * Uso do bucket do Aliyun OSS
 * Realce de sintaxe para snippets
-* F12 abre e fecha as ferramentas do desenvolvedor
+* F12 abre e fecha as ferramentas do desenvolvedor no desktop
 * Visualizador do log do console
 
 ### Mercado
@@ -84,26 +87,32 @@ de configurações.
 * Saída detalhada de logs
 * Mostrar configurações indisponíveis
 * Pesquisa no painel de configurações
+* Layout do painel de configurações (abas ou lista plana)
+* Recolhimento de configurações (estado padrão para novos recursos, recolher / expandir tudo)
+* Como o painel de configurações abre (seguir o SiYuan, janela separada ou caixa de diálogo)
 * Limpar a configuração deste plugin
 * Sobre este plugin
 * Importar e exportar a configuração deste plugin
 
 ## Instalação
 
-1. **Mercado do SiYuan** — abra **Configurações → Mercado**, encontre _Some Settings_ e instale; as atualizações
+1. **Mercado do SiYuan** — abra **Configurações → Mercado**, encontre _Algumas configurações_ e instale; as atualizações
    posteriores chegam pelo mesmo caminho.
 2. **Download do lançamento** — baixe o `package.zip` das
    [versões](https://github.com/wmy2981/some-settings-siyuan/releases) e extraia em
    `<workspace>/data/plugins/some-settings-siyuan/`, de modo que o `plugin.json` fique diretamente nessa pasta;
    depois reinicie o SiYuan.
 3. **Compilar a partir do código-fonte** — clone o repositório, execute `npm install` e depois `npm run build`
-   (Node 24 ou mais recente); a compilação gera o `package.zip` e um `dist/` plano; extraia qualquer um dos dois na
-   mesma pasta.
+   (Node 24 ou mais recente); a compilação gera o `package.zip` e um `dist/` plano; extraia `package.zip` ou copie o
+   conteúdo de `dist/` para a mesma pasta.
 
-Depois abra **Configurações → Mercado → Baixado → Some Settings → Configurações**. Essa é a única entrada — o plugin
-não adiciona botão na barra superior, item na barra de status nem item de encaixe. O painel segue a sua própria
+### Como abrir o painel de configurações
+
+Abra **Configurações → Mercado → Baixado → Algumas configurações → Configurações**. Essa é a única entrada — o plugin
+não adiciona botão na barra superior, item na barra de status nem item de encaixe. Por padrão, o painel segue a sua própria
 configuração **Abrir configurações em uma janela independente**: uma janela independente quando ela está ativada, a
-caixa de diálogo habitual quando está desativada.
+caixa de diálogo habitual quando está desativada. Em **Este plugin → Como o painel de configurações abre**, você também
+pode fixá-lo em uma janela separada ou na caixa de diálogo, independentemente dessa opção.
 
 ## Uso avançado
 

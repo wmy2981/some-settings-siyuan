@@ -22,6 +22,7 @@ Categories follow the native SiYuan feature each setting affects, and match the 
 ### Editor
 
 * Never remember the code language
+* Open links in the editor with Ctrl/Cmd + click
 * Confirm before opening a web link
 * File size and metadata in the asset menu
 * Create a file in assets from the slash menu
@@ -35,6 +36,7 @@ Categories follow the native SiYuan feature each setting affects, and match the 
 * Fixed first document icon
 * Jump to the last position when a bookmark opens a note
 * Accent for the opened note
+* Document tree indent width (optional flatten on hover)
 * Inline Markdown in document tree titles
 * Inline Markdown in tab titles
 * Close idle tabs
@@ -47,6 +49,7 @@ Categories follow the native SiYuan feature each setting affects, and match the 
 
 * Blur behind modals
 * Keep the exit screen blurred
+* Ctrl + wheel to change the editor font size
 * Slimmer desktop command panel
 * Blur behind the mobile dock bar
 * Smoother mobile bars
@@ -68,7 +71,7 @@ Categories follow the native SiYuan feature each setting affects, and match the 
 * Ask before quitting
 * Aliyun OSS bucket usage
 * Syntax highlighting for snippets
-* F12 toggles the developer tools
+* F12 toggles the developer tools on desktop
 * Console log viewer
 
 ### Marketplace
@@ -83,6 +86,9 @@ Categories follow the native SiYuan feature each setting affects, and match the 
 * Detailed log output
 * Show unavailable settings
 * Settings panel search
+* Settings panel layout (tabs or one flat list)
+* Setting item folding (default state for new features, collapse/expand all)
+* How the settings panel opens (follow SiYuan, separate window or dialog)
 * Clear this plugin's configuration
 * About this plugin
 * Import and export this plugin's configuration
@@ -96,11 +102,15 @@ Categories follow the native SiYuan feature each setting affects, and match the 
    `<workspace>/data/plugins/some-settings-siyuan/`, so `plugin.json` sits directly in that folder; then restart
    SiYuan.
 3. **Build from source** — clone the repository, run `npm install` and then `npm run build` (Node 24 or newer); the
-   build writes `package.zip` and a flat `dist/`, unzip either into the same folder.
+   build writes `package.zip` and a flat `dist/`; unzip `package.zip` or copy the contents of `dist/` into the same folder.
 
-Then open **Settings → Marketplace → Downloaded → Some Settings → Settings**. That is the only entry point — the
-plugin adds no top bar button, no status bar item and no dock item. The panel follows your own
-**Open settings in a separate window** setting: a separate window when it is on, the usual dialog when it is off.
+### Opening the settings panel
+
+Open **Settings → Marketplace → Downloaded → Some Settings → Settings**. That is the only entry point — the
+plugin adds no top bar button, no status bar item and no dock item. By default the panel follows your own
+**Open settings in a separate window** setting: a separate window when it is on, the usual dialog when it
+is off. Under **This plugin → How the settings panel opens** you can also pin it to a separate window or
+to the dialog regardless of that setting.
 
 ## Advanced Use
 

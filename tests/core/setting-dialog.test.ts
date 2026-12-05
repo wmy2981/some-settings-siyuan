@@ -22,6 +22,7 @@ import {
     ExternalControlManager,
 } from "../../src/core/external-api";
 import {setDetailedLogging} from "../../src/core/log";
+import {setPanelLayoutMode} from "../../src/core/panel-mode";
 import {
     activeFeatures,
     FEATURES,
@@ -33,11 +34,16 @@ import {
     setSearchEnabled,
 } from "../../src/core/search";
 import {SettingsPanel} from "../../src/core/setting-dialog";
+import {setSettingsWindowMode} from "../../src/core/settings-window";
 import type {
     FeatureDefinition,
     SettingField,
 } from "../../src/core/types";
 import type {FeatureActionContext} from "../../src/core/types";
+import {
+    COLLAPSIBLE_SUB_CLASS,
+    INTERACTIVE_ROW_CLASS,
+} from "../../src/core/ui";
 import {mockState} from "../mocks/siyuan";
 
 const PANEL_CLASS = "some-settings-panel";
@@ -281,11 +287,17 @@ beforeEach(() => {
     // 「设置面板搜索」同样由功能挂载翻转；真实插件里它默认开启，测试按同一状态起步。
     setSearchEnabled(true);
     setDetailedLogging(true);
+    // 打开方式是模块级的模式（由 settings-window 功能挂载 / 卸载翻转）：测试之间必须复位。
+    setSettingsWindowMode("follow");
+    // 面板布局同样是模块级标记（由 settings-panel-layout 功能挂载 / 卸载翻转）：默认多页签。
+    setPanelLayoutMode("tabs");
 });
 
 afterEach(() => {
     setSearchEnabled(false);
     setDetailedLogging(false);
+    setSettingsWindowMode("follow");
+    setPanelLayoutMode("tabs");
 });
 
 describe("show: render", () => {
@@ -364,7 +376,8 @@ describe("show: render", () => {
     it("the feature row carries the name, description and switch, and the switch gets no row of its own", async () => {
         const {q, qa} = await open();
         const row = q('[data-ss-row="alpha::enabled"]');
-        expect(row?.tagName).toBe("LABEL");
+        // 无折叠按钮的开关行用 <label>，带折叠按钮的开关行用 div.some-settings-panel__sub--switch 并委托点击切换开关
+        expect(row?.tagName === "LABEL" || row?.classList.contains(`${PANEL_CLASS}__sub--switch`)).toBe(true);
         expect(row?.textContent).toContain("Alpha feature");
         expect(row?.textContent).toContain("Alpha description");
         // 整页里只有一处 enabled 开关
@@ -610,6 +623,20 @@ describe("standalone settings window", () => {
         expect(mockState.settings[1].openInWindow).toBe(true);
     });
 
+    it("the settings-window feature can pin the panel to a window or a dialog, whatever SiYuan says", async () => {
+        // 固定成独立窗口：思源没勾也开窗
+        settingsWindowOf(false);
+        setSettingsWindowMode("window");
+        await open();
+        expect(mockState.settings[0].openInWindow).toBe(true);
+
+        // 固定成弹窗：思源勾了也不开窗
+        settingsWindowOf(true);
+        setSettingsWindowMode("dialog");
+        await open();
+        expect(mockState.settings[1].openInWindow).toBe(false);
+    });
+
     it("waits for the window to create the dialog and then renders the panel", async () => {
         settingsWindowOf(true);
         mockState.settingAsWindow = true;
@@ -635,6 +662,44 @@ describe("standalone settings window", () => {
         expect((root.ownerDocument.getElementById(`${PANEL_CLASS}-local-css`) as HTMLElement | null)?.textContent)
             .toContain(`.${PANEL_CLASS}__side`);
         panel.close();
+    });
+
+    it("stops waiting for the window the moment the panel is closed or disposed", async () => {
+        settingsWindowOf(true);
+        mockState.settingAsWindow = true;
+        mockState.settingWindowPending = true;
+        vi.useFakeTimers();
+        try {
+            const open = async () => {
+                const host = new FakeHost();
+                const store = new ConfigStore(host.asPlugin());
+                await store.register(featureOf("alpha"));
+                const panel = new SettingsPanel({
+                    plugin: host.asPlugin(),
+                    store,
+                    features: [featureOf("alpha")],
+                });
+                panel.show();
+                expect(panel.isOpen).toBe(true);
+                return panel;
+            };
+
+            // 用户关面板：等窗口的轮询当场停掉，不等宿主回调、也不留到 30 秒超时
+            const closed = await open();
+            expect(vi.getTimerCount()).toBe(1);
+            closed.close();
+            expect(vi.getTimerCount()).toBe(0);
+
+            // 插件卸载：同样当场停掉，之后不会再报「窗口没建出对话框」
+            const disposed = await open();
+            expect(vi.getTimerCount()).toBe(1);
+            disposed.dispose();
+            expect(vi.getTimerCount()).toBe(0);
+            await vi.advanceTimersByTimeAsync(31_000);
+            expect(mockState.messages).toHaveLength(0);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });
 
@@ -2828,6 +2893,13 @@ describe("external control & notices", () => {
         expect(q<HTMLSelectElement>('[data-ss-select="switch-mode::scope"]')?.value).toBe("on");
         expect(q<HTMLSelectElement>('[data-ss-select="switch-mode::scope"]')?.disabled).toBe(true);
 
+        // 拿下拉当开关的主行补了提示行之后才可折叠：折叠按钮与整行点击的悬停底色一起补上
+        const selectMainRow = q('[data-ss-select="switch-mode::scope"]')!.closest(".config-item") as HTMLElement;
+        expect(selectMainRow.classList.contains(COLLAPSIBLE_SUB_CLASS)).toBe(true);
+        expect(selectMainRow.querySelector("[data-ss-collapse-toggle]")).not.toBeNull();
+        expect(selectMainRow.classList.contains(INTERACTIVE_ROW_CLASS)).toBe(true);
+        expect(selectMainRow.tagName).toBe("DIV");
+
         // 释放接管：控件恢复可编辑、保留改后的值、提示行移除
         api.releaseAll("live-plugin");
         expect(qa('[data-ss-switch="alpha::enabled"]').every((el) => (el as HTMLInputElement).checked)).toBe(true);
@@ -2836,6 +2908,15 @@ describe("external control & notices", () => {
         // 页签里最后一行标记保持正确
         const editorPane = root.querySelector<HTMLElement>('[data-ss-tab-panel="editor"]') as HTMLElement;
         expect(editorPane.querySelectorAll(".config-item--last-visible")).toHaveLength(1);
+
+        // 提示行撤掉后下拉开关主行回到不可折叠：折叠按钮与悬停底色一并收走，整行点了没反应就不该亮
+        const restoredRow = q('[data-ss-select="switch-mode::scope"]')!.closest(".config-item") as HTMLElement;
+        expect(restoredRow.classList.contains(COLLAPSIBLE_SUB_CLASS)).toBe(false);
+        expect(restoredRow.classList.contains(INTERACTIVE_ROW_CLASS)).toBe(false);
+        expect(restoredRow.querySelector("[data-ss-collapse-toggle]")).toBeNull();
+        // 开关主行的底色来自开关本身，提示行撤掉后仍然保留
+        const switchRow = q('[data-ss-switch="alpha::enabled"]')!.closest(".config-item") as HTMLElement;
+        expect(switchRow.classList.contains(INTERACTIVE_ROW_CLASS)).toBe(true);
     });
 
     it("renders special replacement tokens and HTML safely and stays consistent through search and clearAll", async () => {
@@ -2873,5 +2954,149 @@ describe("external control & notices", () => {
         // 非接管提示在 clearAllNotices / 写盘后一并清除
         await api.disableFeature("tricky-plugin", "alpha");
         expect(host.files.has(EXTERNAL_NOTICES_STORAGE)).toBe(true);
+    });
+});
+
+/**
+ * 扁平化布局（「插件自身」页签的 `settings-panel-layout`）。
+ *
+ * 布局由 `core/panel-mode.ts` 的标记决定：多页签（默认）或扁平化 —— 不分页签，
+ * 全部功能按分类顺序平铺成一列，分类名当分组小标题，与搜索结果的排布同构。
+ * 这里验证三块：
+ * - 渲染：没有页签导航、每一页都留在文档流里、分组标题常显；
+ * - 与搜索的配合：过滤照旧，清空后分组标题不能被收回去；
+ * - 当场切换：面板开着时改布局立即重排，待落盘的输入不丢、切回多页签回到原来那一页。
+ */
+describe("flat layout", () => {
+    const FLAT = `${PANEL_CLASS}--flat`;
+    const TABS = `${PANEL_CLASS}--tabs`;
+    const GROUP = `.${PANEL_CLASS}__group`;
+
+    const hidden = (element: Element | null | undefined): boolean => Boolean(element?.classList.contains("fn__none"));
+
+    const twoCategories = (): FeatureDefinition[] => [
+        featureOf("alpha", {category: ["editor"]}),
+        featureOf("secondary", {category: ["appearance"]}),
+    ];
+
+    const searchBoxOf = (root: HTMLElement): HTMLInputElement => {
+        const input = root.querySelector<HTMLInputElement>("[data-ss-search]");
+        if (!input) {
+            throw new Error("the panel has no search box");
+        }
+        return input;
+    };
+
+    const typeQuery = (input: HTMLInputElement, value: string): void => {
+        input.value = value;
+        fire(input, "input");
+    };
+
+    it("renders no tab navigation and keeps every category in one column", async () => {
+        setPanelLayoutMode("flat");
+        const {q, qa, panelElement} = await open(twoCategories());
+
+        expect(panelElement.classList.contains(FLAT)).toBe(true);
+        expect(panelElement.classList.contains(TABS)).toBe(false);
+        // 两端的页签导航都不渲染
+        expect(qa("[data-ss-tab]")).toHaveLength(0);
+        expect(q(`.${PANEL_CLASS}__side`)).toBeNull();
+        expect(q(".layout-tab-bar")).toBeNull();
+
+        // 每一页都留在文档流里（不再是「只有当前页可见」）
+        const panes = qa("[data-ss-tab-panel]");
+        expect(panes.map((pane) => pane.dataset.ssTabPanel)).toEqual(["editor", "appearance"]);
+        expect(panes.every((pane) => !pane.classList.contains("fn__none"))).toBe(true);
+
+        // 分类名就是分组小标题，平时也显示
+        panes.forEach((pane) => {
+            expect(hidden(pane.querySelector(GROUP))).toBe(false);
+        });
+        expect(q(`[data-ss-tab-panel="editor"] ${GROUP}`)?.textContent).toBe("Editor");
+        // 搜索框仍在（桌面端在内容区顶部）
+        expect(q(`.${PANEL_CLASS}__views > .${PANEL_CLASS}__search`)).not.toBeNull();
+    });
+
+    it("on mobile the search box stays on top and there is no tab bar", async () => {
+        mockState.frontend = "mobile";
+        setPanelLayoutMode("flat");
+        const {panelElement, qa} = await open(twoCategories());
+
+        expect(panelElement.children[0]?.className).toContain(`${PANEL_CLASS}__search`);
+        expect(panelElement.querySelector(".layout-tab-bar")).toBeNull();
+        expect(qa("[data-ss-tab-panel]").every((pane) => !pane.classList.contains("fn__none"))).toBe(true);
+    });
+
+    it("searching still filters the flat list and clearing keeps every group heading", async () => {
+        setPanelLayoutMode("flat");
+        const {root, q, qa} = await open(twoCategories());
+        const input = searchBoxOf(root);
+
+        typeQuery(input, "Alpha feature");
+        expect(hidden(q('[data-ss-feature="secondary"]'))).toBe(true);
+        expect(hidden(q('[data-ss-tab-panel="appearance"]'))).toBe(true);
+        expect(hidden(q(`[data-ss-tab-panel="editor"] ${GROUP}`))).toBe(false);
+        expect(hidden(q('[data-ss-feature="alpha"]'))).toBe(false);
+
+        typeQuery(input, "");
+        // 清空后：分类标题回到常显状态，每一页都重新露出来
+        expect(qa("[data-ss-tab-panel]").every((pane) => !pane.classList.contains("fn__none"))).toBe(true);
+        qa("[data-ss-tab-panel]").forEach((pane) => {
+            expect(hidden(pane.querySelector(GROUP))).toBe(false);
+        });
+        expect(hidden(q('[data-ss-feature="secondary"]'))).toBe(false);
+        // 扁平化本身没有被搜索退出改掉
+        expect(q(`.${PANEL_CLASS}`)?.classList.contains(FLAT)).toBe(true);
+    });
+
+    it("switching the layout while the panel is open rebuilds it in place", async () => {
+        const {panel, store, q, qa} = await open(twoCategories());
+        expect(qa("[data-ss-tab]")).toHaveLength(2);
+
+        setPanelLayoutMode("flat");
+        await vi.waitFor(() => expect(qa("[data-ss-tab]")).toHaveLength(0));
+        expect(panel.isOpen).toBe(true);
+        expect(qa("[data-ss-tab-panel]").every((pane) => !pane.classList.contains("fn__none"))).toBe(true);
+
+        // 重排之后控件事件仍然绑着：改开关照常落盘
+        const toggle = q<HTMLInputElement>('[data-ss-switch="alpha::enabled"]') as HTMLInputElement;
+        toggle.checked = true;
+        fire(toggle, "change");
+        await vi.waitFor(() => expect(store.get("alpha").enabled).toBe(true));
+    });
+
+    it("goes back to the tab the user was on when the tabbed layout returns", async () => {
+        const {q} = await open(twoCategories());
+        (q('[data-ss-tab="appearance"]') as HTMLElement).click();
+        expect(hidden(q('[data-ss-tab-panel="appearance"]'))).toBe(false);
+
+        setPanelLayoutMode("flat");
+        await vi.waitFor(() => expect(q("[data-ss-tab]")).toBeNull());
+
+        setPanelLayoutMode("tabs");
+        await vi.waitFor(() => expect(q('[data-ss-tab="appearance"]')).not.toBeNull());
+        expect(q('[data-ss-tab="appearance"]')?.classList.contains("b3-list-item--focus")).toBe(true);
+        expect(hidden(q('[data-ss-tab-panel="appearance"]'))).toBe(false);
+        expect(hidden(q('[data-ss-tab-panel="editor"]'))).toBe(true);
+    });
+
+    it("flushes a pending text edit before rebuilding the panel", async () => {
+        const {store, q} = await open([featureOf("alpha")]);
+        const input = q<HTMLInputElement>('[data-ss-text="alpha::label"]') as HTMLInputElement;
+        input.value = "typed right before the switch";
+        fire(input, "input");
+
+        setPanelLayoutMode("flat");
+        await vi.waitFor(() => expect(store.get("alpha").label).toBe("typed right before the switch"));
+    });
+
+    it("does not activate a stored tab in the flat layout, so no category gets hidden", async () => {
+        setPanelLayoutMode("flat");
+        const {qa} = await open(twoCategories(), {"panel-state": {tab: "appearance"}});
+
+        // 读盘是异步的：给它一次机会去激活那个页签
+        await vi.waitFor(() => expect(mockState.settings.length).toBeGreaterThan(0));
+        await Promise.resolve();
+        expect(qa("[data-ss-tab-panel]").every((pane) => !pane.classList.contains("fn__none"))).toBe(true);
     });
 });

@@ -23,8 +23,11 @@ import dailyNoteDirect from "../features/daily-note-direct";
 import deepseekBalance from "../features/deepseek-balance";
 import desktopCommandPanelSlim from "../features/desktop-command-panel-slim";
 import devtoolsHotkey from "../features/devtools-hotkey";
+import docTreeIndent from "../features/doc-tree-indent";
 import docTreeOpenedAccent from "../features/doc-tree-opened-accent";
 import docTreeTitleMarkdown from "../features/doc-tree-title-markdown";
+import editorFontSizeWheel from "../features/editor-font-size-wheel";
+import editorLinkModifierClick from "../features/editor-link-modifier-click";
 import exitConfirm from "../features/exit-confirm";
 import exitMaskBlur from "../features/exit-mask-blur";
 import externalLinkConfirm from "../features/external-link-confirm";
@@ -56,7 +59,10 @@ import outlineLevelFilter from "../features/outline-level-filter";
 import pluginReminder from "../features/plugin-reminder";
 import recordingWindow from "../features/recording-window";
 import refCrumbsGuide from "../features/ref-crumbs-guide";
+import settingsCollapse from "../features/settings-collapse";
+import settingsPanelLayout from "../features/settings-panel-layout";
 import settingsSearch from "../features/settings-search";
+import settingsWindow from "../features/settings-window";
 import showUnavailableSettings from "../features/show-unavailable-settings";
 import tabAutoClose from "../features/tab-auto-close";
 import tabTitleMarkdown from "../features/tab-title-markdown";
@@ -73,6 +79,9 @@ export const FEATURES: FeatureDefinition[] = [
     logOutput,
     showUnavailableSettings,
     settingsSearch,
+    settingsCollapse,
+    settingsPanelLayout,
+    settingsWindow,
     codeBlockLangEmpty,
     assetInfoMenu,
     assetsNewFile,
@@ -81,7 +90,9 @@ export const FEATURES: FeatureDefinition[] = [
     exitConfirm,
     modalBlur,
     exitMaskBlur,
+    editorFontSizeWheel,
     docTreeOpenedAccent,
+    docTreeIndent,
     docTreeTitleMarkdown,
     tabTitleMarkdown,
     tabAutoClose,
@@ -104,6 +115,7 @@ export const FEATURES: FeatureDefinition[] = [
     dailyNoteDirect,
     newDocFixedTarget,
     firstDocIcon,
+    editorLinkModifierClick,
     externalLinkConfirm,
     kernelReconnectButton,
     kernelAutoReconnect,

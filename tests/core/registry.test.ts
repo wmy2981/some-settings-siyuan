@@ -14,6 +14,7 @@ import {
     it,
 } from "vitest";
 import {SHOW_UNAVAILABLE_FEATURE_ID} from "../../src/core/availability";
+import {COLLAPSE_FEATURE_ID} from "../../src/core/collapse";
 import {LOG_FEATURE_ID} from "../../src/core/log";
 import {
     activeFeatures,
@@ -26,6 +27,7 @@ import {
     setEffectiveFeatures,
 } from "../../src/core/registry";
 import {SEARCH_FEATURE_ID} from "../../src/core/search";
+import {SETTINGS_WINDOW_FEATURE_ID} from "../../src/core/settings-window";
 import {
     defineFeature,
     FEATURE_CATEGORIES,
@@ -61,6 +63,14 @@ describe("The registry itself", () => {
     it("The settings-search id matches the constant the panel reads", () => {
         // 面板靠这个 id 订阅开关变化：写成别的值，开关翻了搜索框也不会显隐
         expect(featureById(SEARCH_FEATURE_ID)?.id).toBe(SEARCH_FEATURE_ID);
+    });
+
+    it("The settings-collapse id matches the constant exported by core/collapse", () => {
+        expect(featureById(COLLAPSE_FEATURE_ID)?.id).toBe(COLLAPSE_FEATURE_ID);
+    });
+
+    it("The settings-window id matches the constant exported by core/settings-window", () => {
+        expect(featureById(SETTINGS_WINDOW_FEATURE_ID)?.id).toBe(SETTINGS_WINDOW_FEATURE_ID);
     });
 
     it("ids use only lowercase letters, digits and hyphens", () => {

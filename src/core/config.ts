@@ -33,7 +33,7 @@ import type {
 const FILE_PREFIX = "feature-";
 
 /** 本插件内部维护的非功能配置文件：列目录时按正常文件静默跳过，不打 WARN。 */
-const INTERNAL_STORAGE_FILES = new Set(["external-notices"]);
+const INTERNAL_STORAGE_FILES = new Set(["external-notices", "collapse-state"]);
 
 /** 一个功能对应一个存储文件名。只用小写字母、数字与连字符，天然安全。 */
 export const storageNameOf = (id: string): string => `${FILE_PREFIX}${id}`;

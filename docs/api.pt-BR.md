@@ -107,30 +107,30 @@ export default class MyPlugin extends Plugin {
 
 ### 1. Modo de controle assumido (`takeover: true`)
 
-* Grava o arquivo de configuração do recurso e aplica imediatamente (montando ou desmontando o recurso);
+* Grava o arquivo de configuração do recurso e aplica imediatamente (montando ou desmontando o recurso).
 * O título, a descrição e o aviso amarelo permanecem nítidos no painel de configurações, enquanto **todos os controles
-  interativos daquele recurso ficam desativados e esmaecidos**;
+  interativos daquele recurso ficam desativados e esmaecidos**.
 * Uma linha de aviso amarela permanece sempre visível como última linha filha do recurso (mesmo que o valor já fosse o
-  mesmo);
+  mesmo).
 * **O bloqueio existe apenas em memória nesta execução**: seu plugin deve declarar o controle a cada inicialização e
   chamar `release()` / `releaseAll()` em `onunload()`. Se seu plugin for desativado, desinstalado ou não declarar
-  novamente após reiniciar, os controles são desbloqueados automaticamente;
+  novamente após reiniciar, os controles são desbloqueados automaticamente.
 * **Ao liberar o controle, o valor gravado na configuração é mantido** (não volta automaticamente ao valor anterior).
 
 ### 2. Modo sem controle assumido (`takeover: false`, padrão)
 
-* Grava o arquivo de configuração do recurso e aplica imediatamente **sem bloquear os controles**;
-* Exibe o aviso amarelo como última linha filha **somente quando o valor da configuração realmente mudou**;
+* Grava o arquivo de configuração do recurso e aplica imediatamente **sem bloquear os controles**.
+* Exibe o aviso amarelo como última linha filha **somente quando o valor da configuração realmente mudou** (nenhum aviso é exibido se o valor já corresponder ao solicitado).
 * O aviso é salvo separadamente em `external-notices` no armazenamento do plugin (nunca misturado aos arquivos
-  `feature-*` nem às exportações) e persiste entre reinicializações;
+  `feature-*` nem às exportações) e persiste entre reinicializações.
 * Assim que o usuário editar qualquer ajuste desse recurso, ou limpar/importar as configurações, o aviso é removido.
 
 ## Métodos
 
 ### `ready(): Promise<void>`
 
-Resolve quando este plugin conclui sua inicialização. Todos os métodos assíncronos já aguardam essa promessa
-internamente.
+Resolve quando este plugin conclui sua inicialização (patches, configurações e avisos persistidos). Todos os métodos
+assíncronos já aguardam essa promessa internamente.
 
 ### `setFeature(request): Promise<ExternalControlResult>`
 
@@ -150,11 +150,11 @@ Retorno em caso de sucesso:
 {
     ok: true,
     featureId: string,
-    key: string,
-    value: boolean | string,
-    changed: boolean,
-    takeover: boolean,
-    release: () => void,
+    key: string,             // Chave do campo de controle principal (ex.: "enabled" / "mode" / "scope")
+    value: boolean | string, // Valor aplicado
+    changed: boolean,        // Se o valor gravado em disco mudou
+    takeover: boolean,       // Se o chamador mantém o bloqueio de controle
+    release: () => void,     // Função idempotente para liberar o controle (sem efeito quando takeover é false)
 }
 ```
 
@@ -165,18 +165,18 @@ Retorno em caso de falha:
     ok: false,
     featureId: string,
     code:
-        | "invalid-caller"
-        | "invalid-feature"
-        | "protected"
-        | "unavailable"
-        | "no-switch"
-        | "invalid-value"
-        | "readonly"
-        | "conflict"
-        | "write-failed"
-        | "disposed",
+        | "invalid-caller"  // Chamador vazio ou inválido
+        | "invalid-feature" // ID de recurso desconhecido
+        | "protected"       // Recurso pertence à categoria protegida "plugin"
+        | "unavailable"     // Recurso indisponível nesta interface, versão do SiYuan ou patch
+        | "no-switch"       // Recurso não possui interruptor controlável
+        | "invalid-value"   // Tipo de valor incorreto ou opção de seleção inválida
+        | "readonly"        // SiYuan está em modo somente leitura ou de publicação
+        | "conflict"        // Conflita com um controle assumido ativo de outro plugin
+        | "write-failed"    // Falha ao gravar ou verificar a leitura de retorno
+        | "disposed",       // Este plugin foi descarregado
     message: string,
-    holders?: string[],
+    holders?: string[],     // Nomes dos detentores ativos quando code é "conflict"
 }
 ```
 
@@ -188,7 +188,7 @@ para seletores.
 ### `enableFeature(caller, featureId, options?)`
 
 Atalho para `setFeature({ caller, featureId, enabled: options?.value ?? true, ...options })`. Para seletores com várias
-opções ativas, passe `options.value` explicitamente.
+opções ativas (como `inline-code-copy`, `outline-level-filter`, `exit-confirm`), passe `options.value` explicitamente.
 
 ### `release(caller, featureId)` e `releaseAll(caller)`
 
@@ -197,18 +197,19 @@ retornando `{ released: number, featureIds: string[] }`.
 
 ### `getFeatureState(featureId)` e `listControllableFeatures()`
 
-Consultas somente leitura que retornam disponibilidade, controlabilidade, metadados do interruptor, valor atual, estado
-de execução, controles ativos e aviso persistido.
+Consultas somente leitura que retornam disponibilidade, controlabilidade, metadados do interruptor (incluindo opções de
+seleção e valor desligado), valor atual, estado de execução, controles ativos e aviso persistido.
 
 ## Limites e regras de conflito
 
-1. **Recursos protegidos**: recursos da categoria `plugin` ("Este plugin") e itens sem interruptor não podem ser
-   controlados externamente (`protected` / `no-switch`).
+1. **Recursos protegidos**: recursos da categoria `plugin` ("Este plugin", como `log-output`,
+   `show-unavailable-settings`, `settings-search`) e itens sem interruptor não podem ser controlados externamente
+   (`protected` / `no-switch`).
 2. **Recursos indisponíveis**: recursos indisponíveis na plataforma/versão atual ou desativados por declaração/patch não
    são gravados (`unavailable`).
 3. **Conflitos entre múltiplos plugins (compartilhamento compatível + recusa em conflito)**:
-   * Múltiplos plugins assumindo o mesmo recurso com o **mesmo valor alvo** compartilham o bloqueio até que todos o
-     liberem;
+   * Múltiplos plugins assumindo o mesmo recurso com o **mesmo valor alvo** compartilham o bloqueio; todos os detentores
+     são listados linha por linha no painel e os controles só são desbloqueados quando todos o liberarem.
    * Enquanto houver controle assumido, chamadas sem `takeover` ou com **valor alvo diferente** vindas de outro plugin
      retornam `conflict` (ordem de chegada).
 4. **Limpeza automática de plugins descarregados**: se um plugin for desativado ou desinstalado sem chamar

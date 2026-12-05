@@ -107,24 +107,24 @@ export default class MyPlugin extends Plugin {
 
 ### 1. Takeover Mode (`takeover: true`)
 
-* Writes the target feature's config file and applies immediately (mounting or unmounting the feature);
+* Writes the target feature's config file and applies immediately (mounting or unmounting the feature).
 * The feature's title, description and yellow notice stay crisp and readable in the settings panel, while **all controls
-  under that feature are disabled and grayed out**;
+  under that feature are disabled and grayed out**.
 * A persistent yellow notice row is displayed as the last child row of the feature (even if the config value was already
-  the same);
+  the same).
 * **Takeover locks are runtime-only (in memory)**: your plugin should declare its takeover on each startup and call
   `release()` / `releaseAll()` in `onunload()`. If your plugin is disabled, uninstalled, or does not re-declare on the
-  next restart, controls unlock automatically so settings are never permanently locked;
+  next restart, controls unlock automatically so settings are never permanently locked.
 * **Releasing a takeover keeps the written config value** rather than rolling back to the previous value; users can
   change it back if they wish.
 
 ### 2. Non-takeover Mode (`takeover: false`, default)
 
-* Writes the target feature's config file and applies immediately **without locking controls**;
+* Writes the target feature's config file and applies immediately **without locking controls**.
 * Displays a yellow notice as the last child row **only when the config value actually changed** (no notice is shown when
-  the setting already matched the requested value);
+  the setting already matched the requested value).
 * The notice is persisted separately in `external-notices` inside the plugin's storage directory (never mixed into
-  `feature-*` config files or config exports) so it survives restarts;
+  `feature-*` config files or config exports) so it survives restarts.
 * Once the user edits any setting of that feature, or clears/imports all plugin configs, the notice is dismissed and
   removed from storage.
 
@@ -213,7 +213,7 @@ current stored value, running state, active takeovers, and any persisted non-tak
    written (`unavailable`).
 3. **Multi-plugin conflicts (shared when compatible, rejected on conflict)**:
    * Multiple plugins taking over the same feature with the **same target value** share the lock; all holders are listed
-     line by line and controls unlock only when all holders release;
+     line by line and controls unlock only when all holders release.
    * While a feature is taken over, any non-takeover call or any takeover with a **different target value** from another
      plugin fails with `conflict` (first-come, first-served).
 4. **Unloaded caller fallback**: If a caller plugin is disabled or uninstalled without calling `releaseAll()`, this

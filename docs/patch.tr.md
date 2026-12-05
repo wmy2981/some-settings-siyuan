@@ -103,9 +103,9 @@ i18n anahtarıdır:
 
 ```yaml
 i18n:
-  en:
-    feature.clearConfig.action: "Clear everything"
-    panel.unavailable.frontend: "Only available on {platform}"
+  tr:
+    feature.clearConfig.action: "Her şeyi temizle"
+    panel.unavailable.frontend: "Yalnızca {platform} üzerinde kullanılabilir"
 ```
 
 * **Yalnızca geçerli arayüz dili uygulanır.** Eklenti çalışma zamanında tek bir dil dosyası yükler (arayüz
@@ -121,14 +121,14 @@ i18n:
 
 Yamada adı geçen bir özellik kimliği veya i18n anahtarı bu makinede yoksa (yazım hatası ya da eklenti
 güncellemesiyle özellik veya metin kaldırılmış olabilir), yalnızca o girdi **sessizce atlanır**, geri kalanı
-geçerli olmaya devam eder. Böylece eski bir yama, bir metni kaldıran bir güncellemeden sonra da çalışır;
+geçerli olmaya devam eder. Böylece eski bir yama, bir metni kaldıran bir güncellemeden sonra da çalışır.
 dezavantajı, yazım hatasının hiçbir hata üretmemesidir: tek ipucu, ayrıntılı günlükteki `skipped unknown …`
 satırıdır.
 
 ## Ne zaman devreye girer
 
 * Dosya **eklenti yüklenirken** yalnızca bir kez okunur. Düzenledikten sonra "Ayarlar → Mağaza → İndirildi →
-  Some Settings" bölümünde eklentiyi devre dışı bırakıp yeniden etkinleştirin ya da eklentiyi yeniden yükleyin;
+  Bazı Ayarlar" bölümünde eklentiyi devre dışı bırakıp yeniden etkinleştirin ya da eklentiyi yeniden yükleyin.
   dosyayı hiçbir şey izlemez.
 * Metin geçersiz kılmaları, herhangi bir özellik bağlanmadan önce ana programın zaten yüklediği dil dosyasına
   yazılır; bu nedenle panel, iletiler, işlem düğmeleri ve tüm özellikler yamalanmış metni gösterir, panel
@@ -150,33 +150,33 @@ satırıdır.
 döner, hiçbir zaman kısmen uygulanmış bir durum oluşmaz. (Tek istisna bilinmeyen bir özellik kimliği veya i18n
 anahtarıdır: o girdi atlanır, yukarıya bakın.) Bunun nedenleri şunlardır:
 
-* YAML söz dizimi hataları (ileti satır numarasını taşır);
+* YAML söz dizimi hataları (ileti satır numarasını taşır).
 * `features` ve `i18n` dışında bir üst düzey anahtar ya da `features` alanının "özellik kimliği → alanlar"
-  eşlemesi olmaması;
-* bilinmeyen bir alan, yanlış türde bir değer;
+  eşlemesi olmaması.
+* bilinmeyen bir alan, yanlış türde bir değer.
 * "dil → anahtar → metin" yapısında olmayan bir `i18n` bölümü ya da (geçerli dilde var olan bir anahtar için)
-  dize olmayan bir değer; boş dize de reddedilir, bilinmeyen anahtar ise değeriyle birlikte atlanır;
-* geçersiz bir `category`, geçersiz bir ön yüz, yinelenen bir ön yüz;
+  dize olmayan bir değer; boş dize de reddedilir, bilinmeyen anahtar ise değeriyle birlikte atlanır.
+* geçersiz bir `category`, geçersiz bir ön yüz, yinelenen bir ön yüz.
 * geçersiz bir sürüm numarası ya da kaynak bildirimle birleştirildikten sonra `minAppVersion` değeri
   `maxAppVersion` değerinin üzerinde kaldığı için boşalan bir aralık.
 
 Bu durumda:
 
-* eklenti her zamanki gibi başlar: ayarlar girişi, ayarlar paneli ve diğer tüm özellikler çalışmayı sürdürür;
-  bozuk bir yama hiçbir şeyi engellemez;
+* eklenti her zamanki gibi başlar: ayarlar girişi, ayarlar paneli ve diğer tüm özellikler çalışmayı sürdürür.
+  bozuk bir yama hiçbir şeyi engellemez.
 * ayrıntılı günlük açıksa konsolda nedeni belirten tek bir `WARN` görünür (dosya içeriği hiçbir zaman
-  yansıtılmaz);
+  yansıtılmaz).
 * eklentinin ayarlar paneli her başarılı açılışından sonra, yamanın geçersiz olduğunu bildiren engelleyici
   olmayan bir ileti gösterilir. Yamanın panelde satırı yoktur; bu ileti olmasaydı hatayı ancak konsolu okuyarak
-  fark ederdiniz;
+  fark ederdiniz.
 * dosyanın olmaması, boş dosya, yalnızca yorum içeren dosya, `features: {}` ve `i18n: {}` hepsi "geçersiz
   kılma yok" anlamına gelir ve hiçbir hata üretmez.
 
 ## Bakım sınırları
 
 * "Yapılandırmayı dışa aktar", "Yapılandırmayı içe aktar" ve "Bu eklentinin yapılandırmasını temizle" yalnızca
-  dizindeki `feature-*` yapılandırma dosyalarına dokunur; `.patch.yml` dosyasını **kapsamaz** ve onu hiçbir
-  zaman değiştirmez.
+  dizindeki `feature-*` yapılandırma dosyalarına ve eklentinin dahili durum dosyalarına (`collapse-state`,
+  `external-notices`) dokunur; `.patch.yml` dosyasını **kapsamaz** ve onu hiçbir zaman değiştirmez.
 * Eklentiyi kaldırmak eklentinin veri dizinindeki hiçbir dosyayı silmez: `.patch.yml` ve her özelliğin
   yapılandırması yerinde kalır, yeniden kurulumdan sonra yine geçerli olur.
 * Panel ve panel araması yamanın kendisini hiçbir zaman göstermez: satır, kontrol, yol, içerik veya durum
@@ -188,15 +188,17 @@ Bu durumda:
 Yalnızca bu dosyanın gerçekten gereksinim duyduğu söz dizimi kabul edilir; geri kalan her şey tahmin etmek
 yerine hata verir:
 
-* blok eşlemeler, girinti yalnızca boşlukla yapılır (her düzey için iki boşluk iyi bir varsayılandır);
+* blok eşlemeler, girinti yalnızca boşlukla yapılır (her düzey için iki boşluk iyi bir varsayılandır).
 * değerler: boş değer (`key:`, `null`, `~`), `true` / `false`, düz metin, tek ve çift tırnaklı dizeler,
-  satır içi listeler `[a, b]`, boş eşleme `{}` ve blok listeler (her satırda bir `- a`);
+  satır içi listeler `[a, b]`, boş eşleme `{}` ve blok listeler (her satırda bir `- a`).
 * yorumlar: tamamı bir satır olan `# …` ya da bir değerden sonra boşlukla ayrılmış `# …` (tırnak içindeki
   `#` yorum sayılmaz).
 
-Desteklenmeyenler: çapalar ve takma adlar (`&` / `*`), birden çok belge (`---`), blok skalerler (`|` / `>`),
-`{}` dışındaki satır içi eşlemeler, etiketler (`!!`), sekme girintisi ve belirsiz boolean yazımları
-`yes` / `no` / `on` / `off`; bunlar yerine `true` / `false` yazın.
+### Desteklenmeyen yazımlar
 
-> Yama gelişmiş bir giriş noktasıdır: zorla etkinleştirilen bir özelliğin ya da ön yüzlerini ve sürüm
+Çapalar ve takma adlar (`&` / `*`), birden çok belge (`---`), blok skalerler (`|` / `>`), `{}` dışındaki
+satır içi eşlemeler, etiketler (`!!`), sekme girintisi ve belirsiz boolean yazımları `yes` / `no` / `on` /
+`off` (bunlar yerine `true` / `false` yazın).
+
+> **Not:** Yama gelişmiş bir giriş noktasıdır — zorla etkinleştirilen bir özelliğin ya da ön yüzlerini ve sürüm
 > sınırlarını değiştirdiğiniz bir özelliğin doğru çalışacağını eklenti garanti etmez.

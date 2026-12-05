@@ -3,14 +3,10 @@
 思源笔记插件 `some-settings-siyuan` 的开发规范。踩过的坑见 [development.md](./docs/development.md)，
 设置面板见 [setting-panel.md](./docs/setting-panel.md)。
 
----
-
 ## 1. 项目性质
 
 一个**「可独立启停的设置项集合」**插件：每个设置项有自己的文件夹、自己的 JSON 配置文件，
 可以单独启用、禁用或重置，**不需要改一行源码**。
-
----
 
 ## 2. 边界
 
@@ -18,8 +14,6 @@
 * 功能之间**零 import**，只依赖 `core/`。
 * 不要直接改 `src/` 之外的东西来实现功能；功能要不要交出、支持哪些思源版本，全部写在各自的
   `index.ts` 声明里，没有第二份清单。
-
----
 
 ## 3. 声明与开关
 
@@ -39,7 +33,7 @@
 * `enabled` 必须显式写 `true` / `false`，缺失由 `npm run check` 拦下。
 * 每个功能的第一个设置项是开关，**默认关闭**（`key: "enabled"`、`default: false`），后面的控件才是参数。
   例外一：需求本身就是「用一个 selector 当开关」的功能不额外加开关，改声明 `isEnabled(config)` 谓词。
-  例外二：需求明确要求「保持加进来之前的行为」时（目前只有面板搜索），在声明里写 `defaultOn: true`，
+  例外二：需求明确要求「保持加进来之前的行为」时（目前有面板搜索与设置项折叠），在声明里写 `defaultOn: true`，
   开关同时写 `default: true`；两者不一致 `npm run check` 与声明测试都会拦下。
 * 保存开关后立即挂载或**完整卸载**该功能，不需要重载插件。
 * 上游自己实现了某个能力后，功能必须能退场：声明 `maxAppVersion: "<前一个思源版本>"`，
@@ -59,7 +53,7 @@
   插件不生成模板、不在面板里显示、不监听变化）按功能 id 覆盖 `enabled` / `category` / `frontends` /
   `minAppVersion` / `maxAppVersion`，并按界面语言覆盖 `i18n` 文案；结构或取值错误整份作废，
   点名的功能 id / i18n 键不存在时只跳过那一条。结果是一份新的声明视图，i18n 文案写回 `plugin.i18n`
-  （`core/registry.ts` 的 `effectiveFeatures()`，用户文档见 [docs/patch.zh-CN.md](docs/patch.zh-CN.md)（另有英文与繁体版））。
+  （`core/registry.ts` 的 `effectiveFeatures()`，用户文档见 [docs/patch.zh-CN.md](docs/patch.zh-CN.md)（另有英文、繁体中文、日文、巴西葡萄牙语与土耳其语版））。
   写新功能时不用为它做任何事，但**不要**在核心之外绕过那份视图、自己拿 `FEATURES` 重判可用性。
 
 **新增功能**：建 `src/features/<id>/`（id 只用小写字母、数字、连字符）→ `defineFeature` 里
@@ -90,8 +84,6 @@
   由 `core/i18n-key.ts` 的 `categoryKey()` 在运行期转换，代码里不要再手拼 `category.${…}`。
 * **每条键都得有代码取用**：没有引用的键（含只在测试里出现的）会让检查失败，先删译文再删代码引用。
 
----
-
 ## 4. 配置持久化
 
 * 每个功能一个文件：`data/storage/petal/some-settings-siyuan/feature-<id>`。
@@ -102,8 +94,6 @@
 * 写盘后必须**读回校验**：宿主的 `saveData` 在文件真正落盘前就可能 resolve，而且从不检查
   `response.code`。校验失败 / 写盘失败**不允许静默通过**：内存态退回改动之前，面板把控件改回
   磁盘上的值并让用户看见问题。
-
----
 
 ## 5. 功能与核心的接口
 
@@ -122,8 +112,6 @@ from "siyuan"` 去注册 UI；需要新的平台能力时先加进 `FeatureHost`
   多记不打扰用户，缺日志才是问题；高频路径（每次重绘、每次对账）只在结果真的变化时记一行，
   不要刷屏。
 
----
-
 ## 6. 真实功能开发时必须遵守
 
 1. **原生优先**：只用官方插件 API、事件总线、内核 API、思源样式类。
@@ -133,8 +121,6 @@ from "siyuan"` 去注册 UI；需要新的平台能力时先加进 `FeatureHost`
 4. **默认关闭**：未明确要求的其它默认值一律取「关闭」或「跟随思源自身设置」。
 5. **移动端**：`getFrontend()` 返回 `mobile` / `browser-mobile` 时弹窗 92vw；
    不要依赖只有桌面端存在的 DOM。
-
----
 
 ## 7. 命令与发布
 
@@ -148,13 +134,12 @@ from "siyuan"` 去注册 UI；需要新的平台能力时先加进 `FeatureHost`
 发布：本地提交完成 → `plugin.json` 与 `package.json` 的 `version` **同步**提升 → `git push origin main`。
 **非用户要求禁止自行发布新版本、修改版本号。**
 
----
-
 ## 8. 提交与文档
 
 * **Conventional Commits**，一个小改动一个 commit，提交信息用英文说清「改了什么」。
-* 用户可见的文案必须同时写进**全部语言文件**（英文 / 简体中文 / 繁体中文），键名按第 3 节「i18n 键名」的规则取，
+* 用户可见的文案必须同时写进**全部语言文件**（`src/i18n/` 下的全部 23 个语言文件），键名按第 3 节「i18n 键名」的规则取，
   不自己另起一套（`npm run check` 会校验前缀、末段、各语言文件的键集与顺序）。
-* `README.md` / `README.zh-CN.md` / `README.zh-TW.md` 是集市展示页，改动用户可见行为时要同步更新，三份内容必须一致。
+* `README.md` / `README.zh-CN.md` / `README.zh-TW.md` / `README.ja.md` / `README.tr.md` / `README.pt-BR.md` 是集市展示页，
+  改动用户可见行为时要同步更新，六份内容必须一致（`docs/patch.*.md` 与 `docs/api.*.md` 同样维护六种语言版本）。
 * **`dev-refs/` 是本地唯一权威开发参考资料，不得纳入版本管理，也不得在任何文档、注释、提交信息里引用或提及。**
 * 非用户明确要求，**禁止自行进行端到端测试或操作用户的思源工作空间**。

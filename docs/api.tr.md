@@ -107,21 +107,21 @@ export default class MyPlugin extends Plugin {
 
 ### 1. Devralma Modu (`takeover: true`)
 
-* Hedef özelliğin yapılandırma dosyasını günceller ve anında uygular;
+* Hedef özelliğin yapılandırma dosyasını günceller ve anında uygular.
 * Ayarlar panelinde başlık, açıklama ve sarı uyarı metni net biçimde görünmeye devam eder; yalnızca o özelliğe ait **tüm
-  etkileşimli denetimler devre dışı bırakılıp grileştirilir**;
-* Özelliğin son alt satırı olarak her zaman sarı uyarı satırı gösterilir (değer değişmemiş olsa bile);
+  etkileşimli denetimler devre dışı bırakılıp grileştirilir**.
+* Özelliğin son alt satırı olarak her zaman sarı uyarı satırı gösterilir (değer değişmemiş olsa bile).
 * **Devralma kilidi yalnızca mevcut oturumda bellekte tutulur**: eklentiniz her açılışta devralmayı yeniden bildirmeli
   ve `onunload()` içinde `release()` / `releaseAll()` çağırmalıdır. Eklentiniz devre dışı bırakılır, kaldırılır veya
-  yeniden başlatmada tekrar bildirmezse kilit otomatik olarak açılır;
+  yeniden başlatmada tekrar bildirmezse kilit otomatik olarak açılır.
 * **Devralma bırakıldığında yazılmış yapılandırma değeri korunur** (önceki değere otomatik geri dönülmez).
 
 ### 2. Devralmasız Mod (`takeover: false`, varsayılan)
 
-* Hedef özelliğin yapılandırma dosyasını günceller ve **denetimleri kilitlemeden** anında uygular;
-* Sarı uyarı satırını yalnızca **yapılandırma değeri gerçekten değiştiğinde** gösterir;
+* Hedef özelliğin yapılandırma dosyasını günceller ve **denetimleri kilitlemeden** anında uygular.
+* Sarı uyarı satırını yalnızca **yapılandırma değeri gerçekten değiştiğinde** gösterir (ayar zaten istenen değerdeyse uyarı gösterilmez).
 * Uyarı eklentinin özel depolama alanında `external-notices` dosyasında ayrı olarak saklanır (`feature-*` dosyalarına
-  veya dışa aktarıma karışmaz) ve yeniden başlatmalarda korunur;
+  veya dışa aktarıma karışmaz) ve yeniden başlatmalarda korunur.
 * Kullanıcı bu özelliğin herhangi bir ayarını düzenlediğinde ya da tüm yapılandırmayı temizleyip içe aktardığında uyarı
   otomatik olarak kaldırılır.
 
@@ -129,7 +129,8 @@ export default class MyPlugin extends Plugin {
 
 ### `ready(): Promise<void>`
 
-Bu eklentinin başlatılmasının tamamlanmasını bekler. Tüm eşzamansız API yöntemleri bunu dahili olarak bekler.
+Bu eklentinin başlatılmasının (yamalar, yapılandırmalar ve kalıcı uyarılar) tamamlanmasını bekler. Tüm eşzamansız API
+yöntemleri bunu dahili olarak bekler.
 
 ### `setFeature(request): Promise<ExternalControlResult>`
 
@@ -149,11 +150,11 @@ Başarılı dönüş:
 {
     ok: true,
     featureId: string,
-    key: string,
-    value: boolean | string,
-    changed: boolean,
-    takeover: boolean,
-    release: () => void,
+    key: string,             // Birincil anahtar alan adı (örn. "enabled" / "mode" / "scope")
+    value: boolean | string, // Uygulanan değer
+    changed: boolean,        // Kayıtlı yapılandırma değerinin değişip değişmediği
+    takeover: boolean,       // Çağıranın devralma kilidini tutup tutmadığı
+    release: () => void,     // Bu devralmayı bırakan eşgüçlü işlev (takeover false ise etkisiz)
 }
 ```
 
@@ -164,18 +165,18 @@ Hatalı dönüş:
     ok: false,
     featureId: string,
     code:
-        | "invalid-caller"
-        | "invalid-feature"
-        | "protected"
-        | "unavailable"
-        | "no-switch"
-        | "invalid-value"
-        | "readonly"
-        | "conflict"
-        | "write-failed"
-        | "disposed",
+        | "invalid-caller"  // Boş veya geçersiz çağıran
+        | "invalid-feature" // Bilinmeyen özellik kimliği
+        | "protected"       // Özellik korunan "plugin" kategorisine ait
+        | "unavailable"     // Özellik bu ön yüzde, SiYuan sürümünde veya yamada kullanılamıyor
+        | "no-switch"       // Özelliğin kontrol edilebilir anahtarı yok
+        | "invalid-value"   // Yanlış değer türü veya geçersiz seçim seçeneği
+        | "readonly"        // SiYuan salt okunur veya yayınlama modunda
+        | "conflict"        // Başka bir eklentinin etkin devralmasıyla çakışıyor
+        | "write-failed"    // Yazma veya geri okuma doğrulaması başarısız
+        | "disposed",       // Bu eklenti kaldırılmış
     message: string,
-    holders?: string[],
+    holders?: string[],     // code "conflict" olduğunda etkin devralma sahiplerinin adları
 }
 ```
 
@@ -187,7 +188,8 @@ anahtarlarında çalışır.
 ### `enableFeature(caller, featureId, options?)`
 
 `setFeature({ caller, featureId, enabled: options?.value ?? true, ...options })` kısayoludur. Birden çok etkin
-seçeneğe sahip seçim kutusu anahtarları için `options.value` değerini açıkça belirtin.
+seçeneğe sahip seçim kutusu anahtarları (`inline-code-copy`, `outline-level-filter`, `exit-confirm` gibi) için
+`options.value` değerini açıkça belirtin.
 
 ### `release(caller, featureId)` ve `releaseAll(caller)`
 
@@ -196,18 +198,19 @@ seçeneğe sahip seçim kutusu anahtarları için `options.value` değerini aç�
 
 ### `getFeatureState(featureId)` ve `listControllableFeatures()`
 
-Özelliğin kullanılabilirliğini, kontrol edilebilirliğini, anahtar meta verilerini, geçerli değerini, çalışma durumunu,
-etkin devralmaları ve kalıcı uyarıyı salt okunur olarak döndürür.
+Özelliğin kullanılabilirliğini, kontrol edilebilirliğini, anahtar meta verilerini (seçim seçenekleri ve kapalı değer
+dahil), geçerli değerini, çalışma durumunu, etkin devralmaları ve kalıcı uyarıyı salt okunur olarak döndürür.
 
 ## Sınırlar ve Çakışma Kuralları
 
-1. **Korunan özellikler**: `plugin` ("Bu eklenti") kategorisindeki özellikler ve anahtarı olmayan öğeler harici olarak
-   kontrol edilemez (`protected` / `no-switch`).
+1. **Korunan özellikler**: `plugin` ("Bu eklenti") kategorisindeki özellikler (`log-output`,
+   `show-unavailable-settings`, `settings-search` gibi) ve anahtarı olmayan öğeler harici olarak kontrol edilemez
+   (`protected` / `no-switch`).
 2. **Kullanılamayan özellikler**: mevcut platform/SiYuan sürümünde kullanılamayan veya bildirim/yama ile kapatılmış
    özellikler yazılmaz (`unavailable`).
 3. **Çoklu eklenti çakışmaları (uyumluysa paylaşım, çakışmada red)**:
-   * Birden çok eklenti aynı özelliği **aynı hedef değerle** devralırsa kilidi birlikte tutar ve tümü bırakana kadar
-     kilit açılmaz;
+   * Birden çok eklenti aynı özelliği **aynı hedef değerle** devralırsa kilidi birlikte tutar; tüm sahipler panelde
+     satır satır listelenir ve kilit yalnızca hepsi bıraktığında açılır.
    * Devralınmış bir özellik için başka bir eklentinin devralmasız çağrısı veya **farklı hedef değerli** devralma
      çağrısı `conflict` ile reddedilir (ilk gelen önceliklidir).
 4. **Kaldırılan eklenti temizliği**: bir eklenti `releaseAll()` çağırmadan devre dışı bırakılır veya kaldırılırsa,

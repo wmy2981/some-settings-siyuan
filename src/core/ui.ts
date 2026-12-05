@@ -21,6 +21,9 @@
  *     .layout-tab-bar                 顶部页签（照抄内核代码片段弹窗）
  *     .some-settings-panel__views     同上
  *
+ * 用户在「插件自身」里选了扁平化布局时换成 `--flat`（不再是 `--tabs`）：页签整块不渲染，
+ * 每一页都留在文档流里、按分类顺序堆成一列，分类名作为分组小标题 —— 与搜索结果的排布同构。
+ *
  * 页签内部仍然是扁平的一层：行直接排在 `.config-items` 里，
  * 任何一层多余的分组容器都会让面板重新长出层级。
  */
@@ -31,13 +34,22 @@ import type {FeatureCategory} from "./types";
 export const PANEL_CLASS = "some-settings-panel";
 
 /**
+ * 面板布局在根节点上的两个状态类，由 `panel/render.ts` 按 `core/panel-mode.ts` 的标记切换。
+ *
+ * 多页签是基础样式；`--flat` 才是多出来的那一套：不渲染页签、每一页都平铺在文档流里、
+ * 分类名当分组小标题 —— 滚动与内边距和搜索结果共用同一段规则。
+ */
+export const TABS_LAYOUT_CLASS = `${PANEL_CLASS}--tabs`;
+export const FLAT_LAYOUT_CLASS = `${PANEL_CLASS}--flat`;
+
+/**
  * 子设置行的类名。
  *
  * 功能名那一行是 `__sub`（`subtitleRowHtml`），它下面的每一行 —— 参数、说明块、动作行 ——
  * 都带这个类。面板只靠它做缩进，功能声明里不用写任何东西。
  *
  * 下面这些行构造器只有 `subtitleRowHtml` 产出主行，其余六个都只用于子行
- * （全部由 `setting-dialog.ts` 的 `fieldHtml()` 调用），所以类名直接写在它们里面，
+ * （全部由 `panel/render.ts` 的 `fieldHtml()` 调用），所以类名直接写在它们里面，
  * 调用方不需要再传一个「这一行是子行」的开关。以后加新的行类型也照这个约定写。
  */
 export const CHILD_CLASS = `${PANEL_CLASS}__child`;
@@ -48,14 +60,47 @@ export const CHILD_CLASS = `${PANEL_CLASS}__child`;
  * 子行是平铺在 `.config-items` 里的（页签内不允许分组容器），CSS 的 `:last-child`
  * 看见的是整页最后一行、而不是某个功能的最后一个子行。层级引导线要在最后一个子行上收尾
  * （画成 └，而不是一直画到行底、看起来像还有下一项），所以这一处只能由
- * `setting-dialog.ts` 拼行时显式标记，用法与 `config-item--last-visible` 相同。
+ * `panel/rows.ts` 在拼行时显式标记，用法与 `config-item--last-visible` 相同。
  */
 export const LAST_CHILD_CLASS = `${CHILD_CLASS}--last`;
+
+/** 子设置行被折叠收起时的隐藏类名（与搜索/不可用专用的 `fn__none` 分离，避免互相覆盖）。 */
+export const COLLAPSED_CHILD_CLASS = `${CHILD_CLASS}--collapsed`;
+
+/** 子设置行折叠 / 展开过渡动画期间的临时类名。 */
+export const ANIMATING_CHILD_CLASS = `${CHILD_CLASS}--animating`;
+
+/** 包含可折叠子设置项的主行标记类。 */
+export const COLLAPSIBLE_SUB_CLASS = `${PANEL_CLASS}__sub--collapsible`;
+
+/** 主行处于折叠态时的标记类（用于旋转左侧箭头等视觉反馈）。 */
+export const COLLAPSED_SUB_CLASS = `${PANEL_CLASS}__sub--collapsed`;
+
+/** 主行左侧折叠箭头按钮的类名。 */
+export const COLLAPSE_BTN_CLASS = `${PANEL_CLASS}__collapse-btn`;
+
+/** 包含折叠按钮的主行标题容器类名（标题与折叠箭头紧邻同行排布）。 */
+export const TITLE_ROW_CLASS = `${PANEL_CLASS}__title-row`;
+
+/** 可折叠开关主行的标记类名（外层用 `<div>` 避免 `<button>` 落入 `<label>` 内，点击文案区域由面板委托切换开关）。 */
+export const SUB_SWITCH_CLASS = `${PANEL_CLASS}__sub--switch`;
+
+/** 折叠功能被禁用时挂在面板根上的状态类名（隐藏折叠箭头并恢复常规手型）。 */
+export const COLLAPSE_DISABLED_CLASS = `${PANEL_CLASS}--collapse-disabled`;
+
+/**
+ * 交互行底色类名：开关行与可折叠主行共用同一套反馈。
+ *
+ * 这两类行都是整行响应点击（`<label>` 点哪儿都切开关、主行点哪儿都展开 / 折叠），
+ * 鼠标悬停或手指按下时要铺一层与思源列表项相同的浅灰底（规则见 `PANEL_CSS`）。
+ * 拿下拉当开关的行点整行不触发任何动作，不带这个类。
+ */
+export const INTERACTIVE_ROW_CLASS = `${PANEL_CLASS}__interactive`;
 
 /**
  * 给一段「某个功能名下面的全部子行」HTML 里的最后一行打上 `LAST_CHILD_CLASS`。
  *
- * 与 `setting-dialog.ts` 的 `markLastRow()` 同一套做法：认的是最后一个带 `CHILD_CLASS`
+ * 与 `panel/rows.ts` 的 `markLastRow()` 同一套做法：认的是最后一个带 `CHILD_CLASS`
  * 这个整词的 class 属性 —— 说明块这类行内部还有自己的元素与 class（段落是
  * `b3-label__text`），照着最后一个 class 属性下手会标记到段落的头上。
  * 没有子行（功能只有一个开关）时原样返回。
@@ -131,7 +176,7 @@ export interface PanelTab {
  * 面板搜索框。
  *
  * 显隐跟着「设置面板搜索」这个功能走（关掉时由 `setting-dialog.ts` 整块加 `fn__none`）。
- * 两端各放在自己的位置上（由 `tabViewsHtml` 与 `setting-dialog.ts` 决定）：
+ * 两端各放在自己的位置上（由 `tabViewsHtml` 与 `panel/render.ts` 决定）：
  * 桌面端在内容区顶部、设置行上方（页签栏左侧那条不变）；移动端在面板标题下方、页签栏上方。
  * 刻意用 `type="text"` 而不是 `type="search"`：浏览器的原生清除按钮样式不受主题控制，
  * 面板自己放一颗（输入框内右侧、纯图标、思源内置 `iconClose`，有内容才出现）。
@@ -198,9 +243,10 @@ export const tabPaneHtml = (id: string, bodyHtml: string, active: boolean): stri
  *
  * 它排在页签内容的第一行，平时带 `fn__none` 收起 —— 搜索结果要把所有命中的分类拼成一列，
  * 分类名就是那一组的分组标题，而普通状态下分类由页签表达，标题不该出现。
+ * 扁平化布局下分类本来就没有页签，标题始终可见，所以由调用方传 `hidden = false`。
  */
-export const searchGroupHtml = (category: string, label: string): string =>
-    `<div class="${PANEL_CLASS}__group fn__none" data-ss-search-group="${escapeHtml(category)}">${
+export const searchGroupHtml = (category: string, label: string, hidden = true): string =>
+    `<div class="${PANEL_CLASS}__group${hidden ? " fn__none" : ""}" data-ss-search-group="${escapeHtml(category)}">${
         escapeHtml(label)
     }</div>`;
 
@@ -218,7 +264,7 @@ export const categoryEmptyHtml = (message: string, hidden = false): string =>
  *
  * 一个功能可能同时命中多个原因（既不在当前平台、又超出最高版本），所以这里收一组文案逐行排开：
  * 挤成一行在窄屏上会折得很难看，也分不清哪段到哪段。与其它子行一样带 `CHILD_CLASS`，
- * 缩进与层级引导线照旧；灰显由面板给整块不可用行加的类负责（见 `setting-dialog.ts` 的
+ * 缩进与层级引导线照旧；灰显由面板给整块不可用行加的类负责（见 `panel/rows.ts` 的
  * `markUnavailableRows()`）。
  */
 export const unavailableReasonRowHtml = (reasons: string[]): string =>
@@ -289,31 +335,70 @@ export const selectControlHtml = (
  * 开关不单独占一行：功能只有开关时，那样会多出一个孤零零的「启用」行；
  * 功能还有别的参数时，「启用」又会插在功能说明和它的参数之间——两种都不好看。
  * 开关跟着功能名走之后，面板里就只剩一种行：左边文案、右边控件。
- * 拿 selector 当开关的功能同理，「显示方式」也不再单独占一行（见 setting-dialog.ts）。
+ * 拿 selector 当开关的功能同理，「显示方式」也不再单独占一行（见 panel/render.ts）。
  *
  * 它照样带内核的分割线——分割线在功能行与它下面的第一个参数行之间必须留着，
  * 否则参数会看起来像挂在功能名上。
  */
+/** 功能主行左侧折叠箭头按钮的渲染参数。 */
+export interface SubtitleCollapseOptions {
+    featureId: string;
+    collapsed: boolean;
+    label: string;
+}
+
 export const subtitleRowHtml = (
     title: string,
     description?: string,
     control?: {key: string; html: string; toggles?: boolean;},
+    collapse?: SubtitleCollapseOptions,
 ): string => {
+    const collapseButton = collapse ?
+        `<button class="${COLLAPSE_BTN_CLASS}" type="button" data-ss-collapse-toggle="${
+            escapeHtml(collapse.featureId)
+        }" aria-expanded="${collapse.collapsed ? "false" : "true"}" aria-label="${escapeHtml(collapse.label)}" title="${
+            escapeHtml(collapse.label)
+        }"><svg aria-hidden="true"><use xlink:href="#iconRight"></use></svg></button>` :
+        "";
+    const main = collapse ?
+        `<div class="fn__flex-1 config-item__main"><div class="${TITLE_ROW_CLASS}"><div class="config-name">${
+            escapeHtml(title)
+        }</div>${collapseButton}</div>${
+            description ? `<div class="b3-label__text">${escapeHtml(description)}</div>` : ""
+        }</div>` :
+        mainHtml(title, description);
+    const collapseClasses = collapse ?
+        ` ${COLLAPSIBLE_SUB_CLASS}${collapse.collapsed ? ` ${COLLAPSED_SUB_CLASS}` : ""}` :
+        "";
+    // 整行响应点击的两类主行（开关行、可折叠主行）才有悬停 / 按下底色；
+    // 拿下拉当开关的主行点整行不触发任何动作，不给底色。
+    const interactiveClass = collapse || control?.toggles ? ` ${INTERACTIVE_ROW_CLASS}` : "";
     if (!control) {
-        return `<div class="b3-label config-item ${PANEL_CLASS}__sub">${mainHtml(title, description)}</div>`;
+        return `<div class="b3-label config-item ${PANEL_CLASS}__sub${collapseClasses}${interactiveClass}">${main}</div>`;
     }
-    // 整行可点：右边是开关时用 label 包住整行，点功能名（或它的说明）就等于点开关。
-    // 这与 switchRowHtml 的做法一致，也就是内核设置页里「点条目即切换」的行为。
-    // 拿下拉当开关的功能不能用 label：点功能名会顺手把下拉拉开，那是另一回事。
+    // 语义拆分：无子设置项的开关行保持 `<label>` 整行可点切开关；
+    // 带子设置项的可折叠主行外层用 `<div>` + `SUB_SWITCH_CLASS`，点击标题 / 说明 / 空白区域
+    // 展开或折叠子设置，只有点击右侧开关本身才切换启停，避免移动端误触。
+    if (control.toggles && collapse) {
+        return `<div class="fn__flex b3-label config-item ${PANEL_CLASS}__sub ${SUB_SWITCH_CLASS}${collapseClasses}${interactiveClass}" data-ss-row="${
+            escapeHtml(control.key)
+        }">
+    ${main}
+    <span class="fn__space"></span>
+    ${control.html}
+</div>`;
+    }
     const tag = control.toggles ? "label" : "div";
-    return `<${tag} class="fn__flex b3-label config-item ${PANEL_CLASS}__sub" data-ss-row="${escapeHtml(control.key)}">
-    ${mainHtml(title, description)}
+    return `<${tag} class="fn__flex b3-label config-item ${PANEL_CLASS}__sub${collapseClasses}${interactiveClass}" data-ss-row="${
+        escapeHtml(control.key)
+    }">
+    ${main}
     <span class="fn__space"></span>
     ${control.html}
 </${tag}>`;
 };
 
-/** 原生风格的开关行。 */
+/** 原生风格的开关行（整行可点切开关，所以带交互底色）。 */
 export const switchRowHtml = (
     key: string,
     title: string,
@@ -321,7 +406,9 @@ export const switchRowHtml = (
     description?: string,
     disabled = false,
 ): string =>
-    `<label class="fn__flex b3-label config-item ${CHILD_CLASS}" data-ss-row="${escapeHtml(key)}">
+    `<label class="fn__flex b3-label config-item ${CHILD_CLASS} ${INTERACTIVE_ROW_CLASS}" data-ss-row="${
+        escapeHtml(key)
+    }">
     ${mainHtml(title, description)}
     <span class="fn__space"></span>
     ${switchControlHtml(key, title, checked, disabled)}
@@ -566,7 +653,7 @@ export const PANEL_CSS = `
     scrollbar-width: none;
     /* 搜索时这一条也要收起来，过渡与桌面端左侧栏一套时长、一条曲线。
        高度是内容撑出来的 auto，auto → 0 不能过渡：JS 在收起前把实测高度写进
-       --ss-tabbar-height 当起点（见 core/setting-dialog.ts 的 lockTabBarHeight），
+       --ss-tabbar-height 当起点（见 core/panel/search-dom.ts 的 lockTabBarHeight），
        这里只负责两端与时长，和左侧栏那段 width 过渡同一个写法。
        border-box 是为了让 JS 量到的 offsetHeight 直接能当 height 用（含那条 1px 底边）。 */
     box-sizing: border-box;
@@ -638,7 +725,10 @@ export const PANEL_CSS = `
     .${PANEL_CLASS}__side,
     .${PANEL_CLASS}--search > .${PANEL_CLASS}__side,
     .${PANEL_CLASS}--mobile > .layout-tab-bar,
-    .${PANEL_CLASS}--search.${PANEL_CLASS}--mobile > .layout-tab-bar {
+    .${PANEL_CLASS}--search.${PANEL_CLASS}--mobile > .layout-tab-bar,
+    .${COLLAPSE_BTN_CLASS},
+    .${COLLAPSE_BTN_CLASS} svg,
+    .${PANEL_CLASS} .config-items > .${ANIMATING_CHILD_CLASS} {
         transition: none;
     }
 }
@@ -774,25 +864,33 @@ export const PANEL_CSS = `
     background-color: transparent;
     border-radius: 0;
 }
-/* 搜索结果视图 -----------------------------------------------------------
+/* 搜索结果视图与扁平化布局 -------------------------------------------------
    输入有效关键词后，所有命中的分类按声明顺序拼成一列：桌面端由 views 自己滚（每页不再
    各自占满整块、也不再分别滚动），移动端本来就是正常文档流、交给宿主的内容区滚。
    原来的分类导航（左侧页签列表 / 顶部页签栏）由 JS 收起，搜索框留在原处。
-   页签内容的内边距在这里归零：行有自己的内边距，再叠一层只会让结果左右缩进一大截。 */
-.${PANEL_CLASS}--search > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes {
+   页签内容的内边距在这里归零：行有自己的内边距，再叠一层只会让结果左右缩进一大截。
+
+   扁平化布局（--flat）用的是同一段规则：那里根本没有页签，每一页常驻文档流、
+   由同一列滚动，分类名当分组小标题。两套选择器写在一起，改一处两处一起走。 */
+.${PANEL_CLASS}--search > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes,
+.${PANEL_CLASS}--flat > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes {
     overflow-y: auto;
     overflow-x: hidden;
 }
-.${PANEL_CLASS}--search > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes > .${PANEL_CLASS}__view {
+.${PANEL_CLASS}--search > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes > .${PANEL_CLASS}__view,
+.${PANEL_CLASS}--flat > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes > .${PANEL_CLASS}__view {
     position: static;
     overflow: visible;
     /* 横向内边距与普通状态一致：结果列的分割线、文案不会因为搜索而左右跳一下 */
     padding: 0 24px;
 }
-.${PANEL_CLASS}--search.${PANEL_CLASS}--mobile > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes {
+.${PANEL_CLASS}--search.${PANEL_CLASS}--mobile > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes,
+.${PANEL_CLASS}--flat.${PANEL_CLASS}--mobile > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes {
     overflow: visible;
 }
 .${PANEL_CLASS}--search.${PANEL_CLASS}--mobile > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes >
+.${PANEL_CLASS}__view,
+.${PANEL_CLASS}--flat.${PANEL_CLASS}--mobile > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes >
 .${PANEL_CLASS}__view {
     position: static;
     overflow: visible;
@@ -858,6 +956,116 @@ export const PANEL_CSS = `
 /* 最后一行：竖线到折角为止 */
 .${PANEL_CLASS} .config-items > .${CHILD_CLASS}--last::before {
     bottom: 50%;
+}
+/* 设置项折叠 -------------------------------------------------------------
+   折叠箭头紧跟在主功能标题文字右侧，不占用行左侧任何额外空间：
+   所有主功能行保持原本的左侧内边距与严格对齐，展开时箭头朝下（旋转 90°），
+   折叠时朝右（RTL 下朝左），带悬停 / 按压 / 聚焦反馈。 */
+.${PANEL_CLASS} .${TITLE_ROW_CLASS} {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+.${PANEL_CLASS} .${TITLE_ROW_CLASS} > .config-name {
+    min-width: 0;
+}
+.${PANEL_CLASS} .${COLLAPSE_BTN_CLASS} {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background-color: transparent;
+    color: var(--b3-theme-on-surface-light);
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease, transform .12s ease;
+}
+.${PANEL_CLASS} .${COLLAPSE_BTN_CLASS}:active {
+    transform: scale(.9);
+}
+.${PANEL_CLASS} .${COLLAPSE_BTN_CLASS}:focus-visible {
+    outline: 2px solid var(--b3-theme-primary);
+    outline-offset: -1px;
+}
+.${PANEL_CLASS} .${COLLAPSE_BTN_CLASS} svg {
+    width: 10px;
+    height: 10px;
+    fill: currentColor;
+    transform: rotate(90deg);
+    transition: transform .2s cubic-bezier(.2, 0, 0, 1);
+}
+.${PANEL_CLASS} .${COLLAPSED_SUB_CLASS} .${COLLAPSE_BTN_CLASS} svg {
+    transform: rotate(0deg);
+}
+[dir="rtl"] .${PANEL_CLASS} .${COLLAPSED_SUB_CLASS} .${COLLAPSE_BTN_CLASS} svg {
+    transform: rotate(180deg);
+}
+.${PANEL_CLASS} .config-item.${COLLAPSIBLE_SUB_CLASS}:not(.${PANEL_CLASS}__unavailable) {
+    cursor: pointer;
+}
+.${PANEL_CLASS}.${COLLAPSE_DISABLED_CLASS} .${COLLAPSE_BTN_CLASS} {
+    display: none !important;
+}
+.${PANEL_CLASS}.${COLLAPSE_DISABLED_CLASS} .config-item.${COLLAPSIBLE_SUB_CLASS}:not(.${SUB_SWITCH_CLASS}) {
+    cursor: default;
+}
+.${PANEL_CLASS}.${COLLAPSE_DISABLED_CLASS} .config-item.${SUB_SWITCH_CLASS}.${PANEL_CLASS}__taken-over {
+    cursor: default;
+}
+.${PANEL_CLASS}--mobile .${COLLAPSE_BTN_CLASS} svg {
+    width: 11px;
+    height: 11px;
+}
+/* 交互行底色 -------------------------------------------------------------
+   开关行（整行点哪儿都切开关）与可折叠主行（整行点哪儿都展开 / 折叠）给出
+   与思源列表项相同的浅灰底 --b3-list-hover —— 内核 .b3-list--background .b3-list-item
+   用的就是这个变量。底色四边都是直角：行的底边正是内核画的那条分割线，
+   一旦加圆角，底色和分割线就会在两端错开。
+   触屏没有真正的悬停（:hover 会一直粘在最后按过的那一行上），所以触屏只看 :active，
+   桌面端才补 :hover —— 与内核工具栏按钮的写法一致。 */
+.${PANEL_CLASS} .config-items > .${INTERACTIVE_ROW_CLASS}:active {
+    background-color: var(--b3-list-hover);
+}
+@media (hover: hover) {
+    .${PANEL_CLASS} .config-items > .${INTERACTIVE_ROW_CLASS}:hover {
+        background-color: var(--b3-list-hover);
+    }
+}
+/* 折叠功能被禁用时主行不再响应点击，底色一并收回；开关主行照旧，它还能切开关 */
+.${PANEL_CLASS}.${COLLAPSE_DISABLED_CLASS} .config-items > .config-item.${COLLAPSIBLE_SUB_CLASS}:not(.${SUB_SWITCH_CLASS}):hover,
+.${PANEL_CLASS}.${COLLAPSE_DISABLED_CLASS} .config-items > .config-item.${COLLAPSIBLE_SUB_CLASS}:not(.${SUB_SWITCH_CLASS}):active {
+    background-color: transparent;
+}
+/* 整行点了没反应的也不给底色：被外部接管的纯开关主行（开关已禁用）、不可用条目
+   （整块不响应指针，只有折叠箭头能点，悬停箭头不该把整行点亮） */
+.${PANEL_CLASS} .config-items > label.${INTERACTIVE_ROW_CLASS}.${PANEL_CLASS}__taken-over:hover,
+.${PANEL_CLASS} .config-items > label.${INTERACTIVE_ROW_CLASS}.${PANEL_CLASS}__taken-over:active,
+.${PANEL_CLASS} .config-items > .${INTERACTIVE_ROW_CLASS}.${PANEL_CLASS}__unavailable:hover,
+.${PANEL_CLASS} .config-items > .${INTERACTIVE_ROW_CLASS}.${PANEL_CLASS}__unavailable:active {
+    background-color: transparent;
+}
+/* 不可用条目整块禁用了指针事件，但仍允许点击左侧折叠箭头展开 / 收起以查看配置与不可用原因 */
+.${PANEL_CLASS} .config-item.${PANEL_CLASS}__unavailable .${COLLAPSE_BTN_CLASS} {
+    pointer-events: auto;
+    cursor: pointer;
+}
+/* 被折叠的子设置行：独立于 fn__none，搜索与不可用显隐互不干扰 */
+.${PANEL_CLASS} .config-items > .${COLLAPSED_CHILD_CLASS} {
+    display: none !important;
+}
+/* 折叠 / 展开过渡动画期间的子行样式 */
+.${PANEL_CLASS} .config-items > .${ANIMATING_CHILD_CLASS} {
+    overflow: hidden;
+    box-sizing: border-box;
+    will-change: height, opacity;
+    transition: height .2s cubic-bezier(.2, 0, 0, 1), opacity .16s ease,
+        padding-top .2s cubic-bezier(.2, 0, 0, 1), padding-bottom .2s cubic-bezier(.2, 0, 0, 1),
+        border-bottom-color .16s ease;
 }
 /* 面板里的文案统一常规字重：功能名（父项）与它下面的子设置项、动作行都不加粗。
    「哪个设置属于哪个功能」由子行的缩进与左侧那条层级引导线表达，不再靠字重——
@@ -969,7 +1177,7 @@ export const PANEL_CSS = `
 }
 
 /* 弹窗容器宽度 -----------------------------------------------------------
-   真正的宽度由 setting-dialog.ts 的 applyPanelWidth() 量完视口写成行内样式，
+   真正的宽度由 core/panel/layout.ts 的 applyPanelWidth() 量完视口写成行内样式，
    因为 CSS 这条路已经证实不可靠：Dialog 把宽度写成容器上的行内样式
    （桌面 768px、移动端 92vw），而内核给 .b3-dialog__container 设了
    flex-shrink: 0 —— 行内宽度 + 不收缩，视口一旦更窄容器就整块溢出屏幕。
@@ -1072,18 +1280,30 @@ export const PANEL_CSS = `
     }
     /* 窄屏下结果列的横向内边距也收到 10px，与普通状态的行一致 */
     .b3-dialog__body .${PANEL_CLASS}.${PANEL_CLASS}--search > .${PANEL_CLASS}__views >
+    .${PANEL_CLASS}__panes > .${PANEL_CLASS}__view,
+    .b3-dialog__body .${PANEL_CLASS}.${PANEL_CLASS}--flat > .${PANEL_CLASS}__views >
     .${PANEL_CLASS}__panes > .${PANEL_CLASS}__view {
         padding: 0 10px;
     }
     /* 移动端同样按 8px 走：进来搜（结果列）和没搜（普通行）时，行的分割线停在同一处，
-       否则一进搜索整列会横向挪 2px，搜索框也跟着对不齐。 */
+       否则一进搜索整列会横向挪 2px，搜索框也跟着对不齐。扁平化布局同理。 */
     .b3-dialog__body .${PANEL_CLASS}.${PANEL_CLASS}--search.${PANEL_CLASS}--mobile >
+    .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes > .${PANEL_CLASS}__view,
+    .b3-dialog__body .${PANEL_CLASS}.${PANEL_CLASS}--flat.${PANEL_CLASS}--mobile >
     .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes > .${PANEL_CLASS}__view {
         padding: 0 8px;
     }
     .b3-dialog__body .${PANEL_CLASS} .b3-label.config-item,
     .b3-dialog__body .${PANEL_CLASS} .config-item {
         padding: 8px 10px;
+    }
+    .b3-dialog__body .${PANEL_CLASS} .${COLLAPSE_BTN_CLASS} {
+        width: 22px;
+        height: 22px;
+    }
+    .b3-dialog__body .${PANEL_CLASS} .${COLLAPSE_BTN_CLASS} svg {
+        width: 11px;
+        height: 11px;
     }
     /* 子行缩进跟着窄屏这 10px 走；选择器多带 .config-item 一级，才压得过上面那条简写 */
     .b3-dialog__body .${PANEL_CLASS} .b3-label.config-item.${CHILD_CLASS} {

@@ -304,6 +304,7 @@ export interface ActionContextOptions {
     pluginName?: string;
     exportConfigs?: () => Promise<Record<string, FeatureConfig>>;
     importConfigs?: (config: Record<string, unknown>) => Promise<{applied: string[]; skipped: string[];}>;
+    setAllFeaturesCollapsed?: (collapsed: boolean) => Promise<number>;
 }
 
 /** 造一个动作行上下文（清理配置 / 导入导出 / 说明块按钮这类没有挂载的入口要用）。 */
@@ -341,6 +342,8 @@ export const createActionContext = (options: ActionContextOptions): ActionContex
             calls.import.push(config);
             return options.importConfigs ? options.importConfigs(config) : {applied: [], skipped: []};
         },
+        setAllFeaturesCollapsed: async (collapsed: boolean) =>
+            options.setAllFeaturesCollapsed ? options.setAllFeaturesCollapsed(collapsed) : 0,
     };
 
     return {context, patches, calls, unloads};

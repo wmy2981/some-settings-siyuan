@@ -1,6 +1,6 @@
 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | **Türkçe** | [Português](README.pt-BR.md)
 
-# Some Settings
+# Bazı Ayarlar
 
 > Bir dizi **bağımsız olarak açılıp kapatılabilen** SiYuan iyileştirmesi: her ayar öğesi tek tek etkinleştirilebilir veya devre dışı bırakılabilir.
 
@@ -22,6 +22,7 @@ Kategoriler, her ayarın etkilediği yerel SiYuan özelliğine göre belirlenir 
 ### Düzenleyici
 
 * Kod dilini hiç anımsama
+* Düzenleyicideki bağlantıları Ctrl/⌘ + tıklama ile aç
 * Web bağlantısı açmadan önce onayla
 * Varlık menüsünde dosya boyutu ve meta veriler
 * Eğik çizgi menüsünden assets içinde dosya oluştur
@@ -35,6 +36,7 @@ Kategoriler, her ayarın etkilediği yerel SiYuan özelliğine göre belirlenir 
 * İlk belge için sabit simge
 * Yer imi bir nota açtığında son konuma git
 * Açık nota vurgu
+* Belge ağacı girinti genişliği (isteğe bağlı: imleç üzerindeyken sola çek)
 * Belge ağacı başlıklarında satır içi Markdown
 * Sekme başlıklarında satır içi Markdown
 * Boşta kalan sekmeleri kapat
@@ -47,11 +49,12 @@ Kategoriler, her ayarın etkilediği yerel SiYuan özelliğine göre belirlenir 
 
 * İletişim kutularının arkasında bulanıklık
 * Çıkış ekranı bulanıklığını koru
+* Ctrl + tekerlek ile editör yazı boyutunu değiştir
 * Daha ince masaüstü komut paneli
 * Mobil dock çubuğunun arkasında bulanıklık
 * Daha akıcı mobil çubuklar
 * Daha yüksek mobil aday paneli
-* Çekmece yüksekliği içeriğine uyar
+* Mobil çekmece yüksekliği içeriğine uyar
 * Mobilde Senkronize et'i her zaman göster
 * Mobil açılır listeler için yerel SiYuan görünümü
 * Mobil uzun basma menüsünde etiketler
@@ -83,24 +86,31 @@ Kategoriler, her ayarın etkilediği yerel SiYuan özelliğine göre belirlenir 
 * Ayrıntılı günlük çıktısı
 * Kullanılamayan ayarları göster
 * Ayarlar panelinde arama
+* Ayarlar paneli düzeni (sekmeler veya düz liste)
+* Ayar öğelerini daraltma (yeni özellikler için varsayılan durum, tümünü daralt / genişlet)
+* Ayarlar panelinin açılma biçimi (SiYuan ayarını izle, ayrı pencere veya iletişim kutusu)
 * Bu eklentinin yapılandırmasını temizle
 * Bu eklenti hakkında
 * Bu eklentinin yapılandırmasını içe ve dışa aktar
 
 ## Kurulum
 
-1. **SiYuan mağazası**: **Ayarlar → Mağaza** bölümünü açın, _Some Settings_ paketini bulup kurun; sonraki güncellemeler
+1. **SiYuan mağazası**: **Ayarlar → Mağaza** bölümünü açın, _Bazı Ayarlar_ paketini bulup kurun; sonraki güncellemeler
    de aynı yoldan gelir.
 2. **Sürüm indirme**: [sürümler](https://github.com/wmy2981/some-settings-siyuan/releases) sayfasından
    `package.zip` dosyasını indirip `<workspace>/data/plugins/some-settings-siyuan/` dizinine çıkarın;
    `plugin.json` doğrudan bu klasörde yer alsın, ardından SiYuan'ı yeniden başlatın.
 3. **Kaynaktan derleme**: depoyu klonlayın, `npm install` ve ardından `npm run build` komutlarını çalıştırın
-   (Node 24 veya üzeri gerekir); derleme `package.zip` ve düz bir `dist/` oluşturur, ikisinden birini aynı
-   klasöre çıkarın.
+   (Node 24 veya üzeri gerekir); derleme `package.zip` ve düz bir `dist/` oluşturur; `package.zip` dosyasını aynı
+   klasöre çıkarın veya `dist/` içeriğini oraya kopyalayın.
 
-Ardından **Ayarlar → Mağaza → İndirildi → Some Settings → Ayarlar** bölümünü açın. Tek giriş noktası burasıdır:
-eklenti üst çubuk düğmesi, durum çubuğu öğesi ve dock öğesi eklemez. Panel, kendi
+### Ayarlar panelini açma
+
+**Ayarlar → Mağaza → İndirildi → Bazı Ayarlar → Ayarlar** bölümünü açın. Tek giriş noktası burasıdır:
+eklenti üst çubuk düğmesi, durum çubuğu öğesi ve dock öğesi eklemez. Varsayılan olarak panel, kendi
 **Ayarları ayrı bir pencerede aç** ayarınızı izler: açıksa ayrı bir pencerede, kapalıysa her zamanki iletişim kutusunda açılır.
+**Bu eklenti → Ayarlar panelinin açılma biçimi** altından, bu ayardan bağımsız olarak ayrı pencereye veya iletişim kutusuna da
+sabitleyebilirsiniz.
 
 ## Gelişmiş kullanım
 
