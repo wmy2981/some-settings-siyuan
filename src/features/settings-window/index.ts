@@ -17,6 +17,8 @@ export default defineFeature({
     id: "settings-window",
     category: "plugin",
     enabled: true,
+    // 独立设置窗口（`Setting({openInWindow})` 与 `config.system.settingsWindow`）自 3.8.7-alpha.2 起才有
+    minAppVersion: "3.8.7-alpha.2",
     name: "feature.settingsWindow.title",
     description: "feature.settingsWindow.description",
     isEnabled: (config) => config.mode === "window" || config.mode === "dialog",

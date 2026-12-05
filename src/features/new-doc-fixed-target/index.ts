@@ -13,6 +13,8 @@ export default defineFeature({
     id: "new-doc-fixed-target",
     category: "doc-tree",
     enabled: true,
+    // 普通新建文档统一的 `/api/filetree/planDocCreate` 计划接口自 3.8.9-alpha.5 起才有
+    minAppVersion: "3.8.9-alpha.5",
     name: "feature.newDocFixedTarget.title",
     description: "feature.newDocFixedTarget.description",
     settings: [

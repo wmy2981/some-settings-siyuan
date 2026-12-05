@@ -249,12 +249,12 @@ describe("activeFeatures", () => {
     });
 
     it("A feature drops out once the host version leaves its range", () => {
-        // mobile-select-native 声明了 maxAppVersion: "3.8.7-alpha.2"
+        // mobile-select-native 声明了 maxAppVersion: "3.8.7-alpha.1"
         mockState.frontend = "mobile";
         window.siyuan.config.system.kernelVersion = "3.8.7-alpha.1";
         expect(activeFeatures().map((feature) => feature.id)).toContain("mobile-select-native");
 
-        window.siyuan.config.system.kernelVersion = "3.8.7";
+        window.siyuan.config.system.kernelVersion = "3.8.7-alpha.2";
         expect(activeFeatures().map((feature) => feature.id)).not.toContain("mobile-select-native");
     });
 
