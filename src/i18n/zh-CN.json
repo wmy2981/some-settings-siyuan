@@ -14,7 +14,7 @@
   "panel.unavailable.group": "不可用",
   "panel.unavailable.disabled": "已被开发者禁用",
   "panel.unavailable.userDisabled": "已被用户禁用",
-  "panel.unavailable.frontend": "仅适用于{platform}",
+  "panel.unavailable.frontend": "仅适用于 {platform}",
   "panel.unavailable.frontendNone": "两端均不适用",
   "panel.unavailable.minVersion": "需要思源 {version} 或更高版本",
   "panel.unavailable.maxVersion": "仅支持思源 {version} 及更低版本",
