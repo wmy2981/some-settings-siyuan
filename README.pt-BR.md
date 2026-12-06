@@ -102,7 +102,7 @@ de configurações.
    [versões](https://github.com/wmy2981/some-settings-siyuan/releases) e extraia em
    `<workspace>/data/plugins/some-settings-siyuan/`, de modo que o `plugin.json` fique diretamente nessa pasta;
    depois reinicie o SiYuan.
-3. **Compilar a partir do código-fonte** — clone o repositório, execute `npm install` e depois `npm run build`
+3. **Compilar a partir do código-fonte** — clone o repositório, execute `pnpm install` e depois `pnpm run build`
    (Node 24 ou mais recente); a compilação gera o `package.zip` e um `dist/` plano; extraia `package.zip` ou copie o
    conteúdo de `dist/` para a mesma pasta.
 
@@ -130,14 +130,14 @@ pode fixá-lo em uma janela separada ou na caixa de diálogo, independentemente 
 Requer Node.js 24 ou mais recente. Depois de clonar o repositório:
 
 ```bash
-npm ci              # instalar as dependências
-npm run dev         # observar as fontes e gravar index.js / index.css / i18n na raiz do repositório
-npm run build       # validar as declarações de funcionalidades e então gerar dist/ e package.zip
-npm run check       # validar apenas as declarações de funcionalidades e todos os arquivos de idioma
-npm run typecheck   # verificação de tipos do TypeScript
-npm run lint        # ESLint
-npm run format      # formatar com o dprint (format:check apenas verifica)
-npm test            # testes unitários (vitest)
+pnpm install --frozen-lockfile # instalar as dependências
+pnpm run dev         # observar as fontes e gravar index.js / index.css / i18n na raiz do repositório
+pnpm run build       # validar as declarações de funcionalidades e então gerar dist/ e package.zip
+pnpm run check       # validar apenas as declarações de funcionalidades e todos os arquivos de idioma
+pnpm run typecheck   # verificação de tipos do TypeScript
+pnpm run lint        # ESLint
+pnpm run format      # formatar com o dprint (format:check apenas verifica)
+pnpm test            # testes unitários (vitest)
 ```
 
 ## Licença

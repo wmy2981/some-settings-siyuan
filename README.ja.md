@@ -100,7 +100,7 @@
 2. **リリース版のダウンロード**：[releases](https://github.com/wmy2981/some-settings-siyuan/releases) から `package.zip` を
    ダウンロードし、`<workspace>/data/plugins/some-settings-siyuan/` に解凍して、`plugin.json` がそのフォルダの直下に
    来るように配置します。その後 SiYuan を再起動してください。
-3. **ソースからビルド**：リポジトリをクローンし、`npm install` を実行してから `npm run build` を実行します（Node 24 以降）。
+3. **ソースからビルド**：リポジトリをクローンし、`pnpm install` を実行してから `pnpm run build` を実行します（Node 24 以降）。
    ビルドは `package.zip` とフラットな `dist/` を出力するので、`package.zip` を解凍するか `dist/` の内容を同じフォルダにコピーしてください。
 
 ### 設定パネルを開く
@@ -125,14 +125,14 @@
 Node.js 24 以降が必要です。リポジトリをクローンしたうえで、次を実行してください。
 
 ```bash
-npm ci              # 依存関係をインストール
-npm run dev         # ソースを監視し、index.js / index.css / i18n をリポジトリ直下に出力
-npm run build       # 機能宣言を検証してから dist/ と package.zip をビルド
-npm run check       # 機能宣言とすべての言語ファイルだけを検証
-npm run typecheck   # TypeScript の型チェック
-npm run lint        # ESLint
-npm run format      # dprint でフォーマット（format:check は検証のみ）
-npm test            # ユニットテスト（vitest）
+pnpm install --frozen-lockfile # 依存関係をインストール
+pnpm run dev         # ソースを監視し、index.js / index.css / i18n をリポジトリ直下に出力
+pnpm run build       # 機能宣言を検証してから dist/ と package.zip をビルド
+pnpm run check       # 機能宣言とすべての言語ファイルだけを検証
+pnpm run typecheck   # TypeScript の型チェック
+pnpm run lint        # ESLint
+pnpm run format      # dprint でフォーマット（format:check は検証のみ）
+pnpm test            # ユニットテスト（vitest）
 ```
 
 ## ライセンス

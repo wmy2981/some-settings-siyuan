@@ -41,7 +41,7 @@ compiled JavaScript authored by this repository; none of their own runtime code 
 | `sass`                           | 1.x     | MIT        |
 | `fflate`                         | 0.8.x   | MIT        |
 
-Exact versions are pinned in `package-lock.json`.
+Exact versions are pinned in `pnpm-lock.yaml`.
 
 ## Trademarks
 

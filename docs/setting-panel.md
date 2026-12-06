@@ -352,7 +352,7 @@
   说明是 `<key>Tip`、占位符是 `<key>Placeholder`，`select` 选项是 `<key>.<option.value>`；
   开关行固定用 `common.enabled`，跨功能共用的控件词（取消 / 关闭 / 已复制 / 适用端等）在 `common.*`。
   规则全文见 [AGENTS.md](../AGENTS.md) 第 3 节「i18n 键名」，转换函数在 `core/i18n-key.ts`，
-  前缀、末段、全部语言文件的键集与顺序都由 `npm run check` 校验。**面板自己拼键的地方只剩分类**
+  前缀、末段、全部语言文件的键集与顺序都由 `pnpm run check` 校验。**面板自己拼键的地方只剩分类**
   （`categoryKey()`），别处一律写字面量。
 * **行与行之间的间距与分割线全部交给内核**（子行缩进与窄屏内边距例外，由 `PANEL_CSS` 给）。
 * 面板每次打开都会**重写**自己那份 `<style>` 的内容（见 [development.md](./development.md) 的「样式」一节），

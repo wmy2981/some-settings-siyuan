@@ -99,7 +99,7 @@
 2. **發行版下載** —— 從 [Releases](https://github.com/wmy2981/some-settings-siyuan/releases) 下載
    `package.zip`，解壓縮到 `<工作空間>/data/plugins/some-settings-siyuan/`，讓 `plugin.json` 直接放在這個目錄下，
    然後重新啟動思源。
-3. **自行編譯** —— 取得儲存庫後 `npm install`，再 `npm run build`（需要 Node 24 以上）；建置產物裡有
+3. **自行編譯** —— 取得儲存庫後 `pnpm install`，再 `pnpm run build`（需要 Node 24 以上）；建置產物裡有
    `package.zip` 與扁平的 `dist/`，將 `package.zip` 解壓縮或把 `dist/` 內容複製到同一個目錄即可。
 
 ### 開啟設定面板
@@ -122,14 +122,14 @@
 需要 Node.js 24 以上，複製倉庫後按需執行：
 
 ```bash
-npm ci              # 安裝依賴
-npm run dev         # 監看原始碼，把 index.js / index.css / i18n 直接寫到倉庫根目錄
-npm run build       # 校驗功能宣告後打包出 dist/ 與 package.zip
-npm run check       # 只校驗功能宣告與全部語言檔
-npm run typecheck   # TypeScript 型別檢查
-npm run lint        # ESLint
-npm run format      # dprint 格式化（format:check 只檢查不寫入）
-npm test            # 單元測試（vitest）
+pnpm install --frozen-lockfile # 安裝依賴
+pnpm run dev         # 監看原始碼，把 index.js / index.css / i18n 直接寫到倉庫根目錄
+pnpm run build       # 校驗功能宣告後打包出 dist/ 與 package.zip
+pnpm run check       # 只校驗功能宣告與全部語言檔
+pnpm run typecheck   # TypeScript 型別檢查
+pnpm run lint        # ESLint
+pnpm run format      # dprint 格式化（format:check 只檢查不寫入）
+pnpm test            # 單元測試（vitest）
 ```
 
 ## 授權條款

@@ -58,7 +58,7 @@ export const unavailableReasons = (definition: FeatureDefinition): UnavailableRe
     if (!supportsCurrentFrontend(definition)) {
         reasons.push("frontend");
     }
-    // 版本区间只有一侧会不成立（min 高于 max 的声明由 npm run check 拦下），所以最多加一条
+    // 版本区间只有一侧会不成立（min 高于 max 的声明由 pnpm run check 拦下），所以最多加一条
     const range = hostRangeProblem(definition);
     if (range) {
         reasons.push(range);

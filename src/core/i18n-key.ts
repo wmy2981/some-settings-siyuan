@@ -5,7 +5,7 @@
  * 其中只有「分类」这一组需要在运行期拼出来（`category.<分类 id 转驼峰>`），其余全是字面量。
  * 分类 id 本身仍是 kebab（`core/types.ts` 的 `FeatureCategory`），转换规则放在这里，
  * `scripts/check-features.mjs` 里有一份同规则的副本（脚本跑在裸 node 上，import 不到 TS），
- * 两边不一致会直接表现为「键缺失」，由 `npm run check` 拦下。
+ * 两边不一致会直接表现为「键缺失」，由 `pnpm run check` 拦下。
  */
 import type {FeatureCategory} from "./types";
 

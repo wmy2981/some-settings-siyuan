@@ -180,8 +180,8 @@ API 签名、样式类名、文件布局，以及每个功能**为什么**这么
   前端类型、内核响应、对话框结构与 confirm 答案改它的 `mockState`；`window.siyuan`（版本号、只读 /
   发布态、容器类型、插件列表）直接改全局，初值在 `tests/setup.ts`。测试没关掉的面板由
   `closeOpenSettings()` 兜底 —— 丢掉实例会留下一个在环境拆除后才触发的定时器。
-* **性能改动先用 `npm run bench` 量，再决定改不改。**
-  基准不在 `npm test` 里：`tests/bench/*.bench.ts` 走单独的 `vitest.bench.config.mts`，跑一次几秒。
+* **性能改动先用 `pnpm run bench` 量，再决定改不改。**
+  基准不在 `pnpm test` 里：`tests/bench/*.bench.ts` 走单独的 `vitest.bench.config.mts`，跑一次几秒。
   * 面板用例用**真实注册表 + 静态索引语言文件**，量的是打开一次面板与每敲一个字符的过滤 / 高亮；
   * 启动用例给 `loadData` 加人工延迟（模拟内核往返），用来观察串行读盘与并发预读的差别；
   * 纯逻辑用例直接压函数（转义、索引匹配、高亮分段、归一化、样式注入）。

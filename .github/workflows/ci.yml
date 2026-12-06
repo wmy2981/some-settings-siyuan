@@ -28,36 +28,41 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 12
+
       # package.json 的 engines 要求 node >= 24，测试链路（vitest / jsdom）与构建（vite）都是，
       # 两个 workflow 因此用同一个版本。
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: npm
+          cache: pnpm
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Check formatting
-        run: npm run format:check
+        run: pnpm run format:check
 
       # 声明与注册表、两份语言文件的一致性
       - name: Check feature declarations
-        run: npm run check
+        run: pnpm run check
 
       - name: Typecheck source
-        run: npm run typecheck
+        run: pnpm run typecheck
 
       - name: Typecheck tests
-        run: npm run typecheck:test
+        run: pnpm run typecheck:test
 
       - name: Lint
-        run: npm run lint
+        run: pnpm run lint
 
       - name: Unit tests
-        run: npm test
+        run: pnpm test
 
       # 构建放在最后：前面都过了才值得花时间打包，也顺带守住集市产物
       - name: Build
-        run: npm run build
+        run: pnpm run build
