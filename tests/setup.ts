@@ -13,6 +13,7 @@ import {
 } from "vitest";
 import {
     closeOpenSettings,
+    mockState,
     resetMockState,
 } from "./mocks/siyuan";
 
@@ -25,6 +26,9 @@ runtime.crypto ??= webcrypto;
 if (typeof window.crypto?.subtle === "undefined") {
     Object.defineProperty(window, "crypto", {configurable: true, value: webcrypto});
 }
+// `navigator.userAgent` 是只读的宿主事实（桌面程序 / 移动端 App / 浏览器各有自己的那条），
+// jsdom 与 node 给的默认值都不是思源的，所以整条改成读 `mockState.userAgent`。
+Object.defineProperty(window.navigator, "userAgent", {configurable: true, get: () => mockState.userAgent});
 
 /** 宿主注入 `window.siyuan` 的最小形状：核心用到的字段都在这里。 */
 const baseSiyuan = () => ({

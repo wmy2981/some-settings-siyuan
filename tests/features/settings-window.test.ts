@@ -42,6 +42,7 @@ describe("settings window feature", () => {
         expect(definition.id).toBe(SETTINGS_WINDOW_FEATURE_ID);
         expect(definition.category).toEqual(["plugin"]);
         expect(definition.enabled).toBe(true);
+        expect(definition.minAppVersion).toBe("3.8.7-alpha.2");
         const mode = definition.settings[0] as Extract<SettingField, {kind: "select";}>;
         expect(mode).toMatchObject({
             kind: "select",

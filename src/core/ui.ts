@@ -19,6 +19,7 @@
  *
  *   .some-settings-panel--tabs.some-settings-panel--mobile   移动端：上下分栏
  *     .layout-tab-bar                 顶部页签（照抄内核代码片段弹窗）
+ *       .some-settings-panel__tabbar  横向滚动区，还有页签没露出来的一端渐隐
  *     .some-settings-panel__views     同上
  *
  * 用户在「插件自身」里选了扁平化布局时换成 `--flat`（不再是 `--tabs`）：页签整块不渲染，
@@ -41,6 +42,32 @@ export const PANEL_CLASS = "some-settings-panel";
  */
 export const TABS_LAYOUT_CLASS = `${PANEL_CLASS}--tabs`;
 export const FLAT_LAYOUT_CLASS = `${PANEL_CLASS}--flat`;
+
+/**
+ * 移动端页签栏里真正横向滚动的那一层。
+ *
+ * 外面的 `.layout-tab-bar` 只负责吸顶、底色与底边（内核的形制），滚动与渐隐都落在这一层：
+ * 遮罩会把它盖住的所有东西一起变透明，罩在带底色的外壳上，吸顶时从页签栏下面滚过的
+ * 设置行会从渐隐处透出来。
+ */
+export const TAB_BAR_SCROLL_CLASS = `${PANEL_CLASS}__tabbar`;
+
+/**
+ * 页签栏「这一侧还有页签没露出来」的两个标记类，有了它那一端才做渐隐。
+ *
+ * 由 `panel/tabs.ts` 按滚动位置切换：整条放得下时两端都不标，滑到头的那一端也把标记摘掉。
+ */
+export const TAB_BAR_MORE_START_CLASS = `${TAB_BAR_SCROLL_CLASS}--more-start`;
+export const TAB_BAR_MORE_END_CLASS = `${TAB_BAR_SCROLL_CLASS}--more-end`;
+
+/** 移动端页签栏左右两端的轻提示箭头按钮类名：只在对应侧仍有页签溢出时淡入显示。 */
+/** 移动端启用新版页签栏（自适应宽度、更强边缘渐隐、左右滚动箭头）时加在面板根上的修饰类。 */
+export const MOBILE_NEW_TAB_BAR_CLASS = `${PANEL_CLASS}--mobile-new-tabbar`;
+
+export const TAB_BAR_ARROW_CLASS = `${TAB_BAR_SCROLL_CLASS}-arrow`;
+export const TAB_BAR_ARROW_START_CLASS = `${TAB_BAR_ARROW_CLASS}--start`;
+export const TAB_BAR_ARROW_END_CLASS = `${TAB_BAR_ARROW_CLASS}--end`;
+export const TAB_BAR_ARROW_VISIBLE_CLASS = `${TAB_BAR_ARROW_CLASS}--visible`;
 
 /**
  * 子设置行的类名。
@@ -92,7 +119,7 @@ export const COLLAPSE_DISABLED_CLASS = `${PANEL_CLASS}--collapse-disabled`;
  * 交互行底色类名：开关行与可折叠主行共用同一套反馈。
  *
  * 这两类行都是整行响应点击（`<label>` 点哪儿都切开关、主行点哪儿都展开 / 折叠），
- * 鼠标悬停或手指按下时要铺一层与思源列表项相同的浅灰底（规则见 `PANEL_CSS`）。
+ * 鼠标悬停或手指按下时在 `--b3-list-hover` 基础上按比例减淡铺一层轻提示底色（规则见 `PANEL_CSS`）。
  * 拿下拉当开关的行点整行不触发任何动作，不带这个类。
  */
 export const INTERACTIVE_ROW_CLASS = `${PANEL_CLASS}__interactive`;
@@ -204,11 +231,26 @@ export const tabSideHtml = (itemsHtml: string): string =>
 /**
  * 页签栏（移动端：弹窗顶部一条，照抄内核代码片段弹窗的 `.layout-tab-bar`）。
  *
- * 左右两侧各一个 `fn__flex-1` 把文字夹在中间，这是内核那份标记的写法，
- * 少一个就会让文字贴边。
+ * 外面那层是吸顶的外壳；页签放在里面那层横向滚动区里（`TAB_BAR_SCROLL_CLASS`），
+ * 渐隐遮罩罩在滚动区上。
+ * 内核这一条的左右内边距（4px）跟着挪到滚动区上，第一项的位置不变，
+ * 遮罩却能一直做到页签栏的边缘。
  */
-export const tabBarHtml = (itemsHtml: string): string =>
-    `<div class="layout-tab-bar fn__flex fn__flex-shrink">${itemsHtml}</div>`;
+/** 移动端页签栏左右轻指示箭头按钮的无障碍文案。 */
+export interface TabBarArrowLabels {
+    start: string;
+    end: string;
+}
+
+export const tabBarHtml = (itemsHtml: string, arrows?: TabBarArrowLabels): string => {
+    const startAttr = arrows?.start ?
+        ` aria-label="${escapeHtml(arrows.start)}" title="${escapeHtml(arrows.start)}"` :
+        "";
+    const endAttr = arrows?.end ?
+        ` aria-label="${escapeHtml(arrows.end)}" title="${escapeHtml(arrows.end)}"` :
+        "";
+    return `<div class="layout-tab-bar fn__flex fn__flex-shrink"><button class="${TAB_BAR_ARROW_CLASS} ${TAB_BAR_ARROW_START_CLASS}" type="button" data-ss-tabbar-scroll="start" tabindex="-1" aria-hidden="true"${startAttr}><svg aria-hidden="true"><use xlink:href="#iconLeft"></use></svg></button><div class="${TAB_BAR_SCROLL_CLASS}">${itemsHtml}</div><button class="${TAB_BAR_ARROW_CLASS} ${TAB_BAR_ARROW_END_CLASS}" type="button" data-ss-tabbar-scroll="end" tabindex="-1" aria-hidden="true"${endAttr}><svg aria-hidden="true"><use xlink:href="#iconRight"></use></svg></button></div>`;
+};
 
 /** 页签图标：桌面端与移动端显示同一个 symbol。 */
 const tabIconHtml = (tab: PanelTab): string =>
@@ -642,15 +684,9 @@ export const PANEL_CSS = `
     z-index: 2;
     flex-shrink: 0;
     background-color: var(--b3-theme-surface);
-    /* 页签按原生功能区划分后有八个，一屏放不下：整条可以左右滑动，
-       每一项按内容给宽度（flex: 0 0 auto），不做等分也不换行。
-       刻意不加 scroll-snap：吸附会在每一项上顿一下，手指的惯性被打断，滑起来是「一格一格」的黏感；
-       页签本来就短，靠惯性滑到看得见的位置比被吸附到整项更顺手。 */
-    overflow-x: auto;
-    overflow-y: hidden;
-    overscroll-behavior-x: contain;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
+    /* 内核给这一条的左右 4px 内边距挪到里面那层滚动区上：渐隐遮罩要一直做到页签栏的边缘，
+       外壳自己留内边距的话，遮罩会停在离边 4px 的地方。第一项的位置不变。 */
+    padding: 0;
     /* 搜索时这一条也要收起来，过渡与桌面端左侧栏一套时长、一条曲线。
        高度是内容撑出来的 auto，auto → 0 不能过渡：JS 在收起前把实测高度写进
        --ss-tabbar-height 当起点（见 core/panel/search-dom.ts 的 lockTabBarHeight），
@@ -660,8 +696,116 @@ export const PANEL_CSS = `
     height: var(--ss-tabbar-height, auto);
     transition: height .2s ease, opacity .12s ease, visibility 0s;
 }
-.${PANEL_CLASS}--mobile > .layout-tab-bar::-webkit-scrollbar {
+/* 页签栏里真正横向滚动的一层。页签按原生功能区划分后有八个，一屏放不下：整条可以左右滑动，
+   每一项按内容给宽度（flex: 0 0 auto），不做等分也不换行。
+   刻意不加 scroll-snap：吸附会在每一项上顿一下，手指的惯性被打断，滑起来是「一格一格」的黏感；
+   页签本来就短，靠惯性滑到看得见的位置比被吸附到整项更顺手。
+   遮罩罩在这一层而不是外壳上：外壳带着吸顶用的底色，罩住它等于把底色也变透明，
+   从页签栏下面滚过的设置行会从渐隐处透出来。 */
+.${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_SCROLL_CLASS} {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    padding: 0 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+}
+.${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_SCROLL_CLASS}::-webkit-scrollbar {
     display: none;
+}
+/* 一屏放不下时，在还有页签没露出来的那一端做渐隐：用户不滑动也看得出后面还有分类
+   （分类有八个，手机上一屏只放得下三个左右）。遮罩只让被截断的页签淡出、不另加颜色，
+   深浅主题下都不用改；两端同时有内容时各淡各的。
+   标记类由 core/panel/tabs.ts 按滚动位置切换：整条放得下时两端都不标，滑到头的那端也摘掉。 */
+.${TAB_BAR_MORE_END_CLASS} {
+    --ss-tabbar-mask: linear-gradient(to right, #000 0, #000 calc(100% - 1.5rem), transparent 100%);
+    -webkit-mask-image: var(--ss-tabbar-mask);
+    mask-image: var(--ss-tabbar-mask);
+}
+.${TAB_BAR_MORE_START_CLASS} {
+    --ss-tabbar-mask: linear-gradient(to right, transparent 0, #000 1.5rem);
+    -webkit-mask-image: var(--ss-tabbar-mask);
+    mask-image: var(--ss-tabbar-mask);
+}
+.${TAB_BAR_MORE_START_CLASS}.${TAB_BAR_MORE_END_CLASS} {
+    --ss-tabbar-mask: linear-gradient(to right, transparent 0, #000 1.5rem, #000 calc(100% - 1.5rem),
+        transparent 100%);
+    -webkit-mask-image: var(--ss-tabbar-mask);
+    mask-image: var(--ss-tabbar-mask);
+}
+/* 新版移动端页签栏：边缘渐隐预留 1.35rem 的完全透明净空区盖住箭头图标位置，
+   再经由柔和中间档过渡到 3.25rem 处完全显形，避免箭头直接压在半透明文字上产生视觉干扰。 */
+.${PANEL_CLASS}--mobile.${MOBILE_NEW_TAB_BAR_CLASS} .${TAB_BAR_MORE_END_CLASS} {
+    --ss-tabbar-mask: linear-gradient(to right, #000 0, #000 calc(100% - 3.25rem),
+        rgba(0, 0, 0, 0.35) calc(100% - 2.1rem), transparent calc(100% - 1.35rem), transparent 100%);
+}
+.${PANEL_CLASS}--mobile.${MOBILE_NEW_TAB_BAR_CLASS} .${TAB_BAR_MORE_START_CLASS} {
+    --ss-tabbar-mask: linear-gradient(to right, transparent 0, transparent 1.35rem,
+        rgba(0, 0, 0, 0.35) 2.1rem, #000 3.25rem);
+}
+.${PANEL_CLASS}--mobile.${MOBILE_NEW_TAB_BAR_CLASS} .${TAB_BAR_MORE_START_CLASS}.${TAB_BAR_MORE_END_CLASS} {
+    --ss-tabbar-mask: linear-gradient(to right, transparent 0, transparent 1.35rem,
+        rgba(0, 0, 0, 0.35) 2.1rem, #000 3.25rem, #000 calc(100% - 3.25rem),
+        rgba(0, 0, 0, 0.35) calc(100% - 2.1rem), transparent calc(100% - 1.35rem), transparent 100%);
+}
+/* 页签栏左右两端的轻提示箭头：默认（原版页签栏）隐藏；仅在启用新版页签栏后显示，
+   透明底浮在渐隐净空区外缘，对应侧有溢出时淡入、滑到头平滑淡出，不占滚动区宽度。 */
+.${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS} {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 1;
+    display: none;
+    align-items: center;
+    box-sizing: border-box;
+    width: 28px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--b3-theme-on-surface-light);
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .16s ease, visibility 0s linear .16s, color .15s ease;
+}
+.${PANEL_CLASS}--mobile.${MOBILE_NEW_TAB_BAR_CLASS} > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS} {
+    display: flex;
+}
+.${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS}.${TAB_BAR_ARROW_VISIBLE_CLASS} {
+    opacity: 0.85;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity .16s ease, visibility 0s, color .15s ease;
+}
+.${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS}:active {
+    color: var(--b3-theme-on-surface);
+}
+@media (hover: hover) {
+    .${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS}:hover {
+        color: var(--b3-theme-on-surface);
+        opacity: 1;
+    }
+}
+.${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS} svg {
+    width: 12px;
+    height: 12px;
+    fill: currentColor;
+    flex: 0 0 auto;
+}
+.${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_START_CLASS} {
+    left: 0;
+    justify-content: flex-start;
+    padding-left: 4px;
+}
+.${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_END_CLASS} {
+    right: 0;
+    justify-content: flex-end;
+    padding-right: 4px;
 }
 /* 搜索时收起页签栏：高度收到 0、淡出，收完之后才真正隐身（点不到、Tab 不到），
    展开时这个延时为 0，一有高度就看得见 —— 与桌面端左侧栏的收起规则同构。 */
@@ -672,14 +816,20 @@ export const PANEL_CSS = `
     pointer-events: none;
     transition: height .2s ease, opacity .12s ease, visibility 0s linear .2s;
 }
-.${PANEL_CLASS}--mobile > .layout-tab-bar > .${PANEL_CLASS}__tab {
+.${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_SCROLL_CLASS} > .${PANEL_CLASS}__tab {
     flex: 0 0 auto;
     display: flex;
     align-items: center;
     justify-content: center;
-    /* 每项一个能整块点中的宽度：图标 + 四个汉字上下，再窄就只能靠精准点字 */
+    /* 原版：每项一个能整块点中的宽度：图标 + 四个汉字上下，再窄就只能靠精准点字 */
     min-width: 6.5rem;
     padding: 0 10px;
+}
+/* 新版移动端页签栏：按内容自适应宽度，在常见手机屏宽下自然露出后续分类的图标与部分文字，
+   打破 3 项刚好对齐撑满导致渐隐遮罩罩在空白处的情况。 */
+.${PANEL_CLASS}--mobile.${MOBILE_NEW_TAB_BAR_CLASS} > .layout-tab-bar > .${TAB_BAR_SCROLL_CLASS} > .${PANEL_CLASS}__tab {
+    min-width: auto;
+    padding: 0 12px;
 }
 /* 页签图标：两端同一份，移动端不再只有文字 */
 .${PANEL_CLASS}__tab-icon {
@@ -726,6 +876,8 @@ export const PANEL_CSS = `
     .${PANEL_CLASS}--search > .${PANEL_CLASS}__side,
     .${PANEL_CLASS}--mobile > .layout-tab-bar,
     .${PANEL_CLASS}--search.${PANEL_CLASS}--mobile > .layout-tab-bar,
+    .${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS},
+    .${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS}.${TAB_BAR_ARROW_VISIBLE_CLASS},
     .${COLLAPSE_BTN_CLASS},
     .${COLLAPSE_BTN_CLASS} svg,
     .${PANEL_CLASS} .config-items > .${ANIMATING_CHILD_CLASS} {
@@ -1022,19 +1174,22 @@ export const PANEL_CSS = `
     height: 11px;
 }
 /* 交互行底色 -------------------------------------------------------------
-   开关行（整行点哪儿都切开关）与可折叠主行（整行点哪儿都展开 / 折叠）给出
-   与思源列表项相同的浅灰底 --b3-list-hover —— 内核 .b3-list--background .b3-list-item
-   用的就是这个变量。底色四边都是直角：行的底边正是内核画的那条分割线，
-   一旦加圆角，底色和分割线就会在两端错开。
+   开关行（整行点哪儿都切开关）与可折叠主行（整行点哪儿都展开 / 折叠）仍基于思源列表项
+   变量 --b3-list-hover 着色，但设置行面积比侧栏列表项大得多，直接用 100% 会显得偏重；
+   用 color-mix 按比例与透明混合减轻深度，悬停取 35% 做轻提示，按下取 65% 给出清晰但仍克制
+   的按压反馈（不支持 color-mix 的旧环境回退到 --b3-list-hover）。
+   底色四边都是直角：行的底边正是内核画的那条分割线，一旦加圆角，底色和分割线就会在两端错开。
    触屏没有真正的悬停（:hover 会一直粘在最后按过的那一行上），所以触屏只看 :active，
-   桌面端才补 :hover —— 与内核工具栏按钮的写法一致。 */
-.${PANEL_CLASS} .config-items > .${INTERACTIVE_ROW_CLASS}:active {
-    background-color: var(--b3-list-hover);
-}
+   桌面端才补 :hover —— :active 写在 :hover 之后，桌面端按住时才能从轻悬停过渡到按压深度。 */
 @media (hover: hover) {
     .${PANEL_CLASS} .config-items > .${INTERACTIVE_ROW_CLASS}:hover {
         background-color: var(--b3-list-hover);
+        background-color: color-mix(in srgb, var(--b3-list-hover) 35%, transparent);
     }
+}
+.${PANEL_CLASS} .config-items > .${INTERACTIVE_ROW_CLASS}:active {
+    background-color: var(--b3-list-hover);
+    background-color: color-mix(in srgb, var(--b3-list-hover) 65%, transparent);
 }
 /* 折叠功能被禁用时主行不再响应点击，底色一并收回；开关主行照旧，它还能切开关 */
 .${PANEL_CLASS}.${COLLAPSE_DISABLED_CLASS} .config-items > .config-item.${COLLAPSIBLE_SUB_CLASS}:not(.${SUB_SWITCH_CLASS}):hover,

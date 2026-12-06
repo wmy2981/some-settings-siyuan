@@ -20,12 +20,14 @@ import type {
 } from "../external-api";
 import {categoryKey} from "../i18n-key";
 import {createLogger} from "../log";
+import {isMobileNewTabBarEnabled} from "../mobile-tab-bar";
 import {isFlatLayout} from "../panel-mode";
 import type {
     FeatureActionContext,
     FeatureCategory,
     FeatureConfig,
     FeatureDefinition,
+    FeatureFrontend,
     SettingField,
 } from "../types";
 import {FEATURE_CATEGORIES} from "../types";
@@ -38,6 +40,7 @@ import {
     FLAT_LAYOUT_CLASS,
     externalNoticeRowHtml,
     isMobileFrontend,
+    MOBILE_NEW_TAB_BAR_CLASS,
     markLastChildRow,
     noteBodyHtml,
     noteRowHtml,
@@ -111,6 +114,13 @@ const REASON_KEYS: Record<UnavailableReason, string> = {
  */
 const NO_FRONTEND_KEY = "panel.unavailable.frontendNone";
 
+/** 适用端标识 → 端名文案。`electron-desktop` 是 `desktop` 的子集，端名也单独一条。 */
+const FRONTEND_LABEL_KEYS: Record<FeatureFrontend, string> = {
+    "desktop": "common.scope.desktop",
+    "mobile": "common.scope.mobile",
+    "electron-desktop": "common.scope.electronDesktop",
+};
+
 /** 渲染需要从面板拿到的东西。 */
 export interface PanelRenderHost {
     readonly root: HTMLElement | undefined;
@@ -156,6 +166,7 @@ export class PanelRender {
         panel.classList.toggle(TABS_LAYOUT_CLASS, !flat);
         panel.classList.toggle(SHOW_UNAVAILABLE_CLASS, showUnavailable);
         panel.classList.toggle(COLLAPSE_DISABLED_CLASS, !isCollapseEnabled());
+        panel.classList.toggle(MOBILE_NEW_TAB_BAR_CLASS, mobile && isMobileNewTabBarEnabled());
         // 渲染前先清掉已经从宿主卸载的接管方，避免残留已停用插件的锁与提示
         this.host.externalControl?.pruneStaleTakeovers();
         const tabs: PanelTab[] = [];
@@ -249,7 +260,10 @@ export class PanelRender {
         } else {
             const items = tabs.map((tab, index) => tabItemHtml(tab, index === 0, mobile)).join("");
             panel.innerHTML = mobile ?
-                search + tabBarHtml(items) + tabViewsHtml("", panes.join(""), empty) :
+                search + tabBarHtml(items, {
+                    start: this.host.t("panel.tabBar.scrollLeft"),
+                    end: this.host.t("panel.tabBar.scrollRight"),
+                }) + tabViewsHtml("", panes.join(""), empty) :
                 tabSideHtml(items) + tabViewsHtml(search, panes.join(""), empty);
         }
         this.host.bindPanel(panel, true);
@@ -386,9 +400,7 @@ export class PanelRender {
      * 功能声明的适用端名字：`["mobile"]` → 「移动端」。空数组时返回空串，调用方改用另一条文案。
      */
     private platformLabelsOf(feature: FeatureDefinition): string {
-        return (feature.frontends ?? []).map((frontend) =>
-            this.host.t(frontend === "mobile" ? "common.scope.mobile" : "common.scope.desktop")
-        ).join(" / ");
+        return (feature.frontends ?? []).map((frontend) => this.host.t(FRONTEND_LABEL_KEYS[frontend])).join(" / ");
     }
 
     /** 一个功能此刻要展示的外部接管 / 修改黄色提示文案（每条来源一行）。 */

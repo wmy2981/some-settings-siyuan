@@ -30,11 +30,11 @@
   （控件不可操作），搜索时单独汇总到结果最末的「不可用」分组；
   机制见 [setting-panel.md](docs/setting-panel.md)。
 
-* `enabled` 必须显式写 `true` / `false`，缺失由 `npm run check` 拦下。
+* `enabled` 必须显式写 `true` / `false`，缺失由 `pnpm run check` 拦下。
 * 每个功能的第一个设置项是开关，**默认关闭**（`key: "enabled"`、`default: false`），后面的控件才是参数。
   例外一：需求本身就是「用一个 selector 当开关」的功能不额外加开关，改声明 `isEnabled(config)` 谓词。
   例外二：需求明确要求「保持加进来之前的行为」时（目前有面板搜索与设置项折叠），在声明里写 `defaultOn: true`，
-  开关同时写 `default: true`；两者不一致 `npm run check` 与声明测试都会拦下。
+  开关同时写 `default: true`；两者不一致 `pnpm run check` 与声明测试都会拦下。
 * 保存开关后立即挂载或**完整卸载**该功能，不需要重载插件。
 * 上游自己实现了某个能力后，功能必须能退场：声明 `maxAppVersion: "<前一个思源版本>"`，
   宿主版本超过它就不再加载、不显示、不挂载。`minAppVersion` / `maxAppVersion` 都是**闭区间**，
@@ -60,11 +60,11 @@
 `name` / `description` 是 **i18n key** 而不是字面量，分类取本文件与 `core/types.ts` 列出的原生功能区，
 `enabled` 按是否需要交出写 `true`，需要限定思源版本时补 `minAppVersion` / `maxAppVersion` →
 在 `registry.ts` 登记（数组顺序即面板顺序）→ 各语言文件补齐 key → 关键动作埋足日志（见第 5 节）→
-`npm run check && npm run typecheck && npm run lint`。
+`pnpm run check && pnpm run typecheck && pnpm run lint`。
 
 ### i18n 键名
 
-键名只由功能 id / 分类 id 机械决定，不维护映射表；写错、写歪、多写、少写都由 `npm run check` 拦下。
+键名只由功能 id / 分类 id 机械决定，不维护映射表；写错、写歪、多写、少写都由 `pnpm run check` 拦下。
 
 * **前缀只有五组**，各语言文件都按这个顺序排：`plugin.` → `category.` → `panel.` → `common.` → `feature.`。
 * **`feature.<camelId>.` 里的 camelId 由功能 id 推导**：按 `-` 切分，首段原样、后续段首字母大写
@@ -124,10 +124,10 @@ from "siyuan"` 去注册 UI；需要新的平台能力时先加进 `FeatureHost`
 
 ## 7. 命令与发布
 
-`npm run dev | build | check | typecheck | lint | format | format:check`。`assets/` 里的图标与预览图
+`pnpm run dev | build | check | typecheck | lint | format | format:check`。`assets/` 里的图标与预览图
 由 `scripts/` 生成，不要手改。
 
-`npm test` 走两个 project（`vm` / `forks`，见 `vitest.config.mts`），纯逻辑测试的文件级环境声明、
+`pnpm test` 走两个 project（`vm` / `forks`，见 `vitest.config.mts`），纯逻辑测试的文件级环境声明、
 `vmThreads` 缺的 Web API 补齐、`closeOpenSettings()` 收尾都不能删——删了要么变慢十倍，要么留下
 退出码不为 0 的定时器（见 development.md 的「构建与测试」）。
 
@@ -138,7 +138,7 @@ from "siyuan"` 去注册 UI；需要新的平台能力时先加进 `FeatureHost`
 
 * **Conventional Commits**，一个小改动一个 commit，提交信息用英文说清「改了什么」。
 * 用户可见的文案必须同时写进**全部语言文件**（`src/i18n/` 下的全部 23 个语言文件），键名按第 3 节「i18n 键名」的规则取，
-  不自己另起一套（`npm run check` 会校验前缀、末段、各语言文件的键集与顺序）。
+  不自己另起一套（`pnpm run check` 会校验前缀、末段、各语言文件的键集与顺序）。
 * `README.md` / `README.zh-CN.md` / `README.zh-TW.md` / `README.ja.md` / `README.tr.md` / `README.pt-BR.md` 是集市展示页，
   改动用户可见行为时要同步更新，六份内容必须一致（`docs/patch.*.md` 与 `docs/api.*.md` 同样维护六种语言版本）。
 * **`dev-refs/` 是本地唯一权威开发参考资料，不得纳入版本管理，也不得在任何文档、注释、提交信息里引用或提及。**

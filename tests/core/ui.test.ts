@@ -31,6 +31,14 @@ import {
     subtitleRowHtml,
     switchControlHtml,
     switchRowHtml,
+    MOBILE_NEW_TAB_BAR_CLASS,
+    TAB_BAR_ARROW_CLASS,
+    TAB_BAR_ARROW_END_CLASS,
+    TAB_BAR_ARROW_START_CLASS,
+    TAB_BAR_ARROW_VISIBLE_CLASS,
+    TAB_BAR_MORE_END_CLASS,
+    TAB_BAR_MORE_START_CLASS,
+    TAB_BAR_SCROLL_CLASS,
     tabBarHtml,
     tabItemHtml,
     tabPaneHtml,
@@ -106,8 +114,24 @@ describe("tab structure", () => {
     });
 
     it("mobile is a top tab bar using the kernel layout-tab-bar", () => {
-        const root = parse(tabBarHtml("<div></div>"));
+        const root = parse(tabBarHtml("<div></div>", {start: "Scroll left", end: "Scroll right"}));
         expect(root.querySelector(".layout-tab-bar.fn__flex.fn__flex-shrink")).not.toBeNull();
+        // 页签放在里面那层滚动区里：渐隐遮罩罩在这一层上，不碰带底色的外壳
+        expect(root.querySelector(`.layout-tab-bar > .${TAB_BAR_SCROLL_CLASS} > div`)).not.toBeNull();
+        const startArrow = root.querySelector<HTMLButtonElement>(`.${TAB_BAR_ARROW_START_CLASS}`);
+        const endArrow = root.querySelector<HTMLButtonElement>(`.${TAB_BAR_ARROW_END_CLASS}`);
+        expect(startArrow?.classList.contains(TAB_BAR_ARROW_CLASS)).toBe(true);
+        expect(endArrow?.classList.contains(TAB_BAR_ARROW_CLASS)).toBe(true);
+        expect(startArrow?.dataset.ssTabbarScroll).toBe("start");
+        expect(endArrow?.dataset.ssTabbarScroll).toBe("end");
+        expect(startArrow?.getAttribute("aria-label")).toBe("Scroll left");
+        expect(endArrow?.getAttribute("aria-label")).toBe("Scroll right");
+        expect(startArrow?.getAttribute("aria-hidden")).toBe("true");
+        expect(endArrow?.getAttribute("aria-hidden")).toBe("true");
+        expect(startArrow?.getAttribute("tabindex")).toBe("-1");
+        expect(endArrow?.getAttribute("tabindex")).toBe("-1");
+        expect(startArrow?.innerHTML).toContain('xlink:href="#iconLeft"');
+        expect(endArrow?.innerHTML).toContain('xlink:href="#iconRight"');
     });
 
     it("the views container wraps every pane", () => {
@@ -588,13 +612,85 @@ describe("PANEL_CSS", () => {
         expect(PANEL_CSS).not.toMatch(/font-weight:\s*(bold|[5-9]00)/);
     });
 
-    it("interactive rows highlight exactly like a native list item", () => {
-        // 底色取内核给 .b3-list--background .b3-list-item 的那一个变量
-        expect(PANEL_CSS).toContain(`.config-items > .${INTERACTIVE_ROW_CLASS}:active {`);
-        expect(PANEL_CSS).toContain("background-color: var(--b3-list-hover)");
-        // 触屏的 :hover 会一直粘住，所以只在真有鼠标的设备上补 :hover，触屏走 :active
+    it("the mobile tab bar fades only the edge that still hides tabs", () => {
+        // 渐隐是遮罩、不是另加的颜色：深浅主题下都不用改，所以不出现 --b3-theme-* 的渐变
+        const rules = [...PANEL_CSS.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+            .filter((match) => match[2].includes("mask-image"));
+        // 选择器取每条规则里最后一个空白分隔的词：前面可能带着注释，组合选择器还会折行
+        expect(rules.map((match) => match[1].trim().split(/\s+/).at(-1))).toEqual([
+            `.${TAB_BAR_MORE_END_CLASS}`,
+            `.${TAB_BAR_MORE_START_CLASS}`,
+            `.${TAB_BAR_MORE_START_CLASS}.${TAB_BAR_MORE_END_CLASS}`,
+        ]);
+        for (const [, , declarations] of rules) {
+            expect(declarations).not.toContain("--b3-theme");
+            expect(declarations).toContain("-webkit-mask-image");
+            expect(declarations).toContain("mask-image");
+        }
+        // 原版页签栏保持 1.5rem 边缘渐隐
+        for (const [, , declarations] of rules) {
+            expect(declarations).toContain("1.5rem");
+        }
+        // 新版页签栏在修饰类下启用 1.35rem 净空 + 3.25rem 更强渐隐
+        const enhancedRules = [
+            PANEL_CSS.match(
+                new RegExp(
+                    `\.${PANEL_CLASS}--mobile\.${MOBILE_NEW_TAB_BAR_CLASS} \.${TAB_BAR_MORE_END_CLASS} \{([^}]+)\}`,
+                ),
+            ),
+            PANEL_CSS.match(
+                new RegExp(
+                    `\.${PANEL_CLASS}--mobile\.${MOBILE_NEW_TAB_BAR_CLASS} \.${TAB_BAR_MORE_START_CLASS} \{([^}]+)\}`,
+                ),
+            ),
+            PANEL_CSS.match(
+                new RegExp(
+                    `\.${PANEL_CLASS}--mobile\.${MOBILE_NEW_TAB_BAR_CLASS} \.${TAB_BAR_MORE_START_CLASS}\.${TAB_BAR_MORE_END_CLASS} \{([^}]+)\}`,
+                ),
+            ),
+        ];
+        for (const match of enhancedRules) {
+            expect(match).not.toBeNull();
+            expect(match?.[1]).toContain("1.35rem");
+            expect(match?.[1]).toContain("3.25rem");
+            expect(match?.[1]).toContain("rgba(0, 0, 0, 0.35)");
+        }
+        // 遮罩只罩滚动层：外壳带着吸顶用的底色，罩住它从下面滚过的行会透出来
+        expect(PANEL_CSS).not.toMatch(/\.layout-tab-bar \{[^}]*mask/);
+    });
+
+    it("mobile tab bar keeps classic defaults and scopes peek + arrows to the opt-in modifier", () => {
+        expect(PANEL_CSS).toContain("min-width: 6.5rem;");
+        expect(PANEL_CSS).toContain("padding: 0 10px;");
+        expect(PANEL_CSS).toContain(
+            `.${PANEL_CLASS}--mobile.${MOBILE_NEW_TAB_BAR_CLASS} > .layout-tab-bar > .${TAB_BAR_SCROLL_CLASS} > .${PANEL_CLASS}__tab {`,
+        );
+        expect(PANEL_CSS).toContain("min-width: auto;");
+        expect(PANEL_CSS).toContain("padding: 0 12px;");
+        expect(PANEL_CSS).toContain(`.${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS} {`);
+        expect(PANEL_CSS).toContain("display: none;");
+        expect(PANEL_CSS).toContain(
+            `.${PANEL_CLASS}--mobile.${MOBILE_NEW_TAB_BAR_CLASS} > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS} {`,
+        );
+        expect(PANEL_CSS).toContain(
+            `.${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS}.${TAB_BAR_ARROW_VISIBLE_CLASS} {`,
+        );
+        expect(PANEL_CSS).toContain("background: transparent;");
+        expect(PANEL_CSS).toContain("color: var(--b3-theme-on-surface-light);");
+    });
+
+    it("interactive rows use a softened tint derived from the native list hover token", () => {
+        // 仍以 --b3-list-hover 为基色（并保留回退），但经 color-mix 减淡：悬停轻提示，按下稍深
+        const hoverSelector = `.config-items > .${INTERACTIVE_ROW_CLASS}:hover {`;
+        const activeSelector = `.config-items > .${INTERACTIVE_ROW_CLASS}:active {`;
         expect(PANEL_CSS).toContain("@media (hover: hover)");
-        expect(PANEL_CSS).toContain(`.config-items > .${INTERACTIVE_ROW_CLASS}:hover {`);
+        expect(PANEL_CSS).toContain(hoverSelector);
+        expect(PANEL_CSS).toContain(activeSelector);
+        // :active 必须在 :hover 之后，桌面端按压时才不会被同特异性的 :hover 盖掉
+        expect(PANEL_CSS.indexOf(hoverSelector)).toBeLessThan(PANEL_CSS.indexOf(activeSelector));
+        expect(PANEL_CSS).toContain("background-color: var(--b3-list-hover);");
+        expect(PANEL_CSS).toContain("background-color: color-mix(in srgb, var(--b3-list-hover) 35%, transparent);");
+        expect(PANEL_CSS).toContain("background-color: color-mix(in srgb, var(--b3-list-hover) 65%, transparent);");
         // 整行点了没反应的不给底色：被接管的纯开关主行、不可用条目
         expect(PANEL_CSS).toContain(
             `label.${INTERACTIVE_ROW_CLASS}.${PANEL_CLASS}__taken-over:hover`,

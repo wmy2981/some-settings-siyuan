@@ -86,7 +86,7 @@ Kategoriler, her ayarın etkilediği yerel SiYuan özelliğine göre belirlenir 
 * Ayrıntılı günlük çıktısı
 * Kullanılamayan ayarları göster
 * Ayarlar panelinde arama
-* Ayarlar paneli düzeni (sekmeler veya düz liste)
+* Masaüstünde ayarlar paneli düzeni (sekmeler veya düz liste)
 * Ayar öğelerini daraltma (yeni özellikler için varsayılan durum, tümünü daralt / genişlet)
 * Ayarlar panelinin açılma biçimi (SiYuan ayarını izle, ayrı pencere veya iletişim kutusu)
 * Bu eklentinin yapılandırmasını temizle
@@ -100,7 +100,7 @@ Kategoriler, her ayarın etkilediği yerel SiYuan özelliğine göre belirlenir 
 2. **Sürüm indirme**: [sürümler](https://github.com/wmy2981/some-settings-siyuan/releases) sayfasından
    `package.zip` dosyasını indirip `<workspace>/data/plugins/some-settings-siyuan/` dizinine çıkarın;
    `plugin.json` doğrudan bu klasörde yer alsın, ardından SiYuan'ı yeniden başlatın.
-3. **Kaynaktan derleme**: depoyu klonlayın, `npm install` ve ardından `npm run build` komutlarını çalıştırın
+3. **Kaynaktan derleme**: depoyu klonlayın, `pnpm install` ve ardından `pnpm run build` komutlarını çalıştırın
    (Node 24 veya üzeri gerekir); derleme `package.zip` ve düz bir `dist/` oluşturur; `package.zip` dosyasını aynı
    klasöre çıkarın veya `dist/` içeriğini oraya kopyalayın.
 
@@ -128,14 +128,14 @@ sabitleyebilirsiniz.
 Node.js 24 veya üzeri gerekir. Depoyu klonladıktan sonra:
 
 ```bash
-npm ci              # bağımlılıkları kur
-npm run dev         # kaynakları izle, index.js / index.css / i18n dosyalarını depo köküne yaz
-npm run build       # özellik bildirimlerini doğrula, ardından dist/ ve package.zip oluştur
-npm run check       # yalnızca özellik bildirimlerini ve tüm dil dosyalarını doğrula
-npm run typecheck   # TypeScript tür denetimi
-npm run lint        # ESLint
-npm run format      # dprint ile biçimlendir (format:check yalnızca denetler)
-npm test            # birim testleri (vitest)
+pnpm install --frozen-lockfile # bağımlılıkları kur
+pnpm run dev         # kaynakları izle, index.js / index.css / i18n dosyalarını depo köküne yaz
+pnpm run build       # özellik bildirimlerini doğrula, ardından dist/ ve package.zip oluştur
+pnpm run check       # yalnızca özellik bildirimlerini ve tüm dil dosyalarını doğrula
+pnpm run typecheck   # TypeScript tür denetimi
+pnpm run lint        # ESLint
+pnpm run format      # dprint ile biçimlendir (format:check yalnızca denetler)
+pnpm test            # birim testleri (vitest)
 ```
 
 ## Lisans

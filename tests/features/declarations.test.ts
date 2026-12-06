@@ -198,10 +198,10 @@ describe("feature declarations", () => {
         });
     });
 
-    it("frontends only contains the two values the platform knows", () => {
+    it("frontends only contains the values the platform knows", () => {
         FEATURES.forEach((feature) => {
             feature.frontends?.forEach((frontend) => {
-                expect(["desktop", "mobile"], `${feature.id}: ${frontend}`).toContain(frontend);
+                expect(["desktop", "mobile", "electron-desktop"], `${feature.id}: ${frontend}`).toContain(frontend);
             });
         });
     });

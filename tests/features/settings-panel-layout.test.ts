@@ -4,7 +4,7 @@
  * 这个功能没有自己的界面：它唯一的职责是把 `core/panel-mode.ts` 里的布局标记跟自己的
  * 挂载状态绑在一起，设置面板据此决定渲染页签还是平铺成一列。核心断言是
  * 「挂载即扁平化、卸载即退回多页签」；声明层面（plugin 分类、默认多页签）由
- * declarations.test.ts 与 npm run check 统一覆盖。
+ * declarations.test.ts 与 pnpm run check 统一覆盖。
  */
 import {
     afterEach,
@@ -31,6 +31,11 @@ afterEach(() => {
 });
 
 describe("settings panel layout", () => {
+    it("only ships on the Electron desktop", () => {
+        // electron-desktop 是 desktop 的子集：浏览器里打开的桌面端与移动端不出现这个设置
+        expect(definition.frontends).toEqual(["electron-desktop"]);
+    });
+
     it("the core flag starts on the tabbed layout", () => {
         expect(panelLayoutMode()).toBe("tabs");
         expect(isFlatLayout()).toBe(false);

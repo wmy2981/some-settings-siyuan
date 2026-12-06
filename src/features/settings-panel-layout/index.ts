@@ -8,6 +8,9 @@
  *
  * 挂载即扁平化、卸载即退回多页签；面板订阅 `core/panel-mode.ts` 里的标记，
  * 改完当场重排，不必关掉重开。
+ *
+ * 只在 Electron 桌面端启用（`electron-desktop` 是 `desktop` 的子集）：浏览器里打开的桌面端
+ * 与移动端不出现这个设置，面板按各自的默认排布。
  */
 import {setPanelLayoutMode} from "../../core/panel-mode";
 import {defineFeature} from "../../core/types";
@@ -16,6 +19,7 @@ export default defineFeature({
     id: "settings-panel-layout",
     category: "plugin",
     enabled: true,
+    frontends: ["electron-desktop"],
     name: "feature.settingsPanelLayout.title",
     description: "feature.settingsPanelLayout.description",
     isEnabled: (config) => config.layout === "flat",

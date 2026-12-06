@@ -86,7 +86,7 @@ Categories follow the native SiYuan feature each setting affects, and match the 
 * Detailed log output
 * Show unavailable settings
 * Settings panel search
-* Settings panel layout (tabs or one flat list)
+* Settings panel layout on desktop (tabs or one flat list)
 * Setting item folding (default state for new features, collapse/expand all)
 * How the settings panel opens (follow SiYuan, separate window or dialog)
 * Clear this plugin's configuration
@@ -101,7 +101,7 @@ Categories follow the native SiYuan feature each setting affects, and match the 
    [releases](https://github.com/wmy2981/some-settings-siyuan/releases) and unzip it into
    `<workspace>/data/plugins/some-settings-siyuan/`, so `plugin.json` sits directly in that folder; then restart
    SiYuan.
-3. **Build from source** — clone the repository, run `npm install` and then `npm run build` (Node 24 or newer); the
+3. **Build from source** — clone the repository, run `pnpm install` and then `pnpm run build` (Node 24 or newer); the
    build writes `package.zip` and a flat `dist/`; unzip `package.zip` or copy the contents of `dist/` into the same folder.
 
 ### Opening the settings panel
@@ -126,14 +126,14 @@ to the dialog regardless of that setting.
 Requires Node.js 24 or newer. After cloning the repository:
 
 ```bash
-npm ci              # install dependencies
-npm run dev         # watch sources, write index.js / index.css / i18n into the repository root
-npm run build       # check the feature declarations, then build dist/ and package.zip
-npm run check       # check the feature declarations and every language file only
-npm run typecheck   # TypeScript typecheck
-npm run lint        # ESLint
-npm run format      # format with dprint (format:check only verifies)
-npm test            # unit tests (vitest)
+pnpm install --frozen-lockfile # install dependencies
+pnpm run dev         # watch sources, write index.js / index.css / i18n into the repository root
+pnpm run build       # check the feature declarations, then build dist/ and package.zip
+pnpm run check       # check the feature declarations and every language file only
+pnpm run typecheck   # TypeScript typecheck
+pnpm run lint        # ESLint
+pnpm run format      # format with dprint (format:check only verifies)
+pnpm test            # unit tests (vitest)
 ```
 
 ## License

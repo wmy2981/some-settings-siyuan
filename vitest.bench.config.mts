@@ -1,8 +1,8 @@
 /**
  * 基准测试配置。
  *
- * 与 `vitest.config.mts` 分开：`*.bench.ts` 不是回归测试，`npm test` 不跑它们，
- * 只在需要对比性能时用 `npm run bench` 手动执行。
+ * 与 `vitest.config.mts` 分开：`*.bench.ts` 不是回归测试，`pnpm test` 不跑它们，
+ * 只在需要对比性能时用 `pnpm run bench` 手动执行。
  */
 import {fileURLToPath} from "node:url";
 import {defineConfig} from "vitest/config";

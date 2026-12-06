@@ -22,6 +22,7 @@ import {
     ExternalControlManager,
 } from "../../src/core/external-api";
 import {setDetailedLogging} from "../../src/core/log";
+import {setMobileNewTabBarEnabled} from "../../src/core/mobile-tab-bar";
 import {setPanelLayoutMode} from "../../src/core/panel-mode";
 import {
     activeFeatures,
@@ -43,6 +44,11 @@ import type {FeatureActionContext} from "../../src/core/types";
 import {
     COLLAPSIBLE_SUB_CLASS,
     INTERACTIVE_ROW_CLASS,
+    MOBILE_NEW_TAB_BAR_CLASS,
+    TAB_BAR_ARROW_VISIBLE_CLASS,
+    TAB_BAR_MORE_END_CLASS,
+    TAB_BAR_MORE_START_CLASS,
+    TAB_BAR_SCROLL_CLASS,
 } from "../../src/core/ui";
 import {mockState} from "../mocks/siyuan";
 
@@ -86,6 +92,7 @@ class FakeHost {
         "category.settings": "Settings",
         "common.enabled": "启用",
         "common.scope.desktop": "Desktop",
+        "common.scope.electronDesktop": "Electron desktop",
         "common.scope.mobile": "Mobile",
         "panel.empty": "No available settings on this host",
         "panel.categoryEmpty": "No available feature in this category.",
@@ -291,6 +298,7 @@ beforeEach(() => {
     setSettingsWindowMode("follow");
     // 面板布局同样是模块级标记（由 settings-panel-layout 功能挂载 / 卸载翻转）：默认多页签。
     setPanelLayoutMode("tabs");
+    setMobileNewTabBarEnabled(false);
 });
 
 afterEach(() => {
@@ -860,7 +868,7 @@ describe("tab interaction", () => {
         host.files.set("feature-panel-state", {tab: "appearance"});
         const release = gatePanelState(host);
         const {qa, q} = await open(twoTabs(), {}, host);
-        const bar = q<HTMLElement>(".layout-tab-bar") as HTMLElement;
+        const bar = q<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`) as HTMLElement;
         // 页签栏一屏只放得下 300px，第二个页签在 520px 处：恢复之后必须滚过去。
         stubScrollBox(bar, qa("[data-ss-tab]")[1], {view: 300, content: 900, start: 520, size: 130});
 
@@ -873,7 +881,7 @@ describe("tab interaction", () => {
     it("does not scroll the tab bar when the tab is already fully visible", async () => {
         mockState.frontend = "mobile";
         const {qa, q} = await open(twoTabs());
-        const bar = q<HTMLElement>(".layout-tab-bar") as HTMLElement;
+        const bar = q<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`) as HTMLElement;
         stubScrollBox(bar, qa("[data-ss-tab]")[1], {view: 300, content: 900, start: 80, size: 130});
 
         qa("[data-ss-tab]")[1].click();
@@ -884,7 +892,7 @@ describe("tab interaction", () => {
     it("does not scroll at all when the whole tab bar fits", async () => {
         mockState.frontend = "mobile";
         const {qa, q} = await open(twoTabs());
-        const bar = q<HTMLElement>(".layout-tab-bar") as HTMLElement;
+        const bar = q<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`) as HTMLElement;
         stubScrollBox(bar, qa("[data-ss-tab]")[1], {view: 600, content: 600, start: 300, size: 130});
 
         qa("[data-ss-tab]")[1].click();
@@ -895,7 +903,7 @@ describe("tab interaction", () => {
     it("scrolls on the next frame when the tab bar has no width yet", async () => {
         mockState.frontend = "mobile";
         const {qa, q} = await open(twoTabs());
-        const bar = q<HTMLElement>(".layout-tab-bar") as HTMLElement;
+        const bar = q<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`) as HTMLElement;
         const target = qa("[data-ss-tab]")[1];
         // 抽屉刚挂上：宽度还是 0，这一帧量不出要不要滚。
         stubScrollBox(bar, target, {view: 0, content: 900, start: 520, size: 130});
@@ -906,6 +914,149 @@ describe("tab interaction", () => {
         await nextFrame();
 
         expect(bar.scrollLeft).toBe(350);
+    });
+
+    it("fades the end of the mobile tab bar while tabs remain past it", async () => {
+        mockState.frontend = "mobile";
+        const {qa, q} = await open(twoTabs());
+        const bar = q<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`) as HTMLElement;
+        // 一屏 300px、内容 900px：停在最左边时只有右端还有页签没露出来
+        stubScrollBox(bar, qa("[data-ss-tab]")[1], {view: 300, content: 900, start: 520, size: 130});
+        bar.dispatchEvent(new Event("scroll"));
+        expect(bar.classList.contains(TAB_BAR_MORE_END_CLASS)).toBe(true);
+        expect(bar.classList.contains(TAB_BAR_MORE_START_CLASS)).toBe(false);
+
+        // 滑到中间：两端都有
+        bar.scrollLeft = 300;
+        bar.dispatchEvent(new Event("scroll"));
+        expect(bar.classList.contains(TAB_BAR_MORE_START_CLASS)).toBe(true);
+        expect(bar.classList.contains(TAB_BAR_MORE_END_CLASS)).toBe(true);
+
+        // 滑到头：右端的渐隐收掉，不能留一条永远淡着的死边
+        bar.scrollLeft = 600;
+        bar.dispatchEvent(new Event("scroll"));
+        expect(bar.classList.contains(TAB_BAR_MORE_START_CLASS)).toBe(true);
+        expect(bar.classList.contains(TAB_BAR_MORE_END_CLASS)).toBe(false);
+    });
+
+    it("does not fade either end when the whole tab bar fits", async () => {
+        mockState.frontend = "mobile";
+        const {qa, q} = await open(twoTabs());
+        const bar = q<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`) as HTMLElement;
+        stubScrollBox(bar, qa("[data-ss-tab]")[1], {view: 600, content: 600, start: 300, size: 130});
+        bar.dispatchEvent(new Event("scroll"));
+
+        expect(bar.classList.contains(TAB_BAR_MORE_START_CLASS)).toBe(false);
+        expect(bar.classList.contains(TAB_BAR_MORE_END_CLASS)).toBe(false);
+    });
+
+    it("does not fade an edge until the tab bar has been laid out", async () => {
+        mockState.frontend = "mobile";
+        const {qa, q} = await open(twoTabs());
+        const bar = q<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`) as HTMLElement;
+        // 抽屉刚挂上：宽度还是 0，这时量出来的「右端还有」是假的
+        stubScrollBox(bar, qa("[data-ss-tab]")[1], {view: 0, content: 900, start: 520, size: 130});
+        bar.dispatchEvent(new Event("scroll"));
+        expect(bar.classList.contains(TAB_BAR_MORE_END_CLASS)).toBe(false);
+
+        // 量到宽度再滚一下，右端才渐隐
+        stubScrollBox(bar, qa("[data-ss-tab]")[1], {view: 300, content: 900, start: 520, size: 130});
+        bar.dispatchEvent(new Event("scroll"));
+        expect(bar.classList.contains(TAB_BAR_MORE_END_CLASS)).toBe(true);
+    });
+
+    it("revealing a remembered tab keeps the fade in step with the new scroll position", async () => {
+        mockState.frontend = "mobile";
+        const host = new FakeHost();
+        host.files.set("feature-panel-state", {tab: "appearance"});
+        const release = gatePanelState(host);
+        const {qa, q} = await open(twoTabs(), {}, host);
+        const bar = q<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`) as HTMLElement;
+        stubScrollBox(bar, qa("[data-ss-tab]")[1], {view: 300, content: 900, start: 520, size: 130});
+
+        release();
+        await vi.waitFor(() => expect(qa("[data-ss-tab]")[1].getAttribute("aria-selected")).toBe("true"));
+
+        // 滚到 350，离头（600）还有余量：不等 scroll 事件，两端当场都渐隐
+        expect(bar.scrollLeft).toBe(350);
+        expect(bar.classList.contains(TAB_BAR_MORE_START_CLASS)).toBe(true);
+        expect(bar.classList.contains(TAB_BAR_MORE_END_CLASS)).toBe(true);
+    });
+
+    it("keeps mobile tab bar arrows hidden by default and applies the new tab bar style immediately on toggle", async () => {
+        mockState.frontend = "mobile";
+        const {qa, q} = await open(twoTabs());
+        const panel = q<HTMLElement>(`.${PANEL_CLASS}`) as HTMLElement;
+        const bar = q<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`) as HTMLElement;
+        const startArrow = q<HTMLButtonElement>('[data-ss-tabbar-scroll="start"]') as HTMLButtonElement;
+        const endArrow = q<HTMLButtonElement>('[data-ss-tabbar-scroll="end"]') as HTMLButtonElement;
+
+        // 默认关闭新版页签栏：即使存在溢出也不加修饰类、不显示箭头
+        stubScrollBox(bar, qa("[data-ss-tab]")[1], {view: 300, content: 900, start: 520, size: 130});
+        bar.dispatchEvent(new Event("scroll"));
+        expect(panel.classList.contains(MOBILE_NEW_TAB_BAR_CLASS)).toBe(false);
+        expect(bar.classList.contains(TAB_BAR_MORE_END_CLASS)).toBe(true);
+        expect(endArrow.classList.contains(TAB_BAR_ARROW_VISIBLE_CLASS)).toBe(false);
+        expect(endArrow.getAttribute("aria-hidden")).toBe("true");
+        expect(endArrow.tabIndex).toBe(-1);
+
+        // 面板开着时打开开关：立刻加上修饰类并亮出右箭头
+        setMobileNewTabBarEnabled(true);
+        expect(panel.classList.contains(MOBILE_NEW_TAB_BAR_CLASS)).toBe(true);
+        expect(startArrow.classList.contains(TAB_BAR_ARROW_VISIBLE_CLASS)).toBe(false);
+        expect(endArrow.classList.contains(TAB_BAR_ARROW_VISIBLE_CLASS)).toBe(true);
+        expect(endArrow.getAttribute("aria-hidden")).toBe("false");
+        expect(endArrow.tabIndex).toBe(0);
+
+        // 滑到中间：左右箭头同时显示
+        bar.scrollLeft = 300;
+        bar.dispatchEvent(new Event("scroll"));
+        expect(startArrow.classList.contains(TAB_BAR_ARROW_VISIBLE_CLASS)).toBe(true);
+        expect(endArrow.classList.contains(TAB_BAR_ARROW_VISIBLE_CLASS)).toBe(true);
+
+        // 滑到最右端：只显示左箭头，右箭头淡出隐藏
+        bar.scrollLeft = 600;
+        bar.dispatchEvent(new Event("scroll"));
+        expect(startArrow.classList.contains(TAB_BAR_ARROW_VISIBLE_CLASS)).toBe(true);
+        expect(endArrow.classList.contains(TAB_BAR_ARROW_VISIBLE_CLASS)).toBe(false);
+        expect(endArrow.getAttribute("aria-hidden")).toBe("true");
+        expect(endArrow.tabIndex).toBe(-1);
+
+        // 再次关闭开关：立刻退回原版样式并收起箭头
+        setMobileNewTabBarEnabled(false);
+        expect(panel.classList.contains(MOBILE_NEW_TAB_BAR_CLASS)).toBe(false);
+        expect(startArrow.classList.contains(TAB_BAR_ARROW_VISIBLE_CLASS)).toBe(false);
+        expect(startArrow.getAttribute("aria-hidden")).toBe("true");
+        expect(startArrow.tabIndex).toBe(-1);
+    });
+
+    it("clicking mobile tab bar arrows scrolls by 70% of the visible width and respects reduced motion", async () => {
+        mockState.frontend = "mobile";
+        setMobileNewTabBarEnabled(true);
+        const {qa, q} = await open(twoTabs());
+        const bar = q<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`) as HTMLElement;
+        const startArrow = q<HTMLButtonElement>('[data-ss-tabbar-scroll="start"]') as HTMLButtonElement;
+        const endArrow = q<HTMLButtonElement>('[data-ss-tabbar-scroll="end"]') as HTMLButtonElement;
+        stubScrollBox(bar, qa("[data-ss-tab]")[1], {view: 300, content: 900, start: 520, size: 130});
+
+        const scrollBy = vi.fn();
+        bar.scrollBy = scrollBy;
+
+        const originalMatchMedia = window.matchMedia;
+        try {
+            window.matchMedia = vi.fn().mockReturnValue({matches: false}) as unknown as typeof window.matchMedia;
+            endArrow.click();
+            expect(scrollBy).toHaveBeenLastCalledWith({left: 210, behavior: "smooth"});
+
+            startArrow.click();
+            expect(scrollBy).toHaveBeenLastCalledWith({left: -210, behavior: "smooth"});
+
+            window.matchMedia = vi.fn().mockReturnValue({matches: true}) as unknown as typeof window.matchMedia;
+            endArrow.click();
+            expect(scrollBy).toHaveBeenLastCalledWith({left: 210, behavior: "auto"});
+        } finally {
+            window.matchMedia = originalMatchMedia;
+        }
     });
 
     it("the desktop tab list scrolls the selected tab into view as well", async () => {
@@ -2518,6 +2669,26 @@ describe("unavailable settings", () => {
         expect(reasonOf("nowhere-demo")).toContain("Not available on any frontend");
         expect(reasonOf("new-demo")).toContain("Requires SiYuan 9.0.0 or later");
         expect(reasonOf("old-demo")).toContain("Only supported up to SiYuan 3.0.0");
+    });
+
+    it("an electron-desktop feature names that platform in a browser desktop", async () => {
+        // 浏览器里打开的桌面端只是 desktop，不是 electron-desktop
+        mockState.frontend = "browser-desktop";
+        setShowUnavailable(true);
+        const {q} = await open(
+            [featureOf("alpha"), toggleOf()],
+            {},
+            undefined,
+            [
+                featureOf("alpha"),
+                toggleOf(),
+                betaOf({id: "electron-demo", frontends: ["electron-desktop"]}),
+            ],
+        );
+        const pane = q('[data-ss-tab-panel="editor"]');
+        expect(rowsIn(pane, "electron-demo").pop()?.textContent ?? "").toContain(
+            "Only available on Electron desktop",
+        );
     });
 
     it("several matching reasons are listed one by one instead of just the first", async () => {
