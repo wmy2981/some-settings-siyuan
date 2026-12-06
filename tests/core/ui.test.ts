@@ -679,13 +679,18 @@ describe("PANEL_CSS", () => {
         expect(PANEL_CSS).toContain("color: var(--b3-theme-on-surface-light);");
     });
 
-    it("interactive rows highlight exactly like a native list item", () => {
-        // 底色取内核给 .b3-list--background .b3-list-item 的那一个变量
-        expect(PANEL_CSS).toContain(`.config-items > .${INTERACTIVE_ROW_CLASS}:active {`);
-        expect(PANEL_CSS).toContain("background-color: var(--b3-list-hover)");
-        // 触屏的 :hover 会一直粘住，所以只在真有鼠标的设备上补 :hover，触屏走 :active
+    it("interactive rows use a softened tint derived from the native list hover token", () => {
+        // 仍以 --b3-list-hover 为基色（并保留回退），但经 color-mix 减淡：悬停轻提示，按下稍深
+        const hoverSelector = `.config-items > .${INTERACTIVE_ROW_CLASS}:hover {`;
+        const activeSelector = `.config-items > .${INTERACTIVE_ROW_CLASS}:active {`;
         expect(PANEL_CSS).toContain("@media (hover: hover)");
-        expect(PANEL_CSS).toContain(`.config-items > .${INTERACTIVE_ROW_CLASS}:hover {`);
+        expect(PANEL_CSS).toContain(hoverSelector);
+        expect(PANEL_CSS).toContain(activeSelector);
+        // :active 必须在 :hover 之后，桌面端按压时才不会被同特异性的 :hover 盖掉
+        expect(PANEL_CSS.indexOf(hoverSelector)).toBeLessThan(PANEL_CSS.indexOf(activeSelector));
+        expect(PANEL_CSS).toContain("background-color: var(--b3-list-hover);");
+        expect(PANEL_CSS).toContain("background-color: color-mix(in srgb, var(--b3-list-hover) 35%, transparent);");
+        expect(PANEL_CSS).toContain("background-color: color-mix(in srgb, var(--b3-list-hover) 65%, transparent);");
         // 整行点了没反应的不给底色：被接管的纯开关主行、不可用条目
         expect(PANEL_CSS).toContain(
             `label.${INTERACTIVE_ROW_CLASS}.${PANEL_CLASS}__taken-over:hover`,

@@ -119,7 +119,7 @@ export const COLLAPSE_DISABLED_CLASS = `${PANEL_CLASS}--collapse-disabled`;
  * 交互行底色类名：开关行与可折叠主行共用同一套反馈。
  *
  * 这两类行都是整行响应点击（`<label>` 点哪儿都切开关、主行点哪儿都展开 / 折叠），
- * 鼠标悬停或手指按下时要铺一层与思源列表项相同的浅灰底（规则见 `PANEL_CSS`）。
+ * 鼠标悬停或手指按下时在 `--b3-list-hover` 基础上按比例减淡铺一层轻提示底色（规则见 `PANEL_CSS`）。
  * 拿下拉当开关的行点整行不触发任何动作，不带这个类。
  */
 export const INTERACTIVE_ROW_CLASS = `${PANEL_CLASS}__interactive`;
@@ -1174,19 +1174,22 @@ export const PANEL_CSS = `
     height: 11px;
 }
 /* 交互行底色 -------------------------------------------------------------
-   开关行（整行点哪儿都切开关）与可折叠主行（整行点哪儿都展开 / 折叠）给出
-   与思源列表项相同的浅灰底 --b3-list-hover —— 内核 .b3-list--background .b3-list-item
-   用的就是这个变量。底色四边都是直角：行的底边正是内核画的那条分割线，
-   一旦加圆角，底色和分割线就会在两端错开。
+   开关行（整行点哪儿都切开关）与可折叠主行（整行点哪儿都展开 / 折叠）仍基于思源列表项
+   变量 --b3-list-hover 着色，但设置行面积比侧栏列表项大得多，直接用 100% 会显得偏重；
+   用 color-mix 按比例与透明混合减轻深度，悬停取 35% 做轻提示，按下取 65% 给出清晰但仍克制
+   的按压反馈（不支持 color-mix 的旧环境回退到 --b3-list-hover）。
+   底色四边都是直角：行的底边正是内核画的那条分割线，一旦加圆角，底色和分割线就会在两端错开。
    触屏没有真正的悬停（:hover 会一直粘在最后按过的那一行上），所以触屏只看 :active，
-   桌面端才补 :hover —— 与内核工具栏按钮的写法一致。 */
-.${PANEL_CLASS} .config-items > .${INTERACTIVE_ROW_CLASS}:active {
-    background-color: var(--b3-list-hover);
-}
+   桌面端才补 :hover —— :active 写在 :hover 之后，桌面端按住时才能从轻悬停过渡到按压深度。 */
 @media (hover: hover) {
     .${PANEL_CLASS} .config-items > .${INTERACTIVE_ROW_CLASS}:hover {
         background-color: var(--b3-list-hover);
+        background-color: color-mix(in srgb, var(--b3-list-hover) 35%, transparent);
     }
+}
+.${PANEL_CLASS} .config-items > .${INTERACTIVE_ROW_CLASS}:active {
+    background-color: var(--b3-list-hover);
+    background-color: color-mix(in srgb, var(--b3-list-hover) 65%, transparent);
 }
 /* 折叠功能被禁用时主行不再响应点击，底色一并收回；开关主行照旧，它还能切开关 */
 .${PANEL_CLASS}.${COLLAPSE_DISABLED_CLASS} .config-items > .config-item.${COLLAPSIBLE_SUB_CLASS}:not(.${SUB_SWITCH_CLASS}):hover,
