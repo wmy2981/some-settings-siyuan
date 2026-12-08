@@ -17,10 +17,10 @@ export default defineFeature({
     enabled: true,
     name: "feature.exitMaskBlur.title",
     description: "feature.exitMaskBlur.description",
-    // 这段渐入动画自 3.8.10 起才有：更早的思源本来就是立即模糊，这份补丁无事可做，
+    // 这段渐入动画自 3.8.10-rc.1 起才有：更早的思源本来就是立即模糊，这份补丁无事可做，
     // 所以下限取它出现的那一版，更早的思源不再加载它的配置、面板里也不再出现这一项。
     // 3.8.11-alpha.6 是唯一例外：上游临时把动画整段移除、随后又恢复，那里本功能是无操作。
-    minAppVersion: "3.8.10",
+    minAppVersion: "3.8.10-rc.1",
     settings: [
         {
             kind: "switch",

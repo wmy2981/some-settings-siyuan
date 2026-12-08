@@ -10,6 +10,7 @@ import type {Plugin} from "siyuan";
 import {storageNameOf} from "../config";
 import {reportError} from "../error";
 import {createLogger} from "../log";
+import {isMobileNewTabBarEnabled} from "../mobile-tab-bar";
 import {isFlatLayout} from "../panel-mode";
 import {
     readStoredFile,
@@ -20,11 +21,23 @@ import type {
     FeatureDefinition,
 } from "../types";
 import {FEATURE_CATEGORIES} from "../types";
+import {
+    TAB_BAR_ARROW_VISIBLE_CLASS,
+    TAB_BAR_MORE_END_CLASS,
+    TAB_BAR_MORE_START_CLASS,
+    TAB_BAR_SCROLL_CLASS,
+} from "../ui";
 
 const log = createLogger("core.panel");
 
 /** 页签顺序即面板顺序：与 `core/types.ts` 的分类清单一致。 */
 const CATEGORY_ORDER: FeatureCategory[] = FEATURE_CATEGORIES;
+
+/** 页签栏两端「还有没有页签没露出来」的判定容差：亚像素布局下滚到头也可能差零点几像素。 */
+const EDGE_TOLERANCE = 1;
+
+/** 点击移动端页签栏左右箭头时，单次滚动距离占可视宽度的比例。 */
+const TAB_BAR_SCROLL_RATIO = 0.7;
 
 /** 面板自身的状态与功能配置放在一起，导出、导入和清除时也会一并处理。 */
 const PANEL_STATE_ID = "panel-state";
@@ -74,6 +87,8 @@ export class PanelTabs {
     /** 页签栏还没量到宽度时，下一帧补滚的那一次，以及那一帧排在哪个窗口上。 */
     private revealFrame?: number;
     private revealView?: Window;
+    /** 盯着移动端页签栏的尺寸：抽屉刚挂上、横竖屏切换、字号变了都要重算两端的渐隐。 */
+    private edgeObserver?: ResizeObserver;
 
     constructor(private readonly host: PanelTabsHost) {}
 
@@ -102,6 +117,7 @@ export class PanelTabs {
         this.storedTab = undefined;
         this.lastTab = undefined;
         this.cancelRevealFrame();
+        this.unwatchTabBarEdges();
     }
 
     /**
@@ -125,6 +141,120 @@ export class PanelTabs {
                 this.activateTab(id);
             });
         });
+        this.watchTabBarEdges(scope);
+    }
+
+    /**
+     * 移动端页签栏：按滚动位置给两端打上「这一侧还有页签没露出来」的标记，那一端才做渐隐。
+     *
+     * 分类有八个、一屏只放得下三个左右，不滑动的话看不出后面还有。整条都放得下时两端都不标；
+     * 滑到头的那一端也把标记摘掉 —— 留着就成了永远淡着的一条死边。
+     * 滚动时重算，尺寸变化（抽屉刚挂上、横竖屏切换、字号变了）也重算。
+     * 桌面端左侧列表与扁平化布局没有这一层，什么都不做。
+     */
+    private watchTabBarEdges(scope: HTMLElement): void {
+        this.unwatchTabBarEdges();
+        const bar = scope.querySelector<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`);
+        if (!bar) {
+            return;
+        }
+        bar.parentElement?.querySelectorAll<HTMLButtonElement>("[data-ss-tabbar-scroll]").forEach((arrow) => {
+            const direction = arrow.dataset.ssTabbarScroll;
+            if (direction !== "start" && direction !== "end") {
+                return;
+            }
+            arrow.addEventListener("click", () => this.scrollTabBar(bar, direction));
+        });
+        // 被动监听：这里只切类名，不会调 preventDefault
+        bar.addEventListener("scroll", () => this.syncTabBarEdges(bar), {passive: true});
+        this.syncTabBarEdges(bar);
+        if (typeof ResizeObserver === "undefined") {
+            return;
+        }
+        this.edgeObserver = new ResizeObserver(() => this.syncTabBarEdges(bar));
+        this.edgeObserver.observe(bar);
+    }
+
+    /** 关面板与重画时收掉尺寸监听，它抓着上一次的页签栏。 */
+    unwatchTabBarEdges(): void {
+        this.edgeObserver?.disconnect();
+        this.edgeObserver = undefined;
+    }
+
+    /** 切换新版页签栏样式时主动重算两端溢出与箭头显隐。 */
+    refreshTabBarEdges(): void {
+        const bar = this.host.root?.querySelector<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`);
+        if (!bar) {
+            return;
+        }
+        this.syncTabBarEdges(bar);
+    }
+
+    /** 页签栏此刻哪一端还有没露出来的页签：有就打上标记类做渐隐，没有就摘掉；只在变化时记一行。 */
+    private syncTabBarEdges(bar: HTMLElement): void {
+        // 还没排版（抽屉刚挂上、宽度为 0）：量出来的都是假的，等尺寸出来再算
+        const view = bar.clientWidth;
+        const start = view > 0 && bar.scrollLeft > EDGE_TOLERANCE;
+        const end = view > 0 && bar.scrollLeft < bar.scrollWidth - view - EDGE_TOLERANCE;
+        const arrowsEnabled = isMobileNewTabBarEnabled();
+        this.syncTabBarArrows(bar, arrowsEnabled && start, arrowsEnabled && end);
+        if (
+            start === bar.classList.contains(TAB_BAR_MORE_START_CLASS) &&
+            end === bar.classList.contains(TAB_BAR_MORE_END_CLASS)
+        ) {
+            return;
+        }
+        bar.classList.toggle(TAB_BAR_MORE_START_CLASS, start);
+        bar.classList.toggle(TAB_BAR_MORE_END_CLASS, end);
+        log.info("tab bar overflow hint updated", {start, end});
+    }
+
+    /** 同步页签栏左右指示箭头的显隐与无障碍属性：仅对应侧仍有溢出时可见、可聚焦。 */
+    private syncTabBarArrows(bar: HTMLElement, start: boolean, end: boolean): void {
+        const container = bar.parentElement;
+        if (!container) {
+            return;
+        }
+        const toggle = (direction: "start" | "end", visible: boolean): void => {
+            const arrow = container.querySelector<HTMLButtonElement>(`[data-ss-tabbar-scroll="${direction}"]`);
+            if (!arrow) {
+                return;
+            }
+            arrow.classList.toggle(TAB_BAR_ARROW_VISIBLE_CLASS, visible);
+            arrow.setAttribute("aria-hidden", String(!visible));
+            arrow.tabIndex = visible ? 0 : -1;
+        };
+        toggle("start", start);
+        toggle("end", end);
+    }
+
+    private prefersReducedMotion(doc: Document): boolean {
+        try {
+            return doc.defaultView?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
+        } catch {
+            return false;
+        }
+    }
+
+    /** 点击左右轻指示箭头：按约 70% 可视宽度平滑滚动，尊重 prefers-reduced-motion。 */
+    private scrollTabBar(bar: HTMLElement, direction: "start" | "end"): void {
+        if (!isMobileNewTabBarEnabled()) {
+            return;
+        }
+        const view = bar.clientWidth;
+        if (view <= 0) {
+            return;
+        }
+        const step = Math.max(1, Math.round(view * TAB_BAR_SCROLL_RATIO));
+        const delta = direction === "start" ? -step : step;
+        const behavior: ScrollBehavior = this.prefersReducedMotion(bar.ownerDocument) ? "auto" : "smooth";
+        if (typeof bar.scrollBy === "function") {
+            bar.scrollBy({left: delta, behavior});
+        } else {
+            bar.scrollLeft += delta;
+            this.syncTabBarEdges(bar);
+        }
+        log.info("scrolled tab bar via arrow", {direction, delta, behavior});
     }
 
     /**
@@ -197,8 +327,8 @@ export class PanelTabs {
         if (!root || !item) {
             return true;
         }
-        // 移动端页签条横向滚，桌面端左侧列表纵向滚，两种容器互斥。
-        const bar = item.closest<HTMLElement>(".layout-tab-bar");
+        // 移动端页签条横向滚（滚的是里面那一层），桌面端左侧列表纵向滚，两种容器互斥。
+        const bar = item.closest<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`);
         const scroller = bar ?? item.closest<HTMLElement>(".some-settings-panel__tabs");
         if (!scroller) {
             return true;
@@ -230,6 +360,10 @@ export class PanelTabs {
             scroller.scrollTop += delta;
         }
         log.info("revealed the active tab", {tab: id, axis, delta});
+        // 滚过去之后两端还有没有页签没露出来变了：不等 scroll 事件，当场把渐隐对齐
+        if (bar) {
+            this.syncTabBarEdges(bar);
+        }
         return true;
     }
 

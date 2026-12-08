@@ -1,6 +1,6 @@
 {
   "name": "some-settings-siyuan",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "A SiYuan plugin that ships a batch of independently toggleable desktop and mobile enhancements",
   "main": "dist/index.js",
   "private": false,
@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "check": "node scripts/check-features.mjs",
     "dev": "vite build --watch --mode development",
-    "build": "npm run check && vite build --mode production",
+    "build": "pnpm run check && vite build --mode production",
     "typecheck:test": "tsc -p tests/tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",

@@ -23,7 +23,7 @@ const pathOf = (relative: string): string => fileURLToPath(new URL(relative, imp
  * 这两个文件必须写成**相对路径**，不能像 `alias` / `setupFiles` 那样用 `pathOf()` 生成绝对路径：
  * 它是 `include` / `exclude` 的 glob 模式，而 `pathOf()` 在 Windows 上给出的是
  * `E:\Projects\...` 这种带反斜杠的绝对路径 —— 反斜杠在 glob 里是转义符，vitest 会在这条
- * 模式上一直转不出来，整个 `npm test` 卡住不返回（Linux 上反斜杠不出现，所以 CI 正常）。
+ * 模式上一直转不出来，整个 `pnpm test` 卡住不返回（Linux 上反斜杠不出现，所以 CI 正常）。
  */
 const locationTests = [
     "tests/features/kernel-auto-reconnect.test.ts",

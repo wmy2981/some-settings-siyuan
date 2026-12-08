@@ -27,6 +27,7 @@ import {
 } from "./external-api";
 import {
     currentFrontend,
+    currentFrontends,
     supportsCurrentFrontend,
 } from "./frontend";
 import {
@@ -162,6 +163,8 @@ export class FeatureManager {
             }
             this.log.info(`loading ${active.length} of ${declarations.length} feature(s)`, {
                 frontend: currentFrontend(),
+                // 前端判别出错时「功能该不该出现」会跟着错，所以把命中的全部标识一起记下来
+                frontends: currentFrontends(),
                 kernelVersion: window.siyuan?.config?.system?.kernelVersion ?? "unknown",
                 detailedLogging: isDetailedLogging(),
             });

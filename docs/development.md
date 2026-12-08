@@ -54,6 +54,13 @@ API 签名、样式类名、文件布局，以及每个功能**为什么**这么
   面板据此把原因写成「已被用户禁用」而不是「已被开发者禁用」。
 * **`frontends: []` 是「两端都不适用」，与不写（两端都适用）相反。** `null` / 空值才是解除限制；
   `minAppVersion` / `maxAppVersion` 同理，省略字段不会解除源码里的那条限制。
+* **`frontends` 的取值是 `desktop` / `mobile` / `electron-desktop`，最后一个是 `desktop` 的子集**：只有思源自己的
+  桌面程序（Electron 外壳）才算，浏览器里打开的桌面端不算，平板上开着「桌面模式」的移动端 App 也不算。
+  `getFrontend()` 单独判不出来：平板上的移动端 App 在桌面模式下加载的是桌面端构建，UA 同样以 `SiYuan/` 开头，
+  又没有 Electron 的标题栏，它给的就是 desktop / desktop-window —— 所以还要 UA 里带 `Electron` 标识（内核自己
+  也是按它决定发哪个构建）。
+  判定是「声明与当前设备有交集」，所以声明 `desktop` 的功能在 Electron 桌面端照常适用，反过来不成立；
+  两边同时写是冗余。实现在 `core/frontend.ts` 的 `currentFrontends()`，面板据此填端名。
 * **补丁不读盘外的任何东西，也不写盘**：只走 `plugin.loadData()`（宿主对不存在的文件兑现空串），
   不生成模板、不监听变化、不提供面板入口。导入 / 导出按文件名筛 `feature-*`，清除同时清理插件内部状态文件
   （`collapse-state`、`external-notices`），都自动跳过 `.patch.yml`；卸载不碰目录，它原样留着。
@@ -173,8 +180,8 @@ API 签名、样式类名、文件布局，以及每个功能**为什么**这么
   前端类型、内核响应、对话框结构与 confirm 答案改它的 `mockState`；`window.siyuan`（版本号、只读 /
   发布态、容器类型、插件列表）直接改全局，初值在 `tests/setup.ts`。测试没关掉的面板由
   `closeOpenSettings()` 兜底 —— 丢掉实例会留下一个在环境拆除后才触发的定时器。
-* **性能改动先用 `npm run bench` 量，再决定改不改。**
-  基准不在 `npm test` 里：`tests/bench/*.bench.ts` 走单独的 `vitest.bench.config.mts`，跑一次几秒。
+* **性能改动先用 `pnpm run bench` 量，再决定改不改。**
+  基准不在 `pnpm test` 里：`tests/bench/*.bench.ts` 走单独的 `vitest.bench.config.mts`，跑一次几秒。
   * 面板用例用**真实注册表 + 静态索引语言文件**，量的是打开一次面板与每敲一个字符的过滤 / 高亮；
   * 启动用例给 `loadData` 加人工延迟（模拟内核往返），用来观察串行读盘与并发预读的差别；
   * 纯逻辑用例直接压函数（转义、索引匹配、高亮分段、归一化、样式注入）。

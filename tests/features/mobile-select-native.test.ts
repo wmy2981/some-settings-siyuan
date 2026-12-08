@@ -127,14 +127,14 @@ const tap = (target: Element, x = 10, y = 10): MouseEvent => {
 };
 
 describe("mobile selects use SiYuan's native styling", () => {
-    it("declaration: shipped for mobile only, up to 3.8.7-alpha.2 (the host unifies selects afterwards)", () => {
+    it("declaration: shipped for mobile only, up to 3.8.7-alpha.1 (the host unifies selects from 3.8.7-alpha.2)", () => {
         expect(definition.id).toBe("mobile-select-native");
         expect(definition.category).toEqual(["appearance"]);
         expect(definition.name).toBe("feature.mobileSelectNative.title");
         expect(definition.enabled).toBe(true);
         expect(definition.frontends).toEqual(["mobile"]);
         // 上游从 v3.8.7-alpha.2 起自己实现了，上限取它的前一个版本：超过就不再加载
-        expect(definition.maxAppVersion).toBe("3.8.7-alpha.2");
+        expect(definition.maxAppVersion).toBe("3.8.7-alpha.1");
         expect(definition.settings).toEqual([
             {kind: "switch", key: "enabled", title: "common.enabled", default: false},
         ]);

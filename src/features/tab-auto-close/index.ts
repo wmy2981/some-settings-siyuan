@@ -17,8 +17,6 @@ export default defineFeature({
     id: "tab-auto-close",
     category: "doc-tree",
     enabled: true,
-    // 页签上的 data-activetime 与移动端的页签模型都在 3.8.10 才齐活，旧版本上判定会缺一条腿
-    minAppVersion: "3.8.10",
     name: "feature.tabAutoClose.title",
     description: "feature.tabAutoClose.description",
     settings: [
