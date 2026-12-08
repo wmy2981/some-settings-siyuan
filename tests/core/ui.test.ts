@@ -36,9 +36,16 @@ import {
     TAB_BAR_ARROW_END_CLASS,
     TAB_BAR_ARROW_START_CLASS,
     TAB_BAR_ARROW_VISIBLE_CLASS,
+    PANES_SWIPING_CLASS,
     TAB_BAR_MORE_END_CLASS,
     TAB_BAR_MORE_START_CLASS,
     TAB_BAR_SCROLL_CLASS,
+    TABS_LAYOUT_CLASS,
+    VIEW_ENTER_NEXT_CLASS,
+    VIEW_ENTER_PREV_CLASS,
+    VIEW_SWIPE_ACTIVE_CLASS,
+    VIEW_SWIPE_ADJACENT_CLASS,
+    VIEW_SWIPE_SETTLING_CLASS,
     tabBarHtml,
     tabItemHtml,
     tabPaneHtml,
@@ -738,6 +745,21 @@ describe("PANEL_CSS", () => {
         expect(PANEL_CSS).toContain("@media (max-width: 750px)");
         expect(PANEL_CSS).toContain(`.config-items > .${CHILD_CLASS}`);
         expect(PANEL_CSS).toContain(".some-settings-dialog.b3-dialog__container");
+    });
+
+    it("styles the mobile content swipe transition gated behind the new tab interaction switch", () => {
+        expect(PANEL_CSS).toContain(`.${PANES_SWIPING_CLASS}`);
+        expect(PANEL_CSS).toContain(`.${VIEW_SWIPE_ACTIVE_CLASS}`);
+        expect(PANEL_CSS).toContain(`.${VIEW_SWIPE_ADJACENT_CLASS}`);
+        expect(PANEL_CSS).toContain(`.${VIEW_SWIPE_SETTLING_CLASS}`);
+        expect(PANEL_CSS).toContain(`.${VIEW_ENTER_NEXT_CLASS}`);
+        expect(PANEL_CSS).toContain(`.${VIEW_ENTER_PREV_CLASS}`);
+        expect(PANEL_CSS).toContain(
+            `.${PANEL_CLASS}--mobile.${MOBILE_NEW_TAB_BAR_CLASS}.${TABS_LAYOUT_CLASS}:not(.${PANEL_CLASS}--search) {`,
+        );
+        expect(PANEL_CSS).toContain("touch-action: pan-y;");
+        expect(PANEL_CSS).toContain("bottom: auto;");
+        expect(PANEL_CSS).toContain("height: auto;");
     });
 });
 

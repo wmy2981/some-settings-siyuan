@@ -130,6 +130,8 @@ export interface PanelSearchHost {
     applyUnavailableVisibility(): void;
     /** 退出搜索后按存储中的折叠状态整体还原。 */
     syncAllCollapseStates(): void;
+    /** 进入搜索视图前收掉进行中的移动端内容区滑动过渡。 */
+    cancelSwipe?(): void;
 }
 
 export class PanelSearch {
@@ -331,6 +333,7 @@ export class PanelSearch {
         // 这里刻意不加 fn__none：display:none 没有过渡，一开一收就是硬跳。
         // 页签栏的高度是内容撑出来的，收起前先把实测高度交给 CSS 当起点。
         this.lockTabBarHeight(root);
+        this.host.cancelSwipe?.();
         root.querySelector<HTMLElement>(`.${PANEL_CLASS}`)?.classList.add(SEARCH_CLASS);
         log.info("search started");
     }
