@@ -100,6 +100,9 @@
 功能**只能**通过 `FeatureHost`（`core/types.ts`）访问平台，不要直接 `import {Dialog, Menu, ...}
 from "siyuan"` 去注册 UI；需要新的平台能力时先加进 `FeatureHost`。
 
+* 自建弹窗与确认框一律走 `core/dialog.ts`（`openSheetDialog` / `showSheetConfirm`）：宿主导出移动端抽屉入口时
+  （思源 3.9.0-rc.1 起）移动端用宿主自己的底部抽屉，旧宿主回退到普通弹窗。
+
 * **插件本体不在顶栏 / 状态栏 / 停靠栏注册任何入口**；设置面板的唯一入口是覆盖 `Plugin.openSetting()`。
 * 所以**只有单个功能**才允许注册自己的按钮 / 命令 / 停靠栏，且必须可撤销。
 * 所有注册都要有配对的清理，卸载逻辑必须幂等。

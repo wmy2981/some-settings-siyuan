@@ -12,7 +12,7 @@
  * 50ms 才加 `b3-dialog--open`，所以 `new Dialog()` 返回后立刻调用本模块即可，
  * 样式一定在过渡开始前生效。
  *
- * 用法：每个自建 `Dialog` 在 `new Dialog()` 之后同步调一次 `preheatDialogLayer(dialog)`。
+ * 用法：每个自建弹窗在 `openSheetDialog()` 返回之后同步调一次 `preheatDialogLayer(dialog)`。
  */
 import type {Dialog} from "siyuan";
 import {PANEL_CLASS} from "./ui";

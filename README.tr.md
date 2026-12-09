@@ -112,6 +112,14 @@ eklenti üst çubuk düğmesi, durum çubuğu öğesi ve dock öğesi eklemez. V
 **Bu eklenti → Ayarlar panelinin açılma biçimi** altından, bu ayardan bağımsız olarak ayrı pencereye veya iletişim kutusuna da
 sabitleyebilirsiniz.
 
+## Mobilde iletişim kutuları
+
+SiYuan **3.9.0-rc.1 ve üzeri** sürümlerde bu eklentinin kendi iletişim kutuları ve onay kutuları mobilde alt sayfa
+(bottom sheet) olarak açılır ve SiYuan'ın kendi iletişim kutularıyla aynı davranışı gösterir (tutamaç, kapatmak için sürükleme,
+yazılımlı klavyeden kaçınma, birleşik dokunma düğmeleri); masaüstünde normal iletişim kutusu olarak kalır. Daha eski SiYuan
+sürümlerinde bu arayüz yoktur; bu sürümlerde aynı iletişim kutuları eskisi gibi ekranın ortasında açılır ve tüm özellikler
+önceki gibi çalışır.
+
 ## Gelişmiş kullanım
 
 * Kendi makinenizde özellik bildirimlerini ve arayüz metinlerini geçersiz kılmak için

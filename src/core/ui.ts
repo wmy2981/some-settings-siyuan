@@ -69,6 +69,14 @@ export const TAB_BAR_ARROW_START_CLASS = `${TAB_BAR_ARROW_CLASS}--start`;
 export const TAB_BAR_ARROW_END_CLASS = `${TAB_BAR_ARROW_CLASS}--end`;
 export const TAB_BAR_ARROW_VISIBLE_CLASS = `${TAB_BAR_ARROW_CLASS}--visible`;
 
+/** 移动端内容区左右滑动切换页签的舞台与过渡状态类。 */
+export const PANES_SWIPING_CLASS = `${PANEL_CLASS}__panes--swiping`;
+export const VIEW_SWIPE_ACTIVE_CLASS = `${PANEL_CLASS}__view--swipe-active`;
+export const VIEW_SWIPE_ADJACENT_CLASS = `${PANEL_CLASS}__view--swipe-adjacent`;
+export const VIEW_SWIPE_SETTLING_CLASS = `${PANEL_CLASS}__view--swipe-settling`;
+export const VIEW_ENTER_NEXT_CLASS = `${PANEL_CLASS}__view--enter-next`;
+export const VIEW_ENTER_PREV_CLASS = `${PANEL_CLASS}__view--enter-prev`;
+
 /**
  * 子设置行的类名。
  *
@@ -880,8 +888,13 @@ export const PANEL_CSS = `
     .${PANEL_CLASS}--mobile > .layout-tab-bar > .${TAB_BAR_ARROW_CLASS}.${TAB_BAR_ARROW_VISIBLE_CLASS},
     .${COLLAPSE_BTN_CLASS},
     .${COLLAPSE_BTN_CLASS} svg,
+    .${PANEL_CLASS}--mobile > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes > .${VIEW_SWIPE_SETTLING_CLASS},
     .${PANEL_CLASS} .config-items > .${ANIMATING_CHILD_CLASS} {
         transition: none;
+    }
+    .${PANEL_CLASS}--mobile > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes > .${VIEW_ENTER_NEXT_CLASS},
+    .${PANEL_CLASS}--mobile > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes > .${VIEW_ENTER_PREV_CLASS} {
+        animation: none;
     }
 }
 .${PANEL_CLASS}__tabs {
@@ -1010,6 +1023,65 @@ export const PANEL_CSS = `
     position: static;
     overflow: visible;
     padding: 8px;
+}
+/* 移动端内容区左右滑动切换分类页签：多页签非搜索态下将纵向滚动交还宿主，
+   水平滑动期间临时建双页舞台（水平裁剪、当前页与相邻页同屏平推），结束后撤回自然文档流。 */
+.${PANEL_CLASS}--mobile.${MOBILE_NEW_TAB_BAR_CLASS}.${TABS_LAYOUT_CLASS}:not(.${PANEL_CLASS}--search) {
+    touch-action: pan-y;
+}
+.${PANEL_CLASS}--mobile > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes.${PANES_SWIPING_CLASS} {
+    position: relative;
+    overflow-x: hidden;
+    overflow-x: clip;
+}
+.${PANEL_CLASS}--mobile > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes > .${VIEW_SWIPE_ACTIVE_CLASS} {
+    will-change: transform;
+}
+.${PANEL_CLASS}--mobile > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes.${PANES_SWIPING_CLASS} > .${PANEL_CLASS}__view {
+    pointer-events: none;
+}
+/* 必须显式写 bottom: auto; height: auto; —— 桌面端基础规则 .__view 带有 inset: 0，
+   一旦切到 position: absolute 就会把 bottom: 0 激活、把高内容相邻页锁死并裁断在当前短页高度内。 */
+.${PANEL_CLASS}--mobile > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes > .${VIEW_SWIPE_ADJACENT_CLASS} {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: auto;
+    left: 0;
+    width: 100%;
+    height: auto;
+    box-sizing: border-box;
+    pointer-events: none;
+    will-change: transform;
+}
+.${PANEL_CLASS}--mobile > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes > .${VIEW_SWIPE_SETTLING_CLASS} {
+    transition: transform .24s cubic-bezier(.22, 1, .36, 1);
+}
+@keyframes ${PANEL_CLASS}-view-enter-next {
+    from {
+        opacity: .72;
+        transform: translate3d(18px, 0, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+@keyframes ${PANEL_CLASS}-view-enter-prev {
+    from {
+        opacity: .72;
+        transform: translate3d(-18px, 0, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+.${PANEL_CLASS}--mobile > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes > .${VIEW_ENTER_NEXT_CLASS} {
+    animation: ${PANEL_CLASS}-view-enter-next .18s cubic-bezier(.22, 1, .36, 1);
+}
+.${PANEL_CLASS}--mobile > .${PANEL_CLASS}__views > .${PANEL_CLASS}__panes > .${VIEW_ENTER_PREV_CLASS} {
+    animation: ${PANEL_CLASS}-view-enter-prev .18s cubic-bezier(.22, 1, .36, 1);
 }
 /* 设置行不要卡片底色与大圆角 */
 .${PANEL_CLASS} .config-items {

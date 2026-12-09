@@ -46,9 +46,13 @@ import {
     INTERACTIVE_ROW_CLASS,
     MOBILE_NEW_TAB_BAR_CLASS,
     TAB_BAR_ARROW_VISIBLE_CLASS,
+    PANES_SWIPING_CLASS,
     TAB_BAR_MORE_END_CLASS,
     TAB_BAR_MORE_START_CLASS,
     TAB_BAR_SCROLL_CLASS,
+    VIEW_SWIPE_ACTIVE_CLASS,
+    VIEW_SWIPE_ADJACENT_CLASS,
+    VIEW_SWIPE_SETTLING_CLASS,
 } from "../../src/core/ui";
 import {mockState} from "../mocks/siyuan";
 
@@ -3269,5 +3273,402 @@ describe("flat layout", () => {
         await vi.waitFor(() => expect(mockState.settings.length).toBeGreaterThan(0));
         await Promise.resolve();
         expect(qa("[data-ss-tab-panel]").every((pane) => !pane.classList.contains("fn__none"))).toBe(true);
+    });
+});
+
+describe("mobile content swipe tab switching", () => {
+    const threeTabs = (): FeatureDefinition[] => [
+        featureOf("alpha", {category: ["editor"]}),
+        featureOf("secondary", {category: ["appearance"]}),
+        featureOf("toggle", {category: ["settings"]}),
+    ];
+
+    const fireTouch = (
+        target: EventTarget,
+        type: "touchstart" | "touchmove" | "touchend" | "touchcancel",
+        points: {clientX: number; clientY: number;}[],
+    ): Event => {
+        const event = new Event(type, {bubbles: true, cancelable: true}) as Event & {
+            touches: {clientX: number; clientY: number;}[];
+            changedTouches: {clientX: number; clientY: number;}[];
+        };
+        const list = type === "touchend" || type === "touchcancel" ? [] : points;
+        Object.defineProperty(event, "touches", {value: list, configurable: true});
+        Object.defineProperty(event, "changedTouches", {value: points, configurable: true});
+        target.dispatchEvent(event);
+        return event;
+    };
+
+    const fireTransformEnd = (element: HTMLElement): void => {
+        const event = new Event("transitionend", {bubbles: true});
+        Object.defineProperty(event, "propertyName", {value: "transform", configurable: true});
+        element.dispatchEvent(event);
+    };
+
+    const stubSwipeLayout = (
+        q: <T extends HTMLElement>(selector: string) => T | null,
+        qa: (selector: string) => HTMLElement[],
+        width = 360,
+    ): {
+        views: HTMLElement;
+        panes: HTMLElement;
+        bar: HTMLElement;
+        tabBarWrap: HTMLElement;
+        content: HTMLElement;
+    } => {
+        const views = q<HTMLElement>(`.${PANEL_CLASS}__views`) as HTMLElement;
+        const panes = q<HTMLElement>(`.${PANEL_CLASS}__panes`) as HTMLElement;
+        const bar = q<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`) as HTMLElement;
+        const tabBarWrap = q<HTMLElement>(`.${PANEL_CLASS}--mobile > .layout-tab-bar`) as HTMLElement;
+        const content = q<HTMLElement>(".b3-dialog__content") as HTMLElement;
+        Object.defineProperty(panes, "clientWidth", {value: width, configurable: true});
+        Object.defineProperty(views, "clientWidth", {value: width, configurable: true});
+        Object.defineProperty(content, "clientWidth", {value: width, configurable: true});
+        Object.defineProperty(bar, "clientWidth", {value: 240, configurable: true});
+        Object.defineProperty(bar, "scrollWidth", {value: 390, configurable: true});
+        bar.getBoundingClientRect = () => rectOf(0, 0, 240, 40);
+        tabBarWrap.getBoundingClientRect = () => rectOf(0, 48, width, 40);
+        qa("[data-ss-tab]").forEach((item, index) => {
+            const left = index * 130;
+            Object.defineProperty(item, "offsetLeft", {value: left, configurable: true});
+            Object.defineProperty(item, "offsetWidth", {value: 120, configurable: true});
+            item.getBoundingClientRect = () => rectOf(left - bar.scrollLeft, 0, 120, 40);
+        });
+        return {views, panes, bar, tabBarWrap, content};
+    };
+
+    it("stays disabled until the new tab interaction switch is enabled", async () => {
+        mockState.frontend = "mobile";
+        const {q, qa} = await open(threeTabs());
+        const {views, panes} = stubSwipeLayout(q, qa, 360);
+
+        // 默认关闭新版页签交互：左右滑动不切页
+        fireTouch(views, "touchstart", [{clientX: 280, clientY: 120}]);
+        fireTouch(views, "touchmove", [{clientX: 140, clientY: 120}]);
+        fireTouch(views, "touchend", [{clientX: 140, clientY: 120}]);
+        expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(false);
+        expect(qa("[data-ss-tab]")[0].getAttribute("aria-selected")).toBe("true");
+
+        // 开启开关后立即生效，无需重开面板
+        setMobileNewTabBarEnabled(true);
+        const firstPane = q<HTMLElement>('[data-ss-tab-panel="editor"]') as HTMLElement;
+        fireTouch(views, "touchstart", [{clientX: 280, clientY: 120}]);
+        fireTouch(views, "touchmove", [{clientX: 140, clientY: 120}]);
+        expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(true);
+        fireTouch(views, "touchend", [{clientX: 140, clientY: 120}]);
+        fireTransformEnd(firstPane);
+        expect(qa("[data-ss-tab]")[1].getAttribute("aria-selected")).toBe("true");
+    });
+
+    it("swiping left switches to the next tab with dual-pane staging and smooth tab bar reveal", async () => {
+        mockState.frontend = "mobile";
+        setMobileNewTabBarEnabled(true);
+        const {q, qa} = await open(threeTabs());
+        const {views, panes, bar} = stubSwipeLayout(q, qa, 360);
+        const scrollTo = vi.fn();
+        bar.scrollTo = scrollTo;
+
+        const firstPane = q<HTMLElement>('[data-ss-tab-panel="editor"]') as HTMLElement;
+        const secondPane = q<HTMLElement>('[data-ss-tab-panel="appearance"]') as HTMLElement;
+
+        fireTouch(views, "touchstart", [{clientX: 280, clientY: 120}]);
+        fireTouch(views, "touchmove", [{clientX: 160, clientY: 124}]);
+
+        // 拖动期间：双页舞台激活，当前页与下一页同屏跟手平移
+        expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(true);
+        expect(firstPane.classList.contains(VIEW_SWIPE_ACTIVE_CLASS)).toBe(true);
+        expect(secondPane.classList.contains("fn__none")).toBe(false);
+        expect(secondPane.classList.contains(VIEW_SWIPE_ADJACENT_CLASS)).toBe(true);
+        expect(firstPane.style.transform).toBe("translate3d(-120px, 0px, 0px)");
+        expect(secondPane.style.transform).toBe("translate3d(240px, 0px, 0px)");
+
+        // 松手超过 25% 阈值：进入结算动画，页签栏立即高亮下一页并平滑居中滚动
+        fireTouch(views, "touchend", [{clientX: 160, clientY: 124}]);
+        expect(qa("[data-ss-tab]")[1].getAttribute("aria-selected")).toBe("true");
+        expect(qa("[data-ss-tab]")[1].classList.contains("item--focus")).toBe(true);
+        expect(firstPane.classList.contains(VIEW_SWIPE_SETTLING_CLASS)).toBe(true);
+        expect(secondPane.classList.contains(VIEW_SWIPE_SETTLING_CLASS)).toBe(true);
+        expect(scrollTo).toHaveBeenCalledWith({left: 70, behavior: "smooth"});
+
+        // 动画结束：清理双页舞台，隐藏旧页签、保留新页签在正常文档流
+        fireTransformEnd(firstPane);
+        expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(false);
+        expect(firstPane.classList.contains("fn__none")).toBe(true);
+        expect(secondPane.classList.contains("fn__none")).toBe(false);
+        expect(secondPane.classList.contains(VIEW_SWIPE_ADJACENT_CLASS)).toBe(false);
+        expect(firstPane.style.transform).toBe("");
+        expect(secondPane.style.transform).toBe("");
+    });
+
+    it("supports swiping in empty space below short content while ignoring search box and tab bar", async () => {
+        mockState.frontend = "mobile";
+        setMobileNewTabBarEnabled(true);
+        const {q, qa} = await open(threeTabs());
+        const {panes, content, bar} = stubSwipeLayout(q, qa, 360);
+        const firstPane = q<HTMLElement>('[data-ss-tab-panel="editor"]') as HTMLElement;
+
+        // 顶部搜索框与页签栏不触发内容区切页
+        const searchBox = q<HTMLElement>(`.${PANEL_CLASS}__search`) as HTMLElement;
+        fireTouch(searchBox, "touchstart", [{clientX: 280, clientY: 20}]);
+        fireTouch(searchBox, "touchmove", [{clientX: 120, clientY: 20}]);
+        fireTouch(searchBox, "touchend", [{clientX: 120, clientY: 20}]);
+        expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(false);
+
+        fireTouch(bar, "touchstart", [{clientX: 280, clientY: 60}]);
+        fireTouch(bar, "touchmove", [{clientX: 120, clientY: 60}]);
+        fireTouch(bar, "touchend", [{clientX: 120, clientY: 60}]);
+        expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(false);
+
+        // 内容下方的 .b3-dialog__content 空白区同样支持左右滑动切页
+        fireTouch(content, "touchstart", [{clientX: 280, clientY: 420}]);
+        fireTouch(content, "touchmove", [{clientX: 140, clientY: 420}]);
+        expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(true);
+        fireTouch(content, "touchend", [{clientX: 140, clientY: 420}]);
+        fireTransformEnd(firstPane);
+        expect(qa("[data-ss-tab]")[1].getAttribute("aria-selected")).toBe("true");
+    });
+
+    it("expands panes minHeight while previewing a taller adjacent tab so it is not clipped", async () => {
+        mockState.frontend = "mobile";
+        setMobileNewTabBarEnabled(true);
+        const {q, qa} = await open(threeTabs());
+        const {views, panes} = stubSwipeLayout(q, qa, 360);
+        const firstPane = q<HTMLElement>('[data-ss-tab-panel="editor"]') as HTMLElement;
+        const secondPane = q<HTMLElement>('[data-ss-tab-panel="appearance"]') as HTMLElement;
+        Object.defineProperty(firstPane, "offsetHeight", {value: 120, configurable: true});
+        Object.defineProperty(secondPane, "offsetHeight", {value: 760, configurable: true});
+
+        fireTouch(views, "touchstart", [{clientX: 280, clientY: 120}]);
+        fireTouch(views, "touchmove", [{clientX: 160, clientY: 120}]);
+        expect(panes.style.minHeight).toBe("760px");
+
+        fireTouch(views, "touchend", [{clientX: 160, clientY: 120}]);
+        fireTransformEnd(firstPane);
+        expect(panes.style.minHeight).toBe("");
+    });
+
+    it("swiping right switches back to the previous tab", async () => {
+        mockState.frontend = "mobile";
+        setMobileNewTabBarEnabled(true);
+        const {q, qa} = await open(threeTabs());
+        const {views} = stubSwipeLayout(q, qa, 360);
+        qa("[data-ss-tab]")[1].click();
+
+        const firstPane = q<HTMLElement>('[data-ss-tab-panel="editor"]') as HTMLElement;
+        const secondPane = q<HTMLElement>('[data-ss-tab-panel="appearance"]') as HTMLElement;
+
+        fireTouch(views, "touchstart", [{clientX: 80, clientY: 100}]);
+        fireTouch(views, "touchmove", [{clientX: 210, clientY: 102}]);
+        expect(firstPane.classList.contains("fn__none")).toBe(false);
+        expect(secondPane.style.transform).toBe("translate3d(130px, 0px, 0px)");
+        expect(firstPane.style.transform).toBe("translate3d(-230px, 0px, 0px)");
+
+        fireTouch(views, "touchend", [{clientX: 210, clientY: 102}]);
+        fireTransformEnd(secondPane);
+
+        expect(qa("[data-ss-tab]")[0].getAttribute("aria-selected")).toBe("true");
+        expect(firstPane.classList.contains("fn__none")).toBe(false);
+        expect(secondPane.classList.contains("fn__none")).toBe(true);
+    });
+
+    it("supports fast flick gestures even below the distance threshold", async () => {
+        mockState.frontend = "mobile";
+        setMobileNewTabBarEnabled(true);
+        const {q, qa} = await open(threeTabs());
+        const {views} = stubSwipeLayout(q, qa, 360);
+        const firstPane = q<HTMLElement>('[data-ss-tab-panel="editor"]') as HTMLElement;
+
+        const nowSpy = vi.spyOn(Date, "now");
+        try {
+            nowSpy.mockReturnValue(1000);
+            fireTouch(views, "touchstart", [{clientX: 240, clientY: 100}]);
+            nowSpy.mockReturnValue(1040);
+            fireTouch(views, "touchmove", [{clientX: 200, clientY: 102}]);
+            fireTouch(views, "touchend", [{clientX: 200, clientY: 102}]);
+        } finally {
+            nowSpy.mockRestore();
+        }
+        fireTransformEnd(firstPane);
+
+        expect(qa("[data-ss-tab]")[1].getAttribute("aria-selected")).toBe("true");
+    });
+
+    it("snaps back to the current tab when neither distance nor velocity passes the threshold", async () => {
+        mockState.frontend = "mobile";
+        setMobileNewTabBarEnabled(true);
+        const {q, qa} = await open(threeTabs());
+        const {views, panes} = stubSwipeLayout(q, qa, 360);
+        const firstPane = q<HTMLElement>('[data-ss-tab-panel="editor"]') as HTMLElement;
+        const secondPane = q<HTMLElement>('[data-ss-tab-panel="appearance"]') as HTMLElement;
+
+        const nowSpy = vi.spyOn(Date, "now");
+        try {
+            nowSpy.mockReturnValue(1000);
+            fireTouch(views, "touchstart", [{clientX: 240, clientY: 100}]);
+            nowSpy.mockReturnValue(1400);
+            fireTouch(views, "touchmove", [{clientX: 216, clientY: 102}]);
+            fireTouch(views, "touchend", [{clientX: 216, clientY: 102}]);
+        } finally {
+            nowSpy.mockRestore();
+        }
+
+        expect(firstPane.style.transform).toBe("translate3d(0px, 0px, 0px)");
+
+        fireTransformEnd(firstPane);
+        expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(false);
+        expect(qa("[data-ss-tab]")[0].getAttribute("aria-selected")).toBe("true");
+        expect(firstPane.classList.contains("fn__none")).toBe(false);
+        expect(secondPane.classList.contains("fn__none")).toBe(true);
+    });
+
+    it("applies rubber-band damping at the first and last tab boundaries", async () => {
+        mockState.frontend = "mobile";
+        setMobileNewTabBarEnabled(true);
+        const {q, qa} = await open(threeTabs());
+        const {views, panes} = stubSwipeLayout(q, qa, 360);
+        const firstPane = q<HTMLElement>('[data-ss-tab-panel="editor"]') as HTMLElement;
+        const secondPane = q<HTMLElement>('[data-ss-tab-panel="appearance"]') as HTMLElement;
+
+        fireTouch(views, "touchstart", [{clientX: 40, clientY: 100}]);
+        fireTouch(views, "touchmove", [{clientX: 300, clientY: 102}]);
+        expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(true);
+        expect(firstPane.style.transform).toBe("translate3d(48px, 0px, 0px)");
+        expect(secondPane.classList.contains("fn__none")).toBe(true);
+
+        fireTouch(views, "touchend", [{clientX: 300, clientY: 102}]);
+        fireTransformEnd(firstPane);
+        expect(qa("[data-ss-tab]")[0].getAttribute("aria-selected")).toBe("true");
+        expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(false);
+    });
+
+    it("leaves vertical scrolling untouched, allows swiping on unfocused inputs and selects, and preserves focused text editing", async () => {
+        mockState.frontend = "mobile";
+        setMobileNewTabBarEnabled(true);
+        const {q, qa} = await open(threeTabs());
+        const {views, panes} = stubSwipeLayout(q, qa, 360);
+        const firstPane = q<HTMLElement>('[data-ss-tab-panel="editor"]') as HTMLElement;
+        const secondPane = q<HTMLElement>('[data-ss-tab-panel="appearance"]') as HTMLElement;
+
+        // 纵向滑动交还原生滚动
+        fireTouch(views, "touchstart", [{clientX: 180, clientY: 200}]);
+        fireTouch(views, "touchmove", [{clientX: 165, clientY: 120}]);
+        fireTouch(views, "touchend", [{clientX: 165, clientY: 120}]);
+        expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(false);
+        expect(qa("[data-ss-tab]")[0].getAttribute("aria-selected")).toBe("true");
+
+        // 正在聚焦编辑的文本框不劫持水平手势（保留光标 / 选区拖动）
+        const textInput = q<HTMLInputElement>('[data-ss-text="alpha::label"]') as HTMLInputElement;
+        textInput.focus();
+        fireTouch(textInput, "touchstart", [{clientX: 280, clientY: 120}]);
+        fireTouch(textInput, "touchmove", [{clientX: 100, clientY: 120}]);
+        fireTouch(textInput, "touchend", [{clientX: 100, clientY: 120}]);
+        expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(false);
+        expect(qa("[data-ss-tab]")[0].getAttribute("aria-selected")).toBe("true");
+
+        // 未聚焦的文本框支持左右滑动切页
+        textInput.blur();
+        fireTouch(textInput, "touchstart", [{clientX: 280, clientY: 120}]);
+        fireTouch(textInput, "touchmove", [{clientX: 140, clientY: 120}]);
+        expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(true);
+        fireTouch(textInput, "touchend", [{clientX: 140, clientY: 120}]);
+        fireTransformEnd(firstPane);
+        expect(qa("[data-ss-tab]")[1].getAttribute("aria-selected")).toBe("true");
+
+        // select 下拉框同样支持左右滑动切页
+        const select = q<HTMLSelectElement>('[data-ss-select="secondary::mode"]') as HTMLSelectElement;
+        fireTouch(select, "touchstart", [{clientX: 80, clientY: 120}]);
+        fireTouch(select, "touchmove", [{clientX: 220, clientY: 120}]);
+        expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(true);
+        fireTouch(select, "touchend", [{clientX: 220, clientY: 120}]);
+        fireTransformEnd(secondPane);
+        expect(qa("[data-ss-tab]")[0].getAttribute("aria-selected")).toBe("true");
+    });
+
+    it("suppresses accidental synthetic clicks right after a horizontal swipe", async () => {
+        mockState.frontend = "mobile";
+        setMobileNewTabBarEnabled(true);
+        const {q, qa} = await open(threeTabs());
+        const {views} = stubSwipeLayout(q, qa, 360);
+        const firstPane = q<HTMLElement>('[data-ss-tab-panel="editor"]') as HTMLElement;
+        const clickSpy = vi.fn();
+        firstPane.addEventListener("click", clickSpy);
+
+        fireTouch(views, "touchstart", [{clientX: 280, clientY: 120}]);
+        fireTouch(views, "touchmove", [{clientX: 240, clientY: 121}]);
+        fireTouch(views, "touchend", [{clientX: 240, clientY: 121}]);
+        fireTransformEnd(firstPane);
+
+        firstPane.dispatchEvent(new MouseEvent("click", {bubbles: true, cancelable: true}));
+        expect(clickSpy).not.toHaveBeenCalled();
+    });
+
+    it("stays inactive on desktop, flat layout, and active search", async () => {
+        setMobileNewTabBarEnabled(true);
+        const desktop = await open(threeTabs());
+        const desktopViews = desktop.q<HTMLElement>(`.${PANEL_CLASS}__views`) as HTMLElement;
+        fireTouch(desktopViews, "touchstart", [{clientX: 280, clientY: 120}]);
+        fireTouch(desktopViews, "touchmove", [{clientX: 100, clientY: 120}]);
+        fireTouch(desktopViews, "touchend", [{clientX: 100, clientY: 120}]);
+        expect(desktop.qa("[data-ss-tab]")[0].getAttribute("aria-selected")).toBe("true");
+        desktop.panel.close();
+
+        mockState.frontend = "mobile";
+        const mobile = await open(threeTabs());
+        const {views, panes} = stubSwipeLayout(mobile.q, mobile.qa, 360);
+        const search = mobile.q<HTMLInputElement>("[data-ss-search]") as HTMLInputElement;
+        search.value = "Alpha";
+        fire(search, "input");
+
+        fireTouch(views, "touchstart", [{clientX: 280, clientY: 120}]);
+        fireTouch(views, "touchmove", [{clientX: 100, clientY: 120}]);
+        fireTouch(views, "touchend", [{clientX: 100, clientY: 120}]);
+        expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(false);
+        expect(mobile.qa("[data-ss-tab]")[0].getAttribute("aria-selected")).toBe("true");
+    });
+
+    it("switches immediately without drag staging when prefers-reduced-motion is enabled", async () => {
+        mockState.frontend = "mobile";
+        setMobileNewTabBarEnabled(true);
+        const {q, qa} = await open(threeTabs());
+        const {views, panes} = stubSwipeLayout(q, qa, 360);
+
+        const originalMatchMedia = window.matchMedia;
+        try {
+            window.matchMedia = vi.fn().mockReturnValue({matches: true}) as unknown as typeof window.matchMedia;
+            fireTouch(views, "touchstart", [{clientX: 280, clientY: 120}]);
+            fireTouch(views, "touchmove", [{clientX: 140, clientY: 120}]);
+            expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(false);
+            fireTouch(views, "touchend", [{clientX: 140, clientY: 120}]);
+        } finally {
+            window.matchMedia = originalMatchMedia;
+        }
+
+        expect(qa("[data-ss-tab]")[1].getAttribute("aria-selected")).toBe("true");
+        expect(q<HTMLElement>('[data-ss-tab-panel="appearance"]')?.classList.contains("fn__none")).toBe(false);
+        expect(q<HTMLElement>('[data-ss-tab-panel="editor"]')?.classList.contains("fn__none")).toBe(true);
+    });
+
+    it("aligns the adjacent pane below the sticky tab bar and resets scroll to search height without jumping search", async () => {
+        mockState.frontend = "mobile";
+        setMobileNewTabBarEnabled(true);
+        const {q, qa} = await open(threeTabs());
+        const {views, panes, tabBarWrap, content} = stubSwipeLayout(q, qa, 360);
+        // searchHeight = 48, tabBarHeight = 40 -> panesTop = 88, stickyThreshold = 48
+        content.getBoundingClientRect = () => rectOf(0, 0, 360, 500);
+        tabBarWrap.getBoundingClientRect = () => rectOf(0, 0, 360, 40);
+        panes.getBoundingClientRect = () => rectOf(0, -160, 360, 900);
+        content.scrollTop = 248; // panesTop = -160 + 248 = 88, stickyThreshold = 48, stickyOffset = 200
+
+        const firstPane = q<HTMLElement>('[data-ss-tab-panel="editor"]') as HTMLElement;
+        const secondPane = q<HTMLElement>('[data-ss-tab-panel="appearance"]') as HTMLElement;
+
+        fireTouch(views, "touchstart", [{clientX: 280, clientY: 200}]);
+        fireTouch(views, "touchmove", [{clientX: 140, clientY: 200}]);
+        expect(secondPane.style.top).toBe("200px");
+
+        fireTouch(views, "touchend", [{clientX: 140, clientY: 200}]);
+        fireTransformEnd(firstPane);
+        // 复位到搜索框高度 48（而非 88），新页第一行紧贴吸顶页签栏下沿且搜索框不跳动
+        expect(content.scrollTop).toBe(48);
     });
 });

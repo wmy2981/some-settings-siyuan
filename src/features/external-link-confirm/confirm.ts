@@ -11,8 +11,9 @@
  * 同时用一个绕过标记让我们自己不再拦截第二次——跳转仍然是内核自己那条路。
  * 链接元素已经不在文档里（编辑器重绘过）时退回 `window.open`。
  */
-import {Dialog} from "siyuan";
+import type {Dialog} from "siyuan";
 import {copyText} from "../../core/clipboard";
+import {openSheetDialog} from "../../core/dialog";
 import {isMobile} from "../../core/frontend";
 import {preheatDialogLayer} from "../../core/layer";
 import type {
@@ -114,9 +115,9 @@ export const mountExternalLinkConfirm = (host: FeatureHost): FeatureInstance => 
     };
 
     const ask = (detail: OpenLinkDetail, href: string) => {
-        dialog = new Dialog({
+        dialog = openSheetDialog({
             title: host.i18n("feature.externalLinkConfirm.dialogTitle"),
-            // 移动端按约定用 92vw：520px 在手机上会整块溢出，复制按钮那一行也跟着看不见
+            // 移动端抽屉不用宽度；旧宿主的移动端仍靠 92vw 居中显示（520px 在手机上会整块溢出）
             width: isMobile() ? "92vw" : "520px",
             content: `<div class="b3-dialog__content">
     <div class="ss-external-link__head">

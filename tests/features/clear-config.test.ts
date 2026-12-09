@@ -23,8 +23,8 @@ import {mockState} from "../mocks/siyuan";
 /**
  * 记录每一次 `confirm()` 的完整入参。
  *
- * 宿主替身的 `confirm` 只接收前 4 个参数，而这里要断言的正是第 5 个
- * （`isDelete`，它决定按钮是红色删除样式、文案变成「删除」），所以包一层只记录不改行为。
+ * 这里要断言的正是「删除型按钮」（`isDelete`，它决定按钮是红色删除样式、文案变成「删除」）
+ * 有没有传给宿主，而共享替身只把它归并成 `accepted`，所以包一层只记录不改行为。
  */
 const confirmArgs: unknown[][] = [];
 
@@ -97,10 +97,11 @@ describe("clear this plugin's config", () => {
             text: zhCN["feature.clearConfig.confirmText"],
             accepted: true,
         }]);
-        expect(confirmArgs[0]).toHaveLength(5);
-        expect(typeof confirmArgs[0][2]).toBe("function");
-        expect(confirmArgs[0][3]).toBeUndefined();
-        expect(confirmArgs[0][4]).toBe(true);
+        // 宿主导出移动端抽屉入口时走对象参数：没有取消回调，确认按钮是删除型
+        expect(confirmArgs[0]).toHaveLength(1);
+        expect(confirmArgs[0][0]).toMatchObject({isDelete: true, mobileSheet: true});
+        expect(typeof (confirmArgs[0][0] as {confirm?: unknown;}).confirm).toBe("function");
+        expect((confirmArgs[0][0] as {cancel?: unknown;}).cancel).toBeUndefined();
     });
 
     it("cancelling does nothing: no clearing, no message, no reload", async () => {

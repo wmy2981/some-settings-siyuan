@@ -10,11 +10,9 @@
  * 导入成功后必须重新载入前端：导入是一次整体替换，面板此刻还开着、上面显示的是导入之前的值，
  * 已经挂载的功能也不会自己按新配置重来。重新载入是让面板、各功能与磁盘重新对齐的唯一可靠做法。
  */
-import {
-    Dialog,
-    showMessage,
-} from "siyuan";
+import {showMessage} from "siyuan";
 import {copyText} from "../../core/clipboard";
+import {openSheetDialog} from "../../core/dialog";
 import {reportError} from "../../core/error";
 import {isMobile} from "../../core/frontend";
 import {preheatDialogLayer} from "../../core/layer";
@@ -71,8 +69,9 @@ const openDialog = (context: FeatureActionContext, spec: DialogSpec): void => {
     const box = spec.editable ?
         `<textarea class="b3-text-field fn__block" style="${AREA_STYLE}" spellcheck="false"></textarea>` :
         `<pre class="b3-text-field fn__block" style="${VIEW_STYLE}"></pre>`;
-    const dialog = new Dialog({
+    const dialog = openSheetDialog({
         title: spec.title,
+        // 移动端抽屉不用宽度；旧宿主的移动端仍靠 92vw 居中显示
         width: isMobile() ? "92vw" : "640px",
         content: `<div class="b3-dialog__content">
     <div class="b3-label__text">${escapeHtml(spec.tip)}</div>

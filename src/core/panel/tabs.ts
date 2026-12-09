@@ -22,10 +22,13 @@ import type {
 } from "../types";
 import {FEATURE_CATEGORIES} from "../types";
 import {
+    isMobileFrontend,
     TAB_BAR_ARROW_VISIBLE_CLASS,
     TAB_BAR_MORE_END_CLASS,
     TAB_BAR_MORE_START_CLASS,
     TAB_BAR_SCROLL_CLASS,
+    VIEW_ENTER_NEXT_CLASS,
+    VIEW_ENTER_PREV_CLASS,
 } from "../ui";
 
 const log = createLogger("core.panel");
@@ -38,6 +41,9 @@ const EDGE_TOLERANCE = 1;
 
 /** 点击移动端页签栏左右箭头时，单次滚动距离占可视宽度的比例。 */
 const TAB_BAR_SCROLL_RATIO = 0.7;
+
+/** 点击移动端页签时内容区轻入场动画的兜底清理时长（毫秒）。 */
+const VIEW_ENTER_CLEANUP_MS = 220;
 
 /** 面板自身的状态与功能配置放在一起，导出、导入和清除时也会一并处理。 */
 const PANEL_STATE_ID = "panel-state";
@@ -66,6 +72,18 @@ export interface PanelTabsHost {
     unavailableFeatures(category: FeatureCategory): FeatureDefinition[];
     /** 页签切换会改掉搜索结果视图的显隐：正在搜索时按当前查询再过滤一遍，否则什么都不做。 */
     refilterSearch(): void;
+    /** 主动切换页签前收掉任何进行中的移动端内容区滑动过渡。 */
+    cancelSwipe?(): void;
+}
+
+/** 切换页签时的过渡与页签栏滚动选项。 */
+export interface ActivateTabOptions {
+    /** 是否播放指示条与移动端内容区轻入场过渡。 */
+    animate?: boolean;
+    /** 页签栏滚入可见范围时是否使用平滑滚动。 */
+    smooth?: boolean;
+    /** 是否优先将选中页签滚至页签栏居中舒适位（用于内容区滑动切页）。 */
+    center?: boolean;
 }
 
 export class PanelTabs {
@@ -87,8 +105,10 @@ export class PanelTabs {
     /** 页签栏还没量到宽度时，下一帧补滚的那一次，以及那一帧排在哪个窗口上。 */
     private revealFrame?: number;
     private revealView?: Window;
-    /** 盯着移动端页签栏的尺寸：抽屉刚挂上、横竖屏切换、字号变了都要重算两端的渐隐。 */
+    /** 盯着移动端页签栏的尺寸：抽屉刚挂上、横竖屏切换、字号变了都要重算两端的渐隐与指示条。 */
     private edgeObserver?: ResizeObserver;
+    /** 点击移动端页签时内容区轻入场动画的收尾回调。 */
+    private enterCleanup?: () => void;
 
     constructor(private readonly host: PanelTabsHost) {}
 
@@ -118,6 +138,7 @@ export class PanelTabs {
         this.lastTab = undefined;
         this.cancelRevealFrame();
         this.unwatchTabBarEdges();
+        this.clearEnterAnimation();
     }
 
     /**
@@ -129,7 +150,7 @@ export class PanelTabs {
             const id = item.dataset.ssTab as string;
             item.addEventListener("click", () => {
                 this.tabTouched = true;
-                this.activateTab(id);
+                this.activateTab(id, {animate: true, smooth: true});
             });
             item.addEventListener("keydown", (event) => {
                 if (event.isComposing || (event.key !== "Enter" && event.key !== " ")) {
@@ -138,7 +159,7 @@ export class PanelTabs {
                 event.preventDefault();
                 event.stopPropagation();
                 this.tabTouched = true;
-                this.activateTab(id);
+                this.activateTab(id, {animate: true, smooth: true});
             });
         });
         this.watchTabBarEdges(scope);
@@ -264,23 +285,99 @@ export class PanelTabs {
      * `item--focus`），这里同时切换两者：另一套类名在当前结构里没有任何样式，无害，
      * 换来的是这一段不必知道面板此刻是哪种布局。
      */
-    activateTab(id: string): void {
+    activateTab(id: string, options: ActivateTabOptions = {}): void {
         const root = this.host.root;
         if (!root) {
             return;
         }
+        this.host.cancelSwipe?.();
+        const previousId = this.currentTab;
+        const tabItems = [...root.querySelectorAll<HTMLElement>("[data-ss-tab]")];
+        const prevIndex = previousId ? tabItems.findIndex((item) => item.dataset.ssTab === previousId) : -1;
+        const nextIndex = tabItems.findIndex((item) => item.dataset.ssTab === id);
+        this.applyTabFocus(root, id);
+        let targetPane: HTMLElement | undefined;
+        root.querySelectorAll<HTMLElement>("[data-ss-tab-panel]").forEach((pane) => {
+            const active = pane.dataset.ssTabPanel === id;
+            pane.classList.toggle("fn__none", !active);
+            if (active) {
+                targetPane = pane;
+            }
+        });
+        this.currentTab = id as FeatureCategory;
+        // 记住用户真正落到过的那一页：扁平化下 currentTab 会变成 undefined，切回来时靠它找回
+        this.lastTab = id as FeatureCategory;
+        const shouldAnimate = Boolean(options.animate) && !this.prefersReducedMotion(root.ownerDocument);
+        if (
+            shouldAnimate &&
+            isMobileFrontend() &&
+            isMobileNewTabBarEnabled() &&
+            targetPane &&
+            prevIndex >= 0 &&
+            nextIndex >= 0 &&
+            prevIndex !== nextIndex
+        ) {
+            this.playViewEnterAnimation(targetPane, nextIndex > prevIndex ? "next" : "prev");
+        } else {
+            this.clearEnterAnimation();
+        }
+        this.revealTab(id, options);
+    }
+
+    /**
+     * 移动端内容区滑动确认切页时由 `PanelSwipe` 调用：立即同步页签高亮与
+     * 页签栏平滑居中滚动，但保留旧页签面板可见直到双页滑动过渡播完。
+     */
+    commitSwipeTab(id: string): void {
+        const root = this.host.root;
+        if (!root) {
+            return;
+        }
+        this.clearEnterAnimation();
+        this.tabTouched = true;
+        this.applyTabFocus(root, id);
+        this.currentTab = id as FeatureCategory;
+        this.lastTab = id as FeatureCategory;
+        this.revealTab(id, {smooth: true, center: true});
+    }
+
+    private applyTabFocus(root: HTMLElement, id: string): void {
         root.querySelectorAll<HTMLElement>("[data-ss-tab]").forEach((item) => {
             const active = item.dataset.ssTab === id;
             TAB_FOCUS_CLASSES.forEach((name) => item.classList.toggle(name, active));
             item.setAttribute("aria-selected", String(active));
         });
-        root.querySelectorAll<HTMLElement>("[data-ss-tab-panel]").forEach((pane) => {
-            pane.classList.toggle("fn__none", pane.dataset.ssTabPanel !== id);
-        });
-        this.currentTab = id as FeatureCategory;
-        // 记住用户真正落到过的那一页：扁平化下 currentTab 会变成 undefined，切回来时靠它找回
-        this.lastTab = id as FeatureCategory;
-        this.revealTab(id);
+    }
+
+    private playViewEnterAnimation(pane: HTMLElement, direction: "next" | "prev"): void {
+        this.clearEnterAnimation();
+        const className = direction === "next" ? VIEW_ENTER_NEXT_CLASS : VIEW_ENTER_PREV_CLASS;
+        pane.classList.remove(VIEW_ENTER_NEXT_CLASS, VIEW_ENTER_PREV_CLASS);
+        void pane.offsetWidth;
+        pane.classList.add(className);
+        const view = pane.ownerDocument.defaultView;
+        let timer: number | undefined;
+        const cleanup = (): void => {
+            pane.removeEventListener("animationend", cleanup);
+            if (timer !== undefined) {
+                view?.clearTimeout(timer);
+                timer = undefined;
+            }
+            pane.classList.remove(VIEW_ENTER_NEXT_CLASS, VIEW_ENTER_PREV_CLASS);
+            if (this.enterCleanup === cleanup) {
+                this.enterCleanup = undefined;
+            }
+        };
+        pane.addEventListener("animationend", cleanup);
+        if (view && typeof view.setTimeout === "function") {
+            timer = view.setTimeout(cleanup, VIEW_ENTER_CLEANUP_MS);
+        }
+        this.enterCleanup = cleanup;
+    }
+
+    private clearEnterAnimation(): void {
+        this.enterCleanup?.();
+        this.enterCleanup = undefined;
     }
 
     /**
@@ -292,10 +389,10 @@ export class PanelTabs {
      *
      * 量不到尺寸时（抽屉刚挂上、页签栏宽度还是 0）下一帧再补一次，只补这一次。
      */
-    private revealTab(id: string): void {
+    private revealTab(id: string, options: ActivateTabOptions = {}): void {
         // 上一帧要补滚的是别的页签：撤掉，按这一次的页签重新判断。
         this.cancelRevealFrame();
-        if (this.putTabInView(id)) {
+        if (this.putTabInView(id, options)) {
             return;
         }
         // 帧要排在面板所属的窗口上：独立设置窗口模式下主窗口被挡住时它的帧会停，
@@ -308,20 +405,22 @@ export class PanelTabs {
         this.revealFrame = view.requestAnimationFrame(() => {
             this.revealFrame = undefined;
             this.revealView = undefined;
-            this.putTabInView(id);
+            this.putTabInView(id, options);
         });
     }
 
     /**
-     * 让页签在它自己的滚动容器里完整可见，位移取最小值：已经看得见就不动，
-     * 只露出一半就贴到最近的边。
+     * 让页签在它自己的滚动容器里完整可见：
+     * - 常规恢复与点击取最小位移（已经看得见就不动，只露出一半就贴到最近的边）；
+     * - 内容区滑动切页时（`center: true`）优先将当前页签平滑滚至舒适居中位，
+     *   让相邻页签自然露出，便于用户感知左右还可继续滑动。
      *
      * 不用 `scrollIntoView()`：它会连带滚动所有祖先（弹窗内容区、宿主抽屉、整个页面），
      * 恢复一个页签就把整页带偏。这里只改页签栏自己的 `scrollLeft` / `scrollTop`。
      *
      * 返回 false 表示这次没量到尺寸（容器还没排版），调用方可以下一帧再试。
      */
-    private putTabInView(id: string): boolean {
+    private putTabInView(id: string, options: ActivateTabOptions = {}): boolean {
         const root = this.host.root;
         const item = root?.querySelector<HTMLElement>(`[data-ss-tab="${id}"]`);
         if (!root || !item) {
@@ -350,12 +449,30 @@ export class PanelTabs {
         if (size <= 0) {
             return false;
         }
-        const delta = start < 0 ? start : Math.max(0, start + size - view);
-        if (delta === 0) {
+        const maxScroll = Math.max(0, content - view);
+        let delta: number;
+        if (axis === "x" && options.center) {
+            const target = Math.max(
+                0,
+                Math.min(maxScroll, Math.round(scroller.scrollLeft + start - (view - size) / 2)),
+            );
+            delta = target - scroller.scrollLeft;
+        } else {
+            delta = start < 0 ? start : Math.max(0, start + size - view);
+        }
+        if (Math.abs(delta) < 1) {
             return true;
         }
         if (axis === "x") {
-            scroller.scrollLeft += delta;
+            const nextLeft = Math.max(0, Math.min(maxScroll, scroller.scrollLeft + delta));
+            const useSmooth = Boolean(options.smooth) &&
+                !this.prefersReducedMotion(scroller.ownerDocument) &&
+                typeof scroller.scrollTo === "function";
+            if (useSmooth) {
+                scroller.scrollTo({left: nextLeft, behavior: "smooth"});
+            } else {
+                scroller.scrollLeft = nextLeft;
+            }
         } else {
             scroller.scrollTop += delta;
         }

@@ -57,7 +57,8 @@
  * - `panel/edits.ts`：改完即落盘（静默期、在途改动、失败回滚控件）
  * - `panel/search-dom.ts`：搜索的 DOM 侧（过滤显隐、高亮、滚动位置、快捷键）
  * - `panel/collapse-dom.ts`：设置项折叠的 DOM 侧（箭头、过渡动画、主行结构同步）
- * - `panel/tabs.ts`：页签切换、滚进可见范围、记住上次的页签
+ * - `panel/tabs.ts`：页签切换、指示条联动、滚进可见范围、记住上次的页签
+ * - `panel/swipe.ts`：移动端内容区左右滑动切换分类页签与双页过渡
  * - `panel/layout.ts`：桌面端宽度与内边距、移动端抽屉内边距、视口轮询
  */
 import {
@@ -114,6 +115,7 @@ import {
     SHOW_UNAVAILABLE_CLASS,
 } from "./panel/rows";
 import {PanelSearch} from "./panel/search-dom";
+import {PanelSwipe} from "./panel/swipe";
 import {PanelTabs} from "./panel/tabs";
 import {
     isSearchEnabled,
@@ -233,7 +235,7 @@ export class SettingsPanel {
     private searchToggleUnsubscribe?: () => void;
     /** 「设置面板布局」的订阅：开着面板时切换布局，当场按新布局重排。 */
     private layoutUnsubscribe?: () => void;
-    /** 「启用新版页签栏」的订阅：开着面板时切换开关，移动端页签栏当场切换样式。 */
+    /** 「新版页签交互」的订阅：开着面板时切换开关，移动端页签栏当场切换样式。 */
     private mobileTabBarUnsubscribe?: () => void;
     /** 外部插件接管 / 提示状态的订阅：面板开着时实时同步控件与黄色提示。 */
     private externalUnsubscribe?: () => void;
@@ -250,6 +252,7 @@ export class SettingsPanel {
     private readonly layout: PanelLayout;
     private readonly edits: PanelEdits;
     private readonly tabs: PanelTabs;
+    private readonly swipe: PanelSwipe;
     private readonly search: PanelSearch;
     private readonly collapse: PanelCollapse;
     private readonly renderer: PanelRender;
@@ -261,6 +264,7 @@ export class SettingsPanel {
         this.layout = new PanelLayout(this);
         this.edits = new PanelEdits(this);
         this.tabs = new PanelTabs(this);
+        this.swipe = new PanelSwipe(this);
         this.search = new PanelSearch(this);
         this.collapse = new PanelCollapse(this, this.collapseStore);
         this.renderer = new PanelRender(this, this.collapse);
@@ -348,6 +352,14 @@ export class SettingsPanel {
         this.tabs.activateTab(id);
     }
 
+    commitSwipeTab(id: string): void {
+        this.tabs.commitSwipeTab(id);
+    }
+
+    cancelSwipe(): void {
+        this.swipe.cancel();
+    }
+
     /** 按上一次真正过滤用的查询原文再过滤一遍；没有在搜索时什么都不做。 */
     refilterSearch(): void {
         this.search.refilter();
@@ -432,7 +444,8 @@ export class SettingsPanel {
         // 不可用功能的配置也属于这一次打开：开关关着时根本没读，读出来的旧值不能留给下一个面板。
         this.unavailableConfigs = new Map();
         this.unavailableConfigsLoaded = false;
-        // 搜索状态与快捷键监听一并复位。
+        // 滑动手势、搜索状态与快捷键监听一并复位。
+        this.swipe.dispose();
         this.search.dispose();
         const setting = createSetting({
             openInWindow,
@@ -444,6 +457,7 @@ export class SettingsPanel {
                 this.dialog = undefined;
                 this.edits.reset();
                 this.layout.stopViewportWatch();
+                this.swipe.dispose();
                 this.tabs.cancelRevealFrame();
                 this.tabs.unwatchTabBarEdges();
                 this.search.dispose();
@@ -600,7 +614,7 @@ export class SettingsPanel {
         this.layoutUnsubscribe = subscribePanelLayoutMode(() => {
             this.applyPanelLayout();
         });
-        // 「启用新版页签栏」：移动端开关翻转时当场切换样式并重算页签栏溢出与箭头。
+        // 「新版页签交互」：移动端开关翻转时当场切换样式并重算页签栏溢出与箭头。
         this.mobileTabBarUnsubscribe?.();
         this.mobileTabBarUnsubscribe = subscribeMobileNewTabBar(() => {
             this.applyMobileTabBarStyle();
@@ -650,6 +664,7 @@ export class SettingsPanel {
     dispose(): void {
         this.disposed = true;
         this.close();
+        this.swipe.dispose();
         this.collapse.clearAllCollapseAnimations();
         this.collapseUnsubscribe?.();
         this.collapseUnsubscribe = undefined;
@@ -678,6 +693,7 @@ export class SettingsPanel {
             return;
         }
         this.tabs.bindTabs(panel);
+        this.swipe.bind(panel);
         this.search.bind(panel);
         this.applySearchAvailability();
         this.collapse.syncCollapseActionButtons();
@@ -717,13 +733,16 @@ export class SettingsPanel {
      * 重排会换掉整块 DOM，所以先把静默期里还没落盘的输入补写上：用户刚敲的字不能因为
      * 换了个布局就丢掉。搜索状态属于旧 DOM（搜索框、结果视图都是重新生成的），一并清掉。
      */
-    /** 按「启用新版页签栏」此刻的状态就地切换移动端页签栏样式，并立即重算两端溢出与箭头。 */
+    /** 按「新版页签交互」此刻的状态就地切换移动端页签栏样式，并立即重算两端溢出与箭头。 */
     private applyMobileTabBarStyle(): void {
         const panel = this.root?.querySelector<HTMLElement>(`.${PANEL_CLASS}`);
         if (!panel) {
             return;
         }
         const enabled = isMobileFrontend() && isMobileNewTabBarEnabled();
+        if (!enabled) {
+            this.swipe.cancel();
+        }
         panel.classList.toggle(MOBILE_NEW_TAB_BAR_CLASS, enabled);
         this.tabs.refreshTabBarEdges();
         log.info("mobile tab bar style applied", {enabled});
@@ -739,6 +758,7 @@ export class SettingsPanel {
             if (!this.dialog) {
                 return;
             }
+            this.swipe.dispose();
             this.search.dispose();
             this.render();
             if (!isFlatLayout()) {

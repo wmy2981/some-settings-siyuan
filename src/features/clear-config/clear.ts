@@ -11,29 +11,14 @@
  * 已经挂载的功能也不会自己回到默认配置。重新载入是让面板、各功能与磁盘重新对齐的
  * 唯一可靠做法。
  */
-import {
-    confirm,
-    showMessage,
-} from "siyuan";
+import {showMessage} from "siyuan";
+import {showSheetConfirm} from "../../core/dialog";
 import {reportError} from "../../core/error";
 import {logInfo} from "../../core/log";
 import type {FeatureActionContext} from "../../core/types";
 
 /** 重新载入前的等待：让「已清除」的提示先显示出来，用户能确认这一步做完了。 */
 const RELOAD_DELAY_MS = 600;
-
-/**
- * 宿主的 `confirm` 在第 5 个参数上支持「删除型」按钮（红色线框 + 原生删除文案），
- * 但 `siyuan` 包只声明了前 4 个参数。这里按运行期真实签名补一个窄类型，
- * 不改全局声明，也不用 any。
- */
-const confirmDelete = confirm as unknown as (
-    title: string,
-    text: string,
-    confirmCallback?: () => void,
-    cancelCallback?: () => void,
-    isDelete?: boolean,
-) => void;
 
 /**
  * 取消删除型确认按钮「聚焦、但指针不在它上面」时的填充底色。
@@ -59,11 +44,11 @@ const flattenFocusedRemoveButton = (): void => {
 
 export const clearAllConfigs = (context: FeatureActionContext): void => {
     // 清除配置是破坏性操作：确认按钮用思源自己的删除按钮（b3-button--remove），
-    // 而不是默认的蓝色文字按钮。第 5 个参数为 true 时内核还会把文案换成「删除」。
-    confirmDelete(
-        context.i18n("feature.clearConfig.confirmTitle"),
-        context.i18n("feature.clearConfig.confirmText"),
-        () => {
+    // 而不是默认的蓝色文字按钮。isDelete 为 true 时内核还会把文案换成「删除」。
+    showSheetConfirm({
+        title: context.i18n("feature.clearConfig.confirmTitle"),
+        text: context.i18n("feature.clearConfig.confirmText"),
+        confirm: () => {
             context.clearAllConfigs().then(() => {
                 logInfo("clear-config", "cleared every configuration file, reloading the frontend");
                 showMessage(context.i18n("feature.clearConfig.done"), 3000);
@@ -73,9 +58,8 @@ export const clearAllConfigs = (context: FeatureActionContext): void => {
                 reportError("clear-config.clear", error);
             });
         },
-        undefined,
-        true,
-    );
+        isDelete: true,
+    });
     // confirm 是同步创建并聚焦的，这一行一定作用在刚打开的那个弹窗上
     flattenFocusedRemoveButton();
 };

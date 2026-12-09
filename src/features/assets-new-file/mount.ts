@@ -10,10 +10,11 @@
  * 这里把它向左扩到 `/` 或 `、`，上传成功后用链接替换整段命令文本。
  */
 import {
-    Dialog,
     fetchSyncPost,
+    type Dialog,
     type Protyle,
 } from "siyuan";
+import {openSheetDialog} from "../../core/dialog";
 import {reportError} from "../../core/error";
 import {preheatDialogLayer} from "../../core/layer";
 import type {FeatureHost} from "../../core/types";
@@ -213,7 +214,7 @@ const openDialog = (host: FeatureHost, protyle: Protyle): void => {
     let closed = false;
     let dialog: Dialog | undefined;
 
-    dialog = new Dialog({
+    dialog = openSheetDialog({
         title: t("feature.assetsNewFile.dialogTitle"),
         content: `<div class="b3-dialog__content">
     <style>${DIALOG_CSS}</style>
@@ -229,6 +230,7 @@ const openDialog = (host: FeatureHost, protyle: Protyle): void => {
             escapeHtml(t("feature.assetsNewFile.confirm"))
         }</button>
 </div>`,
+        // 移动端抽屉不用宽度；旧宿主的移动端仍靠这个 92vw 居中显示
         width: isMobileFrontend() ? "92vw" : "440px",
         destroyCallback: () => {
             closed = true;

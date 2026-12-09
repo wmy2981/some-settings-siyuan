@@ -6,8 +6,9 @@
  * 缓冲放在模块作用域而不是挂载实例里，这样即使功能被临时卸载，
  * 面板上的按钮也还是能打开已经收到的日志。
  */
-import {Dialog} from "siyuan";
+import type {Dialog} from "siyuan";
 import {copyText} from "../../core/clipboard";
+import {openSheetDialog} from "../../core/dialog";
 import {isMobile} from "../../core/frontend";
 import {preheatDialogLayer} from "../../core/layer";
 import type {
@@ -227,8 +228,11 @@ export const openConsoleLog = (): void => {
         return;
     }
     const t = (key: string): string => host.i18n(key);
-    const dialog = new Dialog({
+    const dialog = openSheetDialog({
         title: t("feature.mobileConsoleLog.dialogTitle"),
+        // 日志窗口是一张会不断变长的列表：移动端抽屉直接展开到可用高度，与桌面端 80vh 的用意一致
+        mobileSheet: {initiallyExpanded: true},
+        // 移动端抽屉不用宽高；旧宿主的移动端仍靠 92vw 居中显示
         width: isMobile() ? "92vw" : "760px",
         height: "80vh",
         content: `<div class="b3-dialog__content ss-console-log">
@@ -242,6 +246,9 @@ export const openConsoleLog = (): void => {
         }</button>
     </div>
     <div class="ss-console-log__list" data-log-list></div>
+</div>
+<div class="b3-dialog__action">
+    <button class="b3-button b3-button--cancel" type="button" data-log-close>${escapeHtml(t("common.close"))}</button>
 </div>`,
         destroyCallback: () => {
             openDialog = undefined;
@@ -272,6 +279,10 @@ export const openConsoleLog = (): void => {
     dialog.element.querySelector<HTMLButtonElement>("[data-log-clear]")?.addEventListener("click", () => {
         entries.length = 0;
         refresh();
+    });
+    // 移动端抽屉会去掉标题栏的关闭按钮，所以这里必须自带一个「关闭」
+    dialog.element.querySelector<HTMLButtonElement>("[data-log-close]")?.addEventListener("click", () => {
+        dialog.destroy();
     });
 
     refresh();

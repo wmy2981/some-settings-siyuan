@@ -25,7 +25,7 @@
  * - 请求本身失败时宿主的兜底是直接 `ipcRenderer.send("siyuan-quit")`；
  * 另外系统关机走主进程，也不经过这里。
  */
-import {confirm} from "siyuan";
+import {showSheetConfirm} from "../../core/dialog";
 import {isMobile} from "../../core/frontend";
 import type {
     FeatureHost,
@@ -140,13 +140,13 @@ export const mountExitConfirm = (host: FeatureHost): FeatureInstance => {
 
     const ask = (): Promise<boolean> =>
         new Promise((resolve) => {
-            // 这个确认框无论是点取消、按 Esc、点遮罩还是点关闭，都会走到 cancel 回调
-            confirm(
-                host.i18n("feature.exitConfirm.dialogTitle"),
-                host.i18n("feature.exitConfirm.text"),
-                () => resolve(true),
-                () => resolve(false),
-            );
+            // 这个确认框无论是点取消、按 Esc、点遮罩、下拉还是点关闭，都会走到 cancel 回调
+            showSheetConfirm({
+                title: host.i18n("feature.exitConfirm.dialogTitle"),
+                text: host.i18n("feature.exitConfirm.text"),
+                confirm: () => resolve(true),
+                cancel: () => resolve(false),
+            });
         });
 
     /** 把 Enter / Escape 交还给正在等的那个确认框；其余按键仍旧留给宿主的封锁。 */

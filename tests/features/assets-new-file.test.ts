@@ -39,7 +39,12 @@ vi.mock("siyuan", async (importOriginal) => {
             this.options.destroyCallback?.();
         }
     }
-    return {...actual, Dialog};
+    return {
+        ...actual,
+        Dialog,
+        // 弹窗走宿主的抽屉入口时，替身也得建这一层派生类，否则记录不到入参
+        openMobileSheetDialog: (options: Record<string, any>) => actual.openMobileSheetDialog(options, Dialog),
+    };
 });
 
 const {mockState} = await import("../mocks/siyuan");
@@ -181,6 +186,9 @@ describe("Creating a file in assets from the slash command", () => {
         const {input} = partsOf(harness, protyle);
 
         expect(lastDialog().options.width).toBe("92vw");
+        // 宿主导出抽屉入口时，这个弹窗走的是底部抽屉，不再是居中弹窗
+        expect(mockState.sheetDialogs).toHaveLength(1);
+        expect(lastDialog().dialog.element.classList.contains("mobile-bottom-sheet-dialog")).toBe(true);
         expect(document.activeElement).not.toBe(input);
     });
 
