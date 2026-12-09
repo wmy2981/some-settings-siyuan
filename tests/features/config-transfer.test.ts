@@ -38,7 +38,12 @@ vi.mock("siyuan", async (importOriginal) => {
             dialogOptions.push(options);
         }
     }
-    return {...actual, Dialog: SpyDialog};
+    return {
+        ...actual,
+        Dialog: SpyDialog,
+        // 弹窗走宿主的抽屉入口时，替身也得建这一层派生类，否则记录不到入参
+        openMobileSheetDialog: (options: Record<string, unknown>) => actual.openMobileSheetDialog(options, SpyDialog),
+    };
 });
 
 const t = (key: string): string => (zhCN as Record<string, string>)[key] ?? key;
@@ -232,6 +237,11 @@ describe("plugin config import and export", () => {
             const mobile = action({exportConfigs: async () => ({})});
             await exportConfigs(mobile.context);
             expect(dialogOptions[0].width).toBe("92vw");
+            // 宿主导出抽屉入口时，移动端走的是底部抽屉，宽度由宿主接管
+            // 桌面端那一次也走的是同一个入口
+            expect(mockState.sheetDialogs).toHaveLength(2);
+            expect(dialogOptions[0]).toBe(mockState.sheetDialogs[1]);
+            expect(dialogElement()?.closest(".mobile-bottom-sheet-dialog")).not.toBeNull();
         });
 
         it("the tip is inserted HTML-escaped, so i18n text never acts as markup", async () => {

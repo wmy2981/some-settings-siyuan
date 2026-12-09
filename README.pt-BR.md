@@ -114,6 +114,14 @@ configuração **Abrir configurações em uma janela independente**: uma janela 
 caixa de diálogo habitual quando está desativada. Em **Este plugin → Como o painel de configurações abre**, você também
 pode fixá-lo em uma janela separada ou na caixa de diálogo, independentemente dessa opção.
 
+## Caixas de diálogo no celular
+
+No SiYuan **3.9.0-rc.1 ou mais recente**, as caixas de diálogo e de confirmação deste plugin abrem como folhas inferiores
+(bottom sheet) no celular, seguindo o padrão das caixas de diálogo do próprio SiYuan (alça, arrastar para fechar, adaptação ao
+teclado virtual, botões de toque unificados); no desktop continuam sendo caixas de diálogo normais. Versões mais antigas do
+SiYuan não oferecem essa interface; nelas, as mesmas caixas de diálogo continuam abrindo centralizadas na tela e todos os
+recursos funcionam como antes.
+
 ## Uso avançado
 
 * Consulte [Patch de declaração no nível do usuário: `.patch.yml`](docs/patch.pt-BR.md) para substituir as declarações

@@ -55,6 +55,12 @@ export const mockState = {
     /** `confirm()` 统一按「确定」处理，改成 false 就走取消分支。 */
     confirmAnswer: true,
     confirms: [] as ConfirmCall[],
+    /** `confirm()` 每一次收到的归一化参数（对象参数与位置参数都归到同一种形状），供断言选项。 */
+    confirmOptions: [] as Record<string, unknown>[],
+    /**
+     * 宿主 `openMobileSheetDialog()` 收到的每一次入参，供断言「弹窗有没有走底部抽屉这条路」。
+     */
+    sheetDialogs: [] as Record<string, unknown>[],
     messages: [] as MessageCall[],
     /** 宿主 `Setting.open()` 建出来的对话框实例，供断言「面板有没有打开」。 */
     settings: [] as Setting[],
@@ -108,6 +114,8 @@ export const resetMockState = (): void => {
     mockState.userAgent = electronDesktopUserAgent;
     mockState.confirmAnswer = true;
     mockState.confirms = [];
+    mockState.confirmOptions = [];
+    mockState.sheetDialogs = [];
     mockState.messages = [];
     mockState.settings = [];
     mockState.settingTitles = [];
@@ -279,15 +287,53 @@ export const showMessage = (text: string, timeout?: number, type?: string): void
     mockState.messages.push({text, timeout, type});
 };
 
-/** 宿主的确认框；按 `mockState.confirmAnswer` 决定回调哪一个。 */
-export const confirm = (title: string, text: string, yes?: () => void, no?: () => void): void => {
+/**
+ * 宿主的确认框；按 `mockState.confirmAnswer` 决定回调哪一个。
+ *
+ * 两种调用形态都收：思源 3.9.0-rc.1 起的对象参数（`mobileSheet` 在里面）与旧的位置参数，
+ * 记录成同一种 `ConfirmCall`，断言不必关心功能走的是哪一种。
+ */
+export const confirm = (
+    title: string | ConfirmOptions,
+    text?: string,
+    yes?: () => void,
+    no?: () => void,
+): void => {
+    const options = typeof title === "object" && title !== null ?
+        title :
+        {title: String(title), text: text ?? "", confirm: yes, cancel: no};
     const accepted = mockState.confirmAnswer;
-    mockState.confirms.push({title, text, accepted});
+    mockState.confirms.push({title: options.title, text: options.text, accepted});
+    mockState.confirmOptions.push({...options});
     if (accepted) {
-        yes?.();
+        options.confirm?.();
         return;
     }
-    no?.();
+    options.cancel?.();
+};
+
+/** 确认框对象参数里替身用到的字段（文案与两个回调）。 */
+interface ConfirmOptions {
+    title: string;
+    text: string;
+    confirm?: () => void;
+    cancel?: () => void;
+}
+
+/**
+ * 宿主的 `openMobileSheetDialog()`：记录入参后建对话框。
+ *
+ * `ctor` 留给局部替身注入自己派生的 `Dialog`（宿主内部也是「抽屉路径里 new 一个对话框类」，
+ * 文件内 `vi.mock` 换掉 `Dialog` 时得把它传进来，否则替身会绕开那层派生类）。
+ * 移动端照宿主的做法在最外层加上抽屉类名，断言据此认出「这次走的是抽屉」。
+ */
+export const openMobileSheetDialog = (options: Record<string, unknown>, ctor: typeof Dialog = Dialog): Dialog => {
+    mockState.sheetDialogs.push(options);
+    const dialog = new ctor(options);
+    if (mockState.frontend === "mobile" || mockState.frontend === "browser-mobile") {
+        dialog.element.classList.add("mobile-bottom-sheet-dialog");
+    }
+    return dialog;
 };
 
 /** 内核同步请求；响应由 `mockState.fetchSyncPost` 决定。 */

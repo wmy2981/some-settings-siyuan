@@ -48,7 +48,13 @@ vi.mock("siyuan", async (importOriginal) => {
         }
     }
 
-    return {...actual, Dialog};
+    return {
+        ...actual,
+        Dialog,
+        // 弹窗走宿主的抽屉入口时，替身也得建这一层派生类，否则不会转发 destroyCallback
+        openMobileSheetDialog: (options: {content?: string; destroyCallback?: () => void;}) =>
+            actual.openMobileSheetDialog(options, Dialog),
+    };
 });
 
 /**

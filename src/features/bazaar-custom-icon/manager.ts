@@ -13,11 +13,12 @@
  * 打开动作立刻落盘，面板上那个开关也跟着变（`updateConfig` 会同步控件）。
  */
 import {
-    Dialog,
+    type Dialog,
     fetchSyncPost,
     getFrontend,
     showMessage,
 } from "siyuan";
+import {openSheetDialog} from "../../core/dialog";
 import {reportError} from "../../core/error";
 import {preheatDialogLayer} from "../../core/layer";
 import {
@@ -379,7 +380,7 @@ export const openIconManager = (options: IconManagerOptions): void => {
 
     const openBase64Dialog = (owner: string, name: string): void => {
         let nested: Dialog | undefined;
-        nested = new Dialog({
+        nested = openSheetDialog({
             title: t("feature.bazaarCustomIcon.base64Title"),
             content: `<div class="b3-dialog__content">
     <style>${CSS}</style>
@@ -395,6 +396,7 @@ export const openIconManager = (options: IconManagerOptions): void => {
                 escapeHtml(t("feature.bazaarCustomIcon.confirm"))
             }</button>
 </div>`,
+            // 移动端抽屉不用宽度；旧宿主的移动端仍靠 92vw 居中显示
             width: isMobileFrontend() ? "92vw" : "520px",
             destroyCallback: () => {
                 nested = undefined;
@@ -439,8 +441,10 @@ export const openIconManager = (options: IconManagerOptions): void => {
         });
     });
 
-    dialog = new Dialog({
+    // 管理窗口是一张可能很长的列表：移动端抽屉直接展开到可用高度，与桌面端 82vh 的用意一致
+    dialog = openSheetDialog({
         title: t("feature.bazaarCustomIcon.dialogTitle"),
+        mobileSheet: {initiallyExpanded: true},
         content: `<div class="b3-dialog__content">
     <style>${CSS}</style>
     <div class="${CLASS}__tip">${escapeHtml(t("feature.bazaarCustomIcon.tip"))}</div>
@@ -449,6 +453,7 @@ export const openIconManager = (options: IconManagerOptions): void => {
 <div class="b3-dialog__action">
     <button class="b3-button b3-button--cancel" type="button" data-close>${escapeHtml(t("common.close"))}</button>
 </div>`,
+        // 移动端抽屉不用宽高；旧宿主的移动端仍靠 92vw 居中显示
         width: isMobileFrontend() ? "92vw" : "720px",
         height: "82vh",
         destroyCallback: () => {

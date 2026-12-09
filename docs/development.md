@@ -110,6 +110,16 @@ API 签名、样式类名、文件布局，以及每个功能**为什么**这么
 * **移动端剪贴板走 App 注入的原生桥**：安卓 / iOS 的 WebView 不给页面剪贴板写权限，`navigator.clipboard`
   会被拒绝，要走 `JSAndroid.writeClipboard` / `webkit.messageHandlers.setClipboard`；桌面端与浏览器用
   Clipboard API，最后都留 `execCommand("copy")` 兜底。
+* **自建弹窗与确认框一律走 `core/dialog.ts`**（`openSheetDialog` / `showSheetConfirm`），不要在功能里
+  `new Dialog()` 或按位置参数调 `confirm`。思源 3.9.0-rc.1 起宿主导出 `openMobileSheetDialog`，移动端用它打开的
+  才是宿主自己的底部抽屉（抓手、软键盘与安全区避让、下拉 / 遮罩 / 系统返回关闭，`.b3-dialog__action` 里的
+  `.b3-button` 自动换成触控尺寸与主次按钮）；桌面端仍是普通弹窗。旧宿主没有这个导出，`siyuan` 模块上读到的是
+  `undefined`，入口据此回退到 `new Dialog()` 与位置参数的 `confirm`，所以调用方仍要给移动端 `92vw` 的宽度
+  （新宿主的抽屉不用它）。抽屉会去掉标题栏的关闭按钮，只靠那个 ✕ 关闭的弹窗要在动作区自带「关闭」。
+  npm 包的类型声明还没跟上这两处 API，补在 `src/host-dialog.d.ts`，新版声明发布后删掉它。
+  测试替身里模拟旧宿主时要把 `openMobileSheetDialog` 显式设成 `undefined`，不能删掉这个键（测试框架会对替身上
+  缺失的具名导出直接报错）；文件内 `vi.mock` 派生了自己的 `Dialog` 时，要把派生类作为第二个参数传给替身的
+  `openMobileSheetDialog`，否则弹窗会绕开那层派生类。
 
 ## 样式
 

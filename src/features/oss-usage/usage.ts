@@ -28,9 +28,10 @@
  * 「没有数据」。
  */
 import {
-    Dialog,
+    type Dialog,
     fetchSyncPost,
 } from "siyuan";
+import {openSheetDialog} from "../../core/dialog";
 import {guardSilent} from "../../core/error";
 import {isMobile} from "../../core/frontend";
 import {preheatDialogLayer} from "../../core/layer";
@@ -560,8 +561,9 @@ export const mountOssUsage = (host: FeatureHost): FeatureInstance => {
             return;
         }
         dialog?.destroy();
-        dialog = new Dialog({
+        dialog = openSheetDialog({
             title: t("feature.ossUsage.dialogTitle"),
+            // 移动端抽屉不用宽度；旧宿主的移动端仍靠 92vw 居中显示
             width: isMobile() ? "92vw" : "520px",
             content: `<div class="b3-dialog__content">
     ${headHtml(target)}

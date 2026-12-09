@@ -112,6 +112,13 @@ plugin adds no top bar button, no status bar item and no dock item. By default t
 is off. Under **This plugin → How the settings panel opens** you can also pin it to a separate window or
 to the dialog regardless of that setting.
 
+## Dialogs on mobile
+
+On SiYuan **3.9.0-rc.1 or newer**, the dialogs and confirmation boxes of this plugin open as bottom sheets on mobile,
+matching SiYuan's own dialogs (grab handle, drag to dismiss, soft keyboard avoidance, unified touch buttons); on desktop
+they stay regular dialogs. Older SiYuan versions do not provide this interface, so there the same dialogs keep opening
+centered on screen, and every feature works as before.
+
 ## Advanced Use
 
 * See [User-level declaration patch: `.patch.yml`](docs/patch.md) for overriding feature declarations and interface texts on your own machine.
