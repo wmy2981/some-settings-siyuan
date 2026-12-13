@@ -413,8 +413,13 @@ export class FeatureManager {
             return;
         }
         const message = this.plugin.i18n?.[PATCH_INVALID_KEY];
+        const text = typeof message === "string" && message ? message : PATCH_INVALID_KEY;
         try {
-            showMessage(typeof message === "string" && message ? message : PATCH_INVALID_KEY, 6000, "error");
+            if (typeof this.panel?.showMessage === "function") {
+                this.panel.showMessage(text, 6000, "error");
+            } else {
+                showMessage(text, 6000, "error");
+            }
         } catch (error) {
             // 提示本身失败不能连带影响面板
             this.log.warn("cannot tell the user about the invalid patch", error);

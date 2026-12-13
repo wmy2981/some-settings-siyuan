@@ -713,6 +713,70 @@ describe("standalone settings window", () => {
             vi.useRealTimers();
         }
     });
+
+    it("routes panel toasts (readonly, queued, action, save error) to the standalone settings window", async () => {
+        settingsWindowOf(true);
+        mockState.settingAsWindow = true;
+        mockState.settingWindowPending = true;
+        const winDoc = document.implementation.createHTMLDocument("Some Settings");
+        winDoc.body.innerHTML = '<div id="message" class="b3-snackbars"><div class="fn__flex-1"></div></div>';
+        mockState.settingWindowDocument = winDoc;
+
+        const host = new FakeHost();
+        const feature: FeatureDefinition = {
+            id: "alpha",
+            category: ["editor"],
+            name: "alpha.name",
+            enabled: true,
+            settings: [
+                {kind: "switch", key: "enabled", title: "common.enabled", default: false},
+                {
+                    kind: "button",
+                    key: "run",
+                    title: "alpha.run",
+                    label: "alpha.run",
+                    onClick: (context) => {
+                        context.showMessage("Action done", 3000);
+                    },
+                },
+            ],
+        };
+        const store = new ConfigStore(host.asPlugin());
+        await store.register(feature);
+        const panel = new SettingsPanel({plugin: host.asPlugin(), store, features: [feature]});
+
+        panel.show();
+        // 对话框还没在独立窗口建出来前收到的提示（如补丁无效）会暂存，等挂上后在设置窗口显示
+        panel.showMessage("Patch invalid", 6000, "error");
+        expect(mockState.messages).toHaveLength(0);
+
+        mockState.settings[0].releaseDialog();
+        await vi.waitFor(() => expect(winDoc.querySelector(`.${PANEL_CLASS}`)).not.toBeNull());
+
+        // 暂存的提示落在独立窗口的 #message，主窗口没有任何 toast
+        expect(mockState.messages).toHaveLength(0);
+        expect(winDoc.querySelector("#message .b3-snackbar--error .b3-snackbar__content")?.textContent)
+            .toBe("Patch invalid");
+
+        // 点击动作按钮触发的 context.showMessage 同样落在独立窗口的 #message
+        winDoc.querySelector<HTMLButtonElement>('[data-ss-button="alpha::run"]')?.click();
+        await vi.waitFor(() =>
+            expect(winDoc.querySelector("#message .b3-snackbar__content")?.textContent).toBe("Action done")
+        );
+        expect(mockState.messages).toHaveLength(0);
+
+        // 保存配置失败触发的 reportError 同样落在独立窗口的 #message
+        host.rejectWrites = true;
+        const toggle = winDoc.querySelector<HTMLInputElement>('[data-ss-switch="alpha::enabled"]')!;
+        toggle.checked = true;
+        toggle.dispatchEvent(new Event("change", {bubbles: true}));
+        await vi.waitFor(() =>
+            expect(winDoc.querySelector("#message .b3-snackbar--error .b3-snackbar__content")?.textContent)
+                .toContain("[settings.alpha]")
+        );
+        expect(mockState.messages).toHaveLength(0);
+        panel.close();
+    });
 });
 
 describe("read-only mode", () => {

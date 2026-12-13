@@ -9,43 +9,48 @@
  * 详细日志关着时控制台保持安静，但**给用户的提示照旧弹出** —— 提示是功能的一部分，
  * 不属于「详细日志」。
  */
-import {showMessage} from "siyuan";
 import {
     LOG_PREFIX,
     logError,
 } from "./log";
+import {showMessageInDocument} from "./message";
 
 /** 记录错误并尽力给用户一个可见提示；提示本身失败也不再抛。 */
-export const reportError = (scope: string, error: unknown, notifyUser = true): void => {
+export const reportError = (scope: string, error: unknown, notifyUser = true, targetDoc?: Document): void => {
     logError(scope, error);
     if (!notifyUser) {
         return;
     }
     const message = error instanceof Error ? error.message : String(error);
     try {
-        showMessage(`[${LOG_PREFIX}] [${scope}] ${message}`, 6000, "error");
+        showMessageInDocument(targetDoc, `[${LOG_PREFIX}] [${scope}] ${message}`, 6000, "error");
     } catch {
         // 提示失败无需处理
     }
 };
 
 /** 同步调用并隔离异常：返回是否成功。 */
-export const guard = (scope: string, action: () => void, notifyUser = true): boolean => {
+export const guard = (scope: string, action: () => void, notifyUser = true, targetDoc?: Document): boolean => {
     try {
         action();
         return true;
     } catch (error) {
-        reportError(scope, error, notifyUser);
+        reportError(scope, error, notifyUser, targetDoc);
         return false;
     }
 };
 
 /** 异步调用并隔离异常。 */
-export const guardAsync = async (scope: string, action: () => Promise<void>, notifyUser = true): Promise<void> => {
+export const guardAsync = async (
+    scope: string,
+    action: () => Promise<void>,
+    notifyUser = true,
+    targetDoc?: Document,
+): Promise<void> => {
     try {
         await action();
     } catch (error) {
-        reportError(scope, error, notifyUser);
+        reportError(scope, error, notifyUser, targetDoc);
     }
 };
 

@@ -12,7 +12,6 @@
 import {
     getFrontend,
     platformUtils,
-    showMessage,
 } from "siyuan";
 import type {Plugin} from "siyuan";
 import type {FeatureActionContext} from "../../core/types";
@@ -55,7 +54,7 @@ export const openRefCrumbs = (context: FeatureActionContext): void => {
         return;
     }
     if (!bazaarAvailable()) {
-        showMessage(context.i18n("feature.refCrumbsGuide.bazaarUnavailable"), 4000);
+        context.showMessage(context.i18n("feature.refCrumbsGuide.bazaarUnavailable"), 4000);
         return;
     }
     // 交给思源自己的 open：桌面端走进程内协议处理，移动端交给原生桥

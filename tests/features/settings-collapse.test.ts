@@ -27,7 +27,10 @@ import {
     expandAllFeatures,
 } from "../../src/features/settings-collapse/actions";
 import {createHost} from "../helpers/feature-host";
-import {mockState} from "../mocks/siyuan";
+import {
+    mockState,
+    showMessage as mockShowMessage,
+} from "../mocks/siyuan";
 
 class FakePlugin {
     readonly name = "some-settings-siyuan";
@@ -136,6 +139,9 @@ describe("settings-collapse feature", () => {
             exportConfigs: async () => ({}),
             importConfigs: async () => ({applied: [], skipped: []}),
             setAllFeaturesCollapsed,
+            showMessage: (text: string, timeout?: number, type?: "info" | "error") => {
+                mockShowMessage(text, timeout, type);
+            },
         };
 
         await collapseAllFeatures(context);

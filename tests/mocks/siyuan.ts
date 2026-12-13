@@ -78,6 +78,8 @@ export const mockState = {
     settingAsWindow: false,
     /** 独立窗口模式：`Setting.open()` 不当场建对话框，等测试调用 `Setting.releaseDialog()`。 */
     settingWindowPending: false,
+    /** 独立窗口模式：把对话框建在另一份文档里（模拟 Electron 独立设置窗口的 `ownerDocument`）。 */
+    settingWindowDocument: null as Document | null,
     /** 让 `showMessage()` 抛错，用于验证「提示本身失败也不影响主流程」。 */
     showMessageError: null as Error | null,
     /** `fetchSyncPost()` 的固定响应；给函数时按入参决定。 */
@@ -125,6 +127,7 @@ export const resetMockState = (): void => {
     mockState.settingRegionsMissing = false;
     mockState.settingAsWindow = false;
     mockState.settingWindowPending = false;
+    mockState.settingWindowDocument = null;
     mockState.showMessageError = null;
     mockState.fetchSyncPost.mockReset();
     mockState.fetchSyncPost.mockResolvedValue({code: 0, data: []});
@@ -229,13 +232,14 @@ export class Setting {
     }
 
     private createDialog(): void {
-        const wrapper = document.createElement("div");
+        const ownerDoc = mockState.settingWindowDocument ?? document;
+        const wrapper = ownerDoc.createElement("div");
         wrapper.innerHTML = dialogMarkup({
             asWindow: mockState.settingAsWindow,
             withBody: !mockState.settingBodyMissing,
             withRegions: !mockState.settingRegionsMissing,
         });
-        document.body.append(wrapper);
+        ownerDoc.body.append(wrapper);
         this.dialog = {element: wrapper} as unknown as Dialog;
     }
 }

@@ -23,6 +23,7 @@ import type {
     FeatureInstance,
     SettingField,
 } from "../../src/core/types";
+import {showMessage as mockShowMessage} from "../mocks/siyuan";
 
 /** 只需要一个日志器的测试用的空实现（接口是分级的，直接写函数已经不合身）。 */
 export const noopLogger = {
@@ -344,6 +345,9 @@ export const createActionContext = (options: ActionContextOptions): ActionContex
         },
         setAllFeaturesCollapsed: async (collapsed: boolean) =>
             options.setAllFeaturesCollapsed ? options.setAllFeaturesCollapsed(collapsed) : 0,
+        showMessage: (text: string, timeout?: number, type?: "info" | "error") => {
+            mockShowMessage(text, timeout, type);
+        },
     };
 
     return {context, patches, calls, unloads};

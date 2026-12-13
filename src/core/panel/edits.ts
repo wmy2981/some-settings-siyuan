@@ -300,7 +300,7 @@ export class PanelEdits {
             // 非接管模式下，用户手动编辑该功能的设置后自动清除黄色提示
             await this.host.externalControl?.clearNotice(featureId);
         } catch (error) {
-            reportError(`settings.${featureId}`, error);
+            reportError(`settings.${featureId}`, error, true, this.host.root?.ownerDocument);
         } finally {
             this.settleEdits(featureId, patch, editSeq);
             this.syncControls(featureId);

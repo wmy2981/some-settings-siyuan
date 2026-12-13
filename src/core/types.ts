@@ -131,6 +131,10 @@ export interface FeatureActionContext {
      * 返回实际处理的功能数量。
      */
     setAllFeaturesCollapsed(collapsed: boolean): Promise<number>;
+    /**
+     * 在设置面板所属窗口里显示一条 toast 提示（Electron 独立设置窗口下会落在设置窗口自身）。
+     */
+    showMessage(text: string, timeout?: number, type?: "info" | "error"): void;
 }
 
 /**

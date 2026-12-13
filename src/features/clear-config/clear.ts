@@ -11,7 +11,6 @@
  * 已经挂载的功能也不会自己回到默认配置。重新载入是让面板、各功能与磁盘重新对齐的
  * 唯一可靠做法。
  */
-import {showMessage} from "siyuan";
 import {showSheetConfirm} from "../../core/dialog";
 import {reportError} from "../../core/error";
 import {logInfo} from "../../core/log";
@@ -51,7 +50,7 @@ export const clearAllConfigs = (context: FeatureActionContext): void => {
         confirm: () => {
             context.clearAllConfigs().then(() => {
                 logInfo("clear-config", "cleared every configuration file, reloading the frontend");
-                showMessage(context.i18n("feature.clearConfig.done"), 3000);
+                context.showMessage(context.i18n("feature.clearConfig.done"), 3000);
                 window.setTimeout(() => window.location.reload(), RELOAD_DELAY_MS);
             }).catch((error: unknown) => {
                 // 有的文件删不掉时不能装作清干净了：重新载入会把没删掉的那份又读回来

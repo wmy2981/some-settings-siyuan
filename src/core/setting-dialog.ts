@@ -61,10 +61,7 @@
  * - `panel/swipe.ts`：移动端内容区左右滑动切换分类页签与双页过渡
  * - `panel/layout.ts`：桌面端宽度与内边距、移动端抽屉内边距、视口轮询
  */
-import {
-    Setting,
-    showMessage,
-} from "siyuan";
+import {Setting} from "siyuan";
 import type {
     Dialog,
     Plugin,
@@ -88,6 +85,10 @@ import {type ExternalControlManager} from "./external-api";
 import {withoutMobileInputFocus} from "./frontend";
 import {preheatDialogLayer} from "./layer";
 import {createLogger} from "./log";
+import {
+    type MessageType,
+    showMessageInDocument,
+} from "./message";
 import {
     isMobileNewTabBarEnabled,
     subscribeMobileNewTabBar,
@@ -247,6 +248,8 @@ export class SettingsPanel {
     private defaultCollapseUnsubscribe?: () => void;
     /** 面板的这一次打开；异步读盘回来时，旧的打开过程不能覆盖新面板。 */
     private showGeneration = 0;
+    /** 独立窗口尚未建出对话框前收到的提示（例如补丁无效），等对话框挂上后立刻在设置窗口里显示。 */
+    private pendingMessages: {text: string; timeout?: number; type?: MessageType;}[] = [];
 
     // 子模块：各自持有一块机制与它自己的状态，只通过下面「宿主能力」那一圈成员访问面板。
     private readonly layout: PanelLayout;
@@ -419,6 +422,24 @@ export class SettingsPanel {
         this.applyUnavailableVisibilityImpl();
     }
 
+    /**
+     * 在设置面板所属窗口里显示一条 toast。
+     *
+     * 独立设置窗口模式下，对话框尚未创建完时先暂存，等 `attachDialog()` 拿到设置窗口的
+     * `ownerDocument` 后立即在设置窗口里弹出；对话框已就绪时直接路由到对应窗口。
+     */
+    showMessage(text: string, timeout?: number, type?: MessageType): void {
+        if (this.dialog) {
+            showMessageInDocument(this.dialog.element.ownerDocument, text, timeout, type);
+            return;
+        }
+        if (this.setting) {
+            this.pendingMessages.push({text, timeout, type});
+            return;
+        }
+        showMessageInDocument(undefined, text, timeout, type);
+    }
+
     // ------------------------------------------------------------ 生命周期
 
     show(): void {
@@ -447,6 +468,7 @@ export class SettingsPanel {
         // 滑动手势、搜索状态与快捷键监听一并复位。
         this.swipe.dispose();
         this.search.dispose();
+        this.pendingMessages = [];
         const setting = createSetting({
             openInWindow,
             destroyCallback: () => {
@@ -455,6 +477,7 @@ export class SettingsPanel {
                 void this.tabs.saveTab(generation);
                 this.setting = undefined;
                 this.dialog = undefined;
+                this.pendingMessages = [];
                 this.edits.reset();
                 this.layout.stopViewportWatch();
                 this.swipe.dispose();
@@ -642,8 +665,12 @@ export class SettingsPanel {
         void this.tabs.restoreTab(generation);
 
         if (isReadonly()) {
-            showMessage(this.t("panel.readonlyTip"), 5000);
+            this.showMessage(this.t("panel.readonlyTip"), 5000);
         }
+        const queued = this.pendingMessages.splice(0);
+        queued.forEach((item) => {
+            showMessageInDocument(dialog.element.ownerDocument, item.text, item.timeout, item.type);
+        });
     }
 
     /** 插件被禁用/重载/卸载时收掉面板；幂等。 */
@@ -651,8 +678,9 @@ export class SettingsPanel {
         if (this.setting) {
             log.info("closing the settings panel");
         }
-        // 独立窗口还没建出对话框就被收掉：等它的轮询一并停掉
+        // 独立窗口还没建出对话框就被收掉：等它的轮询与暂存提示一并清掉
         this.clearWindowDialogTimer();
+        this.pendingMessages = [];
         // Setting.close() 自己区分「普通对话框」与「独立设置窗口」两种收法。
         this.setting?.close?.();
     }
