@@ -46,6 +46,7 @@ const log = createLogger("core.panel");
 
 /** 动作与事件委托需要从面板拿到的东西。 */
 export interface PanelActionsHost {
+    readonly root: HTMLElement | undefined;
     readonly plugin: Plugin;
     /** 面板里会出现的全部（可用）功能，每次现读（面板渲染完之后声明可能被改掉）。 */
     readonly features: FeatureDefinition[];
@@ -54,6 +55,7 @@ export interface PanelActionsHost {
     readonly store: ConfigStore;
     readonly externalControl: ExternalControlManager | undefined;
     t(key: string, fallback?: string): string;
+    showMessage(text: string, timeout?: number, type?: "info" | "error"): void;
     isSearchActive(): boolean;
     /** 一个功能此刻要展示的外部接管 / 修改提示文案。 */
     externalNoticeLinesOf(feature: FeatureDefinition): string[];
@@ -217,6 +219,8 @@ export class PanelActions {
                 return guardAsync(
                     `${featureId}.${key}`,
                     () => Promise.resolve(action.onClick(this.actionContext(featureId))),
+                    true,
+                    this.host.root?.ownerDocument,
                 );
             });
         });
@@ -332,6 +336,9 @@ export class PanelActions {
                 }
                 log.info("applied bulk collapse state to existing features", {collapsed, count});
                 return count;
+            },
+            showMessage: (text: string, timeout?: number, type?: "info" | "error") => {
+                this.host.showMessage(text, timeout, type);
             },
         };
     }

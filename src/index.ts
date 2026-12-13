@@ -32,6 +32,10 @@ import {
     isDetailedLogging,
     logLoaded,
 } from "./core/log";
+import {
+    registerWindowShowMessage,
+    unregisterWindowShowMessage,
+} from "./core/message";
 // 集市要求包根目录必须有 index.css；各功能自己的样式走 host.addStyle() 运行时注入
 import "./index.scss";
 import manifest from "../plugin.json";
@@ -64,6 +68,7 @@ export default class SomeSettingsPlugin extends Plugin {
     }
 
     async onload(): Promise<void> {
+        registerWindowShowMessage();
         log.info("onload started", {
             version: manifest.version,
             frontend: currentFrontend(),
@@ -92,6 +97,7 @@ export default class SomeSettingsPlugin extends Plugin {
     }
 
     async onunload(): Promise<void> {
+        unregisterWindowShowMessage();
         log.info("onunload started");
         try {
             this.manager.dispose();
