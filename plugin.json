@@ -2,7 +2,7 @@
   "name": "some-settings-siyuan",
   "author": "wmy2981",
   "url": "https://github.com/wmy2981/some-settings-siyuan",
-  "version": "1.4.3",
+  "version": "1.4.4",
   "minAppVersion": "3.8.6-alpha.4",
   "backends": [
     "all"
@@ -32,6 +32,7 @@
     "ru": "Некоторые настройки",
     "sk": "Niekoľko nastavení",
     "sr": "Neka podešavanja",
+    "sv": "Några inställningar",
     "th": "การตั้งค่าบางอย่าง",
     "tr": "Bazı Ayarlar",
     "uk": "Деякі налаштування",
@@ -57,6 +58,7 @@
     "ru": "Набор независимо включаемых улучшений для ПК и мобильных устройств, а также оптимизированных стилей",
     "sk": "Súbor nezávisle prepínateľných vylepšení pre počítač a mobilné zariadenia a optimalizovaných štýlov",
     "sr": "Skup nezavisno uključivih poboljšanja za računar i mobilne uređaje i optimizovanih stilova",
+    "sv": "En uppsättning förbättringar för dator och mobil som kan slås på och av var för sig samt optimerade stilar",
     "th": "ชุดการปรับปรุงสำหรับเดสก์ท็อปและมือถือที่เปิดหรือปิดแยกกันได้อย่างอิสระ พร้อมสไตล์ที่ปรับแต่งให้เหมาะสม",
     "tr": "Bağımsız olarak açılıp kapatılabilen masaüstü ve mobil iyileştirmeleri ile optimize edilmiş stiller",
     "uk": "Набір незалежно перемиканих покращень для ПК і мобільних пристроїв та оптимізованих стилів",

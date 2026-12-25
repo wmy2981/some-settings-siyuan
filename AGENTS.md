@@ -140,7 +140,7 @@ from "siyuan"` 去注册 UI；需要新的平台能力时先加进 `FeatureHost`
 ## 8. 提交与文档
 
 * **Conventional Commits**，一个小改动一个 commit，提交信息用英文说清「改了什么」。
-* 用户可见的文案必须同时写进**全部语言文件**（`src/i18n/` 下的全部 23 个语言文件），键名按第 3 节「i18n 键名」的规则取，
+* 用户可见的文案必须同时写进**全部语言文件**（`src/i18n/` 下的全部 24 个语言文件），键名按第 3 节「i18n 键名」的规则取，
   不自己另起一套（`pnpm run check` 会校验前缀、末段、各语言文件的键集与顺序）。
 * `README.md` / `README.zh-CN.md` / `README.zh-TW.md` / `README.ja.md` / `README.tr.md` / `README.pt-BR.md` 是集市展示页，
   改动用户可见行为时要同步更新，六份内容必须一致（`docs/patch.*.md` 与 `docs/api.*.md` 同样维护六种语言版本）。
