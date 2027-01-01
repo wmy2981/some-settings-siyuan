@@ -550,9 +550,29 @@ const walk = (dir) => {
 walk(path.join(root, "src"));
 // 直接按「文件里有没有这个字符串」判定，不用正则切字符串：
 // 源码里带转义引号的模板会把一对引号切错位，整份文件后面的匹配都会跟着错。
+// 由 @wmy2981/plugin-settings-panel-siyuan 在依赖内部按 key 取用的面板通用文案：
+// 保留在全部语言文件中以维持 24 语种完整覆盖并允许 .patch.yml 覆盖。
+const PACKAGE_CONSUMED_KEYS = new Set([
+    "panel.empty",
+    "panel.categoryEmpty",
+    "panel.unavailable.group",
+    "panel.unavailable.disabled",
+    "panel.unavailable.frontend",
+    "panel.unavailable.frontendNone",
+    "panel.unavailable.minVersion",
+    "panel.unavailable.maxVersion",
+    "panel.search.placeholder",
+    "panel.search.clear",
+    "panel.search.empty",
+    "panel.tabBar.scrollLeft",
+    "panel.tabBar.scrollRight",
+    "panel.readonlyTip",
+    "common.scope.electronDesktop",
+]);
+
 for (const key of referenceKeys) {
-    if (categoryKeys.has(key)) {
-        continue; // 分类键由 categoryKey() 在运行期拼出来
+    if (categoryKeys.has(key) || PACKAGE_CONSUMED_KEYS.has(key)) {
+        continue; // 分类键由 categoryKey() 在运行期拼出来；面板通用键由依赖包取用
     }
     const literal = `"${key}"`;
     // 模板拼接的键（如 `feature.x.type.${kind}`）：前缀一样就算整组被引用

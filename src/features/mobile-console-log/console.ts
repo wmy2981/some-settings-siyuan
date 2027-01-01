@@ -6,11 +6,13 @@
  * 缓冲放在模块作用域而不是挂载实例里，这样即使功能被临时卸载，
  * 面板上的按钮也还是能打开已经收到的日志。
  */
+import {
+    isMobileFrontend as isMobile,
+    preheatDialogLayer,
+} from "@wmy2981/plugin-settings-panel-siyuan";
 import type {Dialog} from "siyuan";
 import {copyText} from "../../core/clipboard";
 import {openSheetDialog} from "../../core/dialog";
-import {isMobile} from "../../core/frontend";
-import {preheatDialogLayer} from "../../core/layer";
 import type {
     FeatureHost,
     FeatureInstance,

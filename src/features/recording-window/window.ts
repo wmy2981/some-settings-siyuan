@@ -17,12 +17,12 @@
  * 键盘弹起时后者还会盖住屏幕底部并把自己的层级抬到最高，所以浮窗既要把自己挪到它上面，
  * 也要重新抢回层级，否则就会像以前那样只露出一条边。
  */
-import {isMobile} from "../../core/frontend";
+import {isMobileFrontend as isMobile} from "@wmy2981/plugin-settings-panel-siyuan";
+import {escapeHtml} from "../../core/html";
 import type {
     FeatureHost,
     FeatureInstance,
 } from "../../core/types";
-import {escapeHtml} from "../../core/ui";
 
 /** 原生提示所在的容器。 */
 const MESSAGE_SELECTOR = "#message";

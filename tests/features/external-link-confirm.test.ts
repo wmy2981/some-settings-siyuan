@@ -204,9 +204,9 @@ describe("confirm before opening external links", () => {
             // 宿主的 b3-dialog--open 是 50ms 后才加的，预热必须同步完成
             expect(
                 dialogElement()?.parentElement?.querySelector(".b3-dialog__container")
-                    ?.classList.contains("some-settings-layer"),
+                    ?.classList.contains("siyuan-settings-panel-layer"),
             ).toBe(true);
-            expect(document.getElementById("some-settings-layer-local-css")).not.toBeNull();
+            expect(document.getElementById("siyuan-settings-panel-layer-local-css")).not.toBeNull();
         });
     });
 

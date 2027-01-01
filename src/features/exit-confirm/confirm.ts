@@ -25,8 +25,8 @@
  * - 请求本身失败时宿主的兜底是直接 `ipcRenderer.send("siyuan-quit")`；
  * 另外系统关机走主进程，也不经过这里。
  */
+import {isMobileFrontend as isMobile} from "@wmy2981/plugin-settings-panel-siyuan";
 import {showSheetConfirm} from "../../core/dialog";
-import {isMobile} from "../../core/frontend";
 import type {
     FeatureHost,
     FeatureInstance,

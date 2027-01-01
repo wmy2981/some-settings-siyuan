@@ -6,6 +6,7 @@
  * id 与目录同名、enabled 显式为 true / false、开关约定、i18n key 真实存在，
  * 以及 `activeFeatures()` 这个唯一的有效性判定。
  */
+import {supportsCurrentHost} from "@wmy2981/plugin-settings-panel-siyuan";
 import fs from "node:fs";
 import path from "node:path";
 import {
@@ -13,9 +14,13 @@ import {
     expect,
     it,
 } from "vitest";
-import {SHOW_UNAVAILABLE_FEATURE_ID} from "../../src/core/availability";
-import {COLLAPSE_FEATURE_ID} from "../../src/core/collapse";
 import {LOG_FEATURE_ID} from "../../src/core/log";
+import {
+    COLLAPSE_FEATURE_ID,
+    SEARCH_FEATURE_ID,
+    SETTINGS_WINDOW_FEATURE_ID,
+    SHOW_UNAVAILABLE_FEATURE_ID,
+} from "../../src/core/panel-options";
 import {
     activeFeatures,
     categoryOrder,
@@ -26,14 +31,11 @@ import {
     resetEffectiveFeatures,
     setEffectiveFeatures,
 } from "../../src/core/registry";
-import {SEARCH_FEATURE_ID} from "../../src/core/search";
-import {SETTINGS_WINDOW_FEATURE_ID} from "../../src/core/settings-window";
 import {
     defineFeature,
     FEATURE_CATEGORIES,
 } from "../../src/core/types";
 import type {FeatureDefinition} from "../../src/core/types";
-import {supportsCurrentHost} from "../../src/core/version";
 import {
     mobileAppUserAgent,
     mockState,

@@ -12,9 +12,9 @@ import {
     it,
 } from "vitest";
 import {
-    isShowUnavailable,
-    setShowUnavailable,
-} from "../../src/core/availability";
+    getPanelOption,
+    setPanelOption,
+} from "../../src/core/panel-options";
 import definition from "../../src/features/show-unavailable-settings/index";
 import {
     mountFeature,
@@ -25,22 +25,22 @@ const mounted: HostHarness[] = [];
 
 afterEach(() => {
     mounted.splice(0).forEach((harness) => harness.dispose());
-    setShowUnavailable(false);
+    setPanelOption("showUnavailable", false);
 });
 
 describe("show unavailable settings", () => {
     it("off by default", () => {
-        expect(isShowUnavailable()).toBe(false);
+        expect(getPanelOption("showUnavailable")).toBe(false);
     });
 
     it("mounting turns it on and unmounting turns it back off", () => {
         const harness = mountFeature(definition, {config: {enabled: true}});
         mounted.push(harness);
 
-        expect(isShowUnavailable()).toBe(true);
+        expect(getPanelOption("showUnavailable")).toBe(true);
 
         harness.dispose();
-        expect(isShowUnavailable()).toBe(false);
+        expect(getPanelOption("showUnavailable")).toBe(false);
     });
 
     it("mount and unmount each leave one log entry of their own", () => {

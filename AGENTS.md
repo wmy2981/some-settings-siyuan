@@ -41,7 +41,7 @@
   不写表示该侧不限；版本号按 `alpha < beta < rc < 正式版` 比较。
 * 分类默认写一个 id。只有功能**真的同时落在几块原生界面上**时才写数组
   （`category: ["editor", "doc-tree"]`）：它在每个页签里各渲染一份完整的设置行，配置、开关与挂载
-  仍只有一份，行里的动作按钮也因此有几份（`core/click.ts` 的守卫按动作记）。
+  仍只有一份，行里的动作按钮也因此有几份（依赖包 `@wmy2981/plugin-settings-panel-siyuan` 的 `PendingClickGuard` 按动作记）。
   `defineFeature` 把两种写法都归一化成数组，所以声明视图里的 `category` 永远是
   `FeatureCategory[]`，读的时候直接 `includes()` / `forEach()`，不要再比较成字符串。
 

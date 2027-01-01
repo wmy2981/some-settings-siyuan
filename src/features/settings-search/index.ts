@@ -8,7 +8,7 @@
  * 默认开启：搜索在加这个开关之前一直存在，升级后不能让用户突然找不到它。
  * 关掉后搜索框整块收起，`Ctrl/Cmd + F` 与 `/` 也不再由面板接管。
  */
-import {setSearchEnabled} from "../../core/search";
+import {setPanelOption} from "../../core/panel-options";
 import {defineFeature} from "../../core/types";
 
 export default defineFeature({
@@ -28,11 +28,11 @@ export default defineFeature({
         },
     ],
     mount: (host) => {
-        setSearchEnabled(true);
+        setPanelOption("searchEnabled", true);
         host.log.info("settings panel search enabled");
         return {
             destroy: () => {
-                setSearchEnabled(false);
+                setPanelOption("searchEnabled", false);
                 host.log.info("settings panel search disabled");
             },
         };

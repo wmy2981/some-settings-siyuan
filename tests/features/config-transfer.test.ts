@@ -262,9 +262,13 @@ describe("plugin config import and export", () => {
             const {context} = action({exportConfigs: async () => ({})});
             await exportConfigs(context);
 
-            expect(dialogElement()!.querySelector(".b3-dialog__container")!.classList.contains("some-settings-layer"))
+            expect(
+                dialogElement()!.querySelector(".b3-dialog__container")!.classList.contains(
+                    "siyuan-settings-panel-layer",
+                ),
+            )
                 .toBe(true);
-            expect(document.getElementById("some-settings-layer-local-css")).not.toBeNull();
+            expect(document.getElementById("siyuan-settings-panel-layer-local-css")).not.toBeNull();
         });
 
         it("copy succeeds: a copied toast with a 3 second timeout, dialog stays open", async () => {

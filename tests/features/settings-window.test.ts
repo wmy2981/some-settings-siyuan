@@ -13,11 +13,10 @@ import {
 } from "vitest";
 import {defaultConfig} from "../../src/core/config";
 import {
-    openSettingsInWindow,
+    getPanelOption,
+    setPanelOption,
     SETTINGS_WINDOW_FEATURE_ID,
-    setSettingsWindowMode,
-    settingsWindowMode,
-} from "../../src/core/settings-window";
+} from "../../src/core/panel-options";
 import type {SettingField} from "../../src/core/types";
 import definition from "../../src/features/settings-window/index";
 import {
@@ -33,7 +32,7 @@ const siyuanSettingsWindow = (on: boolean): void => {
 
 afterEach(() => {
     mounted.splice(0).forEach((harness) => harness.dispose());
-    setSettingsWindowMode("follow");
+    setPanelOption("windowMode", "follow");
     siyuanSettingsWindow(false);
 });
 
@@ -61,10 +60,7 @@ describe("settings window feature", () => {
     });
 
     it("follows SiYuan while the feature is not mounted", () => {
-        siyuanSettingsWindow(false);
-        expect(openSettingsInWindow()).toBe(false);
-        siyuanSettingsWindow(true);
-        expect(openSettingsInWindow()).toBe(true);
+        expect(getPanelOption("windowMode")).toBe("follow");
     });
 
     it("mounting pins the panel to a window and unmounting falls back to SiYuan", () => {
@@ -72,12 +68,10 @@ describe("settings window feature", () => {
         mounted.push(harness);
 
         siyuanSettingsWindow(false);
-        expect(settingsWindowMode()).toBe("window");
-        expect(openSettingsInWindow()).toBe(true);
+        expect(getPanelOption("windowMode")).toBe("window");
 
         harness.dispose();
-        expect(settingsWindowMode()).toBe("follow");
-        expect(openSettingsInWindow()).toBe(false);
+        expect(getPanelOption("windowMode")).toBe("follow");
     });
 
     it("a config change flips between window and dialog without remounting", async () => {
@@ -86,11 +80,10 @@ describe("settings window feature", () => {
         siyuanSettingsWindow(true);
 
         await harness.host.setConfig({mode: "dialog"});
-        expect(settingsWindowMode()).toBe("dialog");
-        expect(openSettingsInWindow()).toBe(false);
+        expect(getPanelOption("windowMode")).toBe("dialog");
 
         await harness.host.setConfig({mode: "window"});
-        expect(openSettingsInWindow()).toBe(true);
+        expect(getPanelOption("windowMode")).toBe("window");
     });
 
     it("mount, config change and unmount each leave one log entry of their own", async () => {

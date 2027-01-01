@@ -5,13 +5,20 @@
  * 功能之间不互相依赖，跨功能协作一律经由 src/core/。
  */
 import type {
+    ConfirmDialogOptions,
+    DialogOptions,
+    InputDialogOptions,
+    MobileSheetDialogOptions,
+} from "@wmy2981/plugin-settings-panel-siyuan";
+import type {
+    Dialog,
+    ICommand,
+    IEventBusMap,
+    IPluginDockTab,
     Plugin,
     Protyle,
     subMenu,
     TEventBus,
-    IEventBusMap,
-    ICommand,
-    IPluginDockTab,
 } from "siyuan";
 import type {Logger} from "./log";
 
@@ -135,6 +142,16 @@ export interface FeatureActionContext {
      * 在设置面板所属窗口里显示一条 toast 提示（Electron 独立设置窗口下会落在设置窗口自身）。
      */
     showMessage(text: string, timeout?: number, type?: "info" | "error"): void;
+    /** 面板所属文档（兼容 Electron 独立设置窗口）。 */
+    readonly ownerDocument?: Document;
+    /** 在设置面板所属窗口里打开自定义对话框。 */
+    openDialog?(options: DialogOptions): Dialog;
+    /** 在设置面板所属窗口里打开移动端抽屉 / 桌面端弹窗。 */
+    openMobileSheetDialog?(options: MobileSheetDialogOptions): Dialog;
+    /** 在设置面板所属窗口里打开单输入框对话框。 */
+    openInputDialog?(options: InputDialogOptions): Dialog;
+    /** 在设置面板所属窗口里打开确认框。 */
+    confirm?(options: ConfirmDialogOptions): Dialog;
 }
 
 /**

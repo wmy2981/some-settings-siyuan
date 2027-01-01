@@ -13,10 +13,9 @@ import {
     it,
 } from "vitest";
 import {
-    isFlatLayout,
-    panelLayoutMode,
-    setPanelLayoutMode,
-} from "../../src/core/panel-mode";
+    getPanelOption,
+    setPanelOption,
+} from "../../src/core/panel-options";
 import definition from "../../src/features/settings-panel-layout/index";
 import {
     mountFeature,
@@ -27,7 +26,7 @@ const mounted: HostHarness[] = [];
 
 afterEach(() => {
     mounted.splice(0).forEach((harness) => harness.dispose());
-    setPanelLayoutMode("tabs");
+    setPanelOption("layout", "tabs");
 });
 
 describe("settings panel layout", () => {
@@ -37,18 +36,17 @@ describe("settings panel layout", () => {
     });
 
     it("the core flag starts on the tabbed layout", () => {
-        expect(panelLayoutMode()).toBe("tabs");
-        expect(isFlatLayout()).toBe(false);
+        expect(getPanelOption("layout")).toBe("tabs");
     });
 
     it("mounting switches to the flat layout and unmounting goes back to tabs", () => {
         const harness = mountFeature(definition, {config: {layout: "flat"}});
         mounted.push(harness);
 
-        expect(isFlatLayout()).toBe(true);
+        expect(getPanelOption("layout")).toBe("flat");
 
         harness.dispose();
-        expect(panelLayoutMode()).toBe("tabs");
+        expect(getPanelOption("layout")).toBe("tabs");
     });
 
     it("its single select is the switch: only the flat value counts as enabled", () => {

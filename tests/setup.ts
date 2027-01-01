@@ -11,6 +11,7 @@ import {
     beforeEach,
     vi,
 } from "vitest";
+import {resetPanelOptions} from "../src/core/panel-options";
 import {
     closeOpenSettings,
     mockState,
@@ -62,6 +63,7 @@ beforeEach(() => {
     window.siyuan = baseSiyuan() as unknown as typeof window.siyuan;
     window.open = vi.fn() as unknown as typeof window.open;
     resetMockState();
+    resetPanelOptions();
     // 被隔离的错误路径会打一堆日志，测试里只关心断言，不关心控制台的噪声
     vi.spyOn(console, "log").mockImplementation(() => undefined);
     vi.spyOn(console, "warn").mockImplementation(() => undefined);

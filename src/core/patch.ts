@@ -18,6 +18,10 @@
  *   `effectiveFeatures()`），存在任何错误就整份退回源码声明。
  * - **不写文件。** 补丁由用户自己创建与维护，插件不生成模板、不改内容、不监听变化。
  */
+import {
+    compareVersion,
+    parseVersion,
+} from "@wmy2981/plugin-settings-panel-siyuan";
 import type {Plugin} from "siyuan";
 import {createLogger} from "./log";
 import type {
@@ -27,10 +31,6 @@ import type {
     FeaturePatch,
 } from "./types";
 import {FEATURE_CATEGORIES} from "./types";
-import {
-    compareVersion,
-    parseVersion,
-} from "./version";
 import type {
     YamlMapping,
     YamlValue,

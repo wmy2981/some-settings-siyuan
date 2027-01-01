@@ -7,6 +7,10 @@ settings:
 importers:
 
   .:
+    dependencies:
+      '@wmy2981/plugin-settings-panel-siyuan':
+        specifier: latest
+        version: 0.2.0(siyuan@1.3.1)
     devDependencies:
       '@eslint/eslintrc':
         specifier: ^3.3.5
@@ -51,8 +55,8 @@ importers:
         specifier: ^0.35.5
         version: 0.35.5(@types/node@24.19.4)
       siyuan:
-        specifier: 1.3.0
-        version: 1.3.0
+        specifier: 1.3.1
+        version: 1.3.1
       tslib:
         specifier: ^2.9.1
         version: 2.9.1
@@ -770,6 +774,12 @@ packages:
   '@vitest/spy@5.1.2':
     resolution: {integrity: sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==}
 
+  '@wmy2981/plugin-settings-panel-siyuan@0.2.0':
+    resolution: {integrity: sha512-03Yg7Me0mPr7QfsJkddEWCr3WCZQvgM7Uen8XAUNmsR7+F7q6jdCbpQWM50VydSZTHYFNnAELHJwM/GUxGGjlg==}
+    engines: {node: '>=24.0.0'}
+    peerDependencies:
+      siyuan: '>=1.3.1'
+
   acorn-jsx@5.3.2:
     resolution: {integrity: sha512-rq9s+JNhf0IChjtDXxllJ7g41oZk5SlXtp0LHwyA5cejwn7vKmKp4pPri6YEePv2PU65sAsegbXtIinmDFDXgQ==}
     peerDependencies:
@@ -1292,8 +1302,8 @@ packages:
     resolution: {integrity: sha512-7++dFhtcx3353uBaq8DDR4NuxBetBzC7ZQOhmTQInHEd6bSrXdiEyzCvG07Z44UYdLShWUyXt5M/yhz8ekcb1A==}
     engines: {node: '>=8'}
 
-  siyuan@1.3.0:
-    resolution: {integrity: sha512-NiHoCjRzny3XXcYW9A0ae2UoVnN736gQ2L+woO4vHhAzLvPo/+la++Gpstmq/dmDUwAuh4eZMq+GuLOZ3Ak2Yg==}
+  siyuan@1.3.1:
+    resolution: {integrity: sha512-zWxJeCHHZ4ph/dF7v73k7DNEo58oLriC3AUIdJYW4TTwgHAWGs341AhFG8FQ/hPyNkKvl1cCezqEtwHD66O8CA==}
 
   source-map-js@1.2.4:
     resolution: {integrity: sha512-J7ZjMvHd9O1fcT/5V09QWaaSl2BbWx3F6O08spde82Namf9UB0GxRVIPiNbVsdKkoizHiSpTodo3vp2bAy91MA==}
@@ -2034,6 +2044,10 @@ snapshots:
 
   '@vitest/spy@5.1.2': {}
 
+  '@wmy2981/plugin-settings-panel-siyuan@0.2.0(siyuan@1.3.1)':
+    dependencies:
+      siyuan: 1.3.1
+
   acorn-jsx@5.3.2(acorn@8.19.0):
     dependencies:
       acorn: 8.19.0
@@ -2577,7 +2591,7 @@ snapshots:
 
   shebang-regex@3.0.0: {}
 
-  siyuan@1.3.0:
+  siyuan@1.3.1:
     dependencies:
       '@dop251/types-goja_nodejs-buffer': 0.0.0-20261204204235-85041cb04762
       '@dop251/types-goja_nodejs-global': 0.0.0-20261204204235-85041cb04762

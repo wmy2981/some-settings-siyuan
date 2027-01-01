@@ -13,6 +13,10 @@
  * 打开动作立刻落盘，面板上那个开关也跟着变（`updateConfig` 会同步控件）。
  */
 import {
+    isMobileFrontend,
+    preheatDialogLayer,
+} from "@wmy2981/plugin-settings-panel-siyuan";
+import {
     type Dialog,
     fetchSyncPost,
     getFrontend,
@@ -20,15 +24,11 @@ import {
 } from "siyuan";
 import {openSheetDialog} from "../../core/dialog";
 import {reportError} from "../../core/error";
-import {preheatDialogLayer} from "../../core/layer";
+import {escapeHtml} from "../../core/html";
 import {
     logInfo,
     logWarn,
 } from "../../core/log";
-import {
-    escapeHtml,
-    isMobileFrontend,
-} from "../../core/ui";
 import {
     ICON_CHANGED_EVENT,
     imageFromBase64,

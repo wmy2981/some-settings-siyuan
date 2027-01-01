@@ -9,6 +9,10 @@
  * 新增功能只要写进 `src/features/<id>/index.ts` 并在 `registry.ts` 登记，
  * 会自动被这里全部覆盖，不需要再加断言。
  */
+import {
+    compareVersion,
+    parseVersion,
+} from "@wmy2981/plugin-settings-panel-siyuan";
 import fs from "node:fs";
 import path from "node:path";
 import {
@@ -23,10 +27,6 @@ import type {
     FeatureDefinition,
     SettingField,
 } from "../../src/core/types";
-import {
-    compareVersion,
-    parseVersion,
-} from "../../src/core/version";
 
 const sourceDir = path.join(process.cwd(), "src", "features");
 const featureDirs = fs.readdirSync(sourceDir, {withFileTypes: true})

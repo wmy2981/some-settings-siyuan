@@ -340,6 +340,9 @@ export const openMobileSheetDialog = (options: Record<string, unknown>, ctor: ty
     return dialog;
 };
 
+/** 宿主的单输入框弹窗替身（`@wmy2981/plugin-settings-panel-siyuan` 运行期会导入它）。 */
+export const openInputDialog = (options: Record<string, unknown> = {}): Dialog => new Dialog(options);
+
 /** 内核同步请求；响应由 `mockState.fetchSyncPost` 决定。 */
 export const fetchSyncPost = (...args: unknown[]): Promise<unknown> => mockState.fetchSyncPost(...args);
 

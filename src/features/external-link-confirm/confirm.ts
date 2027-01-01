@@ -11,11 +11,13 @@
  * 同时用一个绕过标记让我们自己不再拦截第二次——跳转仍然是内核自己那条路。
  * 链接元素已经不在文档里（编辑器重绘过）时退回 `window.open`。
  */
+import {
+    isMobileFrontend as isMobile,
+    preheatDialogLayer,
+} from "@wmy2981/plugin-settings-panel-siyuan";
 import type {Dialog} from "siyuan";
 import {copyText} from "../../core/clipboard";
 import {openSheetDialog} from "../../core/dialog";
-import {isMobile} from "../../core/frontend";
-import {preheatDialogLayer} from "../../core/layer";
 import type {
     FeatureHost,
     FeatureInstance,

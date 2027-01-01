@@ -17,6 +17,11 @@ export default defineConfig({
     },
     test: {
         environment: "jsdom",
+        server: {
+            deps: {
+                inline: ["@wmy2981/plugin-settings-panel-siyuan"],
+            },
+        },
         include: ["tests/bench/**/*.bench.ts"],
         setupFiles: [pathOf("./tests/setup.ts")],
         pool: "forks",

@@ -12,9 +12,9 @@ import {
     it,
 } from "vitest";
 import {
-    isSearchEnabled,
-    setSearchEnabled,
-} from "../../src/core/search";
+    getPanelOption,
+    setPanelOption,
+} from "../../src/core/panel-options";
 import definition from "../../src/features/settings-search/index";
 import {
     mountFeature,
@@ -25,22 +25,22 @@ const mounted: HostHarness[] = [];
 
 afterEach(() => {
     mounted.splice(0).forEach((harness) => harness.dispose());
-    setSearchEnabled(false);
+    setPanelOption("searchEnabled", false);
 });
 
 describe("settings panel search", () => {
     it("the core flag starts off until the feature mounts", () => {
-        expect(isSearchEnabled()).toBe(false);
+        expect(getPanelOption("searchEnabled")).toBe(false);
     });
 
     it("mounting turns it on and unmounting turns it back off", () => {
         const harness = mountFeature(definition, {config: {enabled: true}});
         mounted.push(harness);
 
-        expect(isSearchEnabled()).toBe(true);
+        expect(getPanelOption("searchEnabled")).toBe(true);
 
         harness.dispose();
-        expect(isSearchEnabled()).toBe(false);
+        expect(getPanelOption("searchEnabled")).toBe(false);
     });
 
     it("its switch is on by default", () => {

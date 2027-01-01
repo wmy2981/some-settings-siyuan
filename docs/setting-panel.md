@@ -37,28 +37,22 @@
 
 ## 代码分层
 
-* **面板的代码分两层：`setting-dialog.ts` 只管生命周期与编排**（开关面板、订阅各功能的开关、
-  把子模块接起来），每块机制在 `src/core/panel/` 下一个文件，只通过 `SettingsPanel` 提供的一小圈
-  宿主能力（取对话框元素、取文案、按分类列功能……）访问面板，彼此不互相 import。
-  给面板加机制时先找对应的子模块，别往 `setting-dialog.ts` 里堆：
-  * `rows.ts`：行与页的标记 —— 拼行时打的类名 / 属性（`markLastRow` / `tagRows` 等）、
-    按功能分组（`rowsByFeature`）、显隐变化后的最后一行与子行收尾重算（`refreshLastRow` /
-    `refreshChildMarks`）；
-  * `render.ts`：把声明拼成页签与行的 HTML（`render()` / `featureBlockHtml()` / `fieldHtml()`），
-    不可用原因文案与外部提示行文案也在这里算；只拼 HTML、不绑事件；
-  * `actions.ts`：控件事件委托（`bindControls()`）与动作行的 `actionContext()`，动作行注册的
-    卸载回调由它持有；
-  * `edits.ts`：改完即落盘 —— 静默期合并写盘、在途改动不回显、失败后把控件改回磁盘值；
-  * `search-dom.ts`：搜索的 DOM 侧 —— 过滤显隐、高亮、滚动位置、快捷键、移动端页签栏的收起过渡；
-    匹配与高亮分段的纯逻辑仍在 `core/search.ts`；
-  * `collapse-dom.ts`：设置项折叠的 DOM 侧 —— 箭头、过渡动画、外部提示行增删后的主行结构同步；
-    折叠状态本身的持久化在 `core/collapse.ts`；
-  * `tabs.ts`：页签切换、滚进可见范围、记住上次的页签（`panel-state`）、移动端页签栏两端的渐隐标记；
-  * `swipe.ts`：移动端内容区左右滑动切换分类页签、双页跟手过渡与边界橡皮筋回弹；
-  * `layout.ts`：桌面端宽度与内边距、移动端抽屉内边距、视口轮询。
-
-  面板上的「不可用」条目显隐、外部接管状态同步与不可用配置的读回留在 `setting-dialog.ts`，
-  它们要同时牵动好几块，是编排的一部分。
+* **底层设置面板与分文件配置存储引擎由 `@wmy2981/plugin-settings-panel-siyuan` 提供**：
+  多页签/扁平化布局、独立设置窗口轮询与跨窗口桥接（`registerSettingsWindowBridge`）、全局搜索与高亮、
+  设置项折叠与动画、移动端新版页签交互与滑动切页、改完即落盘与写后读回校验、不可用条目灰显以及基础工具
+  （`MultiFileConfigStore`、`CollapseStateStore`、`preheatDialogLayer`、`openExternalLink`、`showMessageInDocument`、
+  前端与版本判定等）均直接复用该依赖，不再在仓库内重复维护 `src/core/panel/*` 与同名工具模块。
+* **本插件在 `src/core/` 中仅保留插件特有能力与适配层**：
+  * `src/core/setting-dialog.ts`：包装依赖包的 `SettingsPanel`（保留 `some-settings-panel` 类名前缀与
+    `feature-panel-state` 记忆文件名），补足 `.patch.yml` 的「已被用户禁用」原因区分、外部控制 API 的
+    接管锁定/捕获拦截/黄色提示行/实时同步与搜索高亮，以及与 6 项面板偏好功能的联动；
+  * `src/core/panel-options.ts`：集中管理「插件自身」页签 6 项面板偏好开关状态并驱动依赖包热更新；
+  * `src/core/config.ts`：包装依赖包的 `MultiFileConfigStore`，维持本插件小写连字符功能 id 规则与
+    `effectiveFeatures()` 动态 schema 校验；
+  * `src/core/patch.ts` / `src/core/yaml.ts` / `src/core/availability.ts`：用户级补丁 `.patch.yml` 与
+    `userDisabled` 来源判定；
+  * `src/core/external-api.ts`：面向其他思源插件的外部控制 API 与接管/提示状态管理；
+  * `src/core/log.ts` / `src/core/error.ts`：本插件分级日志（传入依赖包 `logger`）与统一错误隔离上报。
 
 ## 分类页签与布局
 

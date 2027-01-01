@@ -12,7 +12,7 @@
  * 只在 Electron 桌面端启用（`electron-desktop` 是 `desktop` 的子集）：浏览器里打开的桌面端
  * 与移动端不出现这个设置，面板按各自的默认排布。
  */
-import {setPanelLayoutMode} from "../../core/panel-mode";
+import {setPanelOption} from "../../core/panel-options";
 import {defineFeature} from "../../core/types";
 
 export default defineFeature({
@@ -37,11 +37,11 @@ export default defineFeature({
         },
     ],
     mount: (host) => {
-        setPanelLayoutMode("flat");
+        setPanelOption("layout", "flat");
         host.log.info("settings panel layout set to flat");
         return {
             destroy: () => {
-                setPanelLayoutMode("tabs");
+                setPanelOption("layout", "tabs");
                 host.log.info("settings panel layout set back to tabs");
             },
         };

@@ -7,8 +7,8 @@
  * 点击都走 `core/link.ts` 的同一个入口：面板自己画出来的按钮到不了内核那条路，
  * 这样本插件的「外链跳转前确认」才会像对待其它外链一样拦下它们。
  */
+import {openExternalLink} from "@wmy2981/plugin-settings-panel-siyuan";
 import manifest from "../../../plugin.json";
-import {openExternalLink} from "../../core/link";
 import {logInfo} from "../../core/log";
 
 /**

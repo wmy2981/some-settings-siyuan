@@ -6,6 +6,15 @@
  * 不是绝对性能指标。
  */
 import {
+    compareVersion,
+    fieldOf,
+    highlightSegments,
+    matchIndex,
+    parseVersion,
+    type SearchField,
+    type SearchIndex,
+} from "@wmy2981/plugin-settings-panel-siyuan";
+import {
     describe,
     it,
 } from "vitest";
@@ -17,15 +26,6 @@ import {
 import {categoryKey} from "../../src/core/i18n-key";
 import {FEATURES} from "../../src/core/registry";
 import {
-    fieldOf,
-    highlightSegments,
-    matchIndex,
-} from "../../src/core/search";
-import type {
-    SearchField,
-    SearchIndex,
-} from "../../src/core/search";
-import {
     addStyle,
     removeStylesOf,
 } from "../../src/core/style";
@@ -33,10 +33,6 @@ import type {
     FeatureConfig,
     SettingField,
 } from "../../src/core/types";
-import {
-    compareVersion,
-    parseVersion,
-} from "../../src/core/version";
 import enLocale from "../../src/i18n/en.json";
 import zhLocale from "../../src/i18n/zh-CN.json";
 import zhTWLocale from "../../src/i18n/zh-TW.json";
@@ -56,7 +52,7 @@ const staticField = (key: string): SearchField => fieldOf(zh[key], zhTW[key], en
 /** 面板实际会生成的那份索引（42 个功能、每个功能十几个字段）。 */
 const buildIndex = (): SearchIndex => {
     const categories: Record<string, SearchField> = {};
-    const features = FEATURES.map((feature) => {
+    const items = FEATURES.map((feature) => {
         feature.category.forEach((category) => {
             categories[category] = staticField(categoryKey(category));
         });
@@ -86,7 +82,7 @@ const buildIndex = (): SearchIndex => {
         });
         return {id: feature.id, fields};
     });
-    return {categories, features};
+    return {categories, items};
 };
 
 const SETTINGS: SettingField[] = [
@@ -156,7 +152,10 @@ describe("core hot paths", () => {
         rows.push(
             measure("parseVersion + compareVersion", () => {
                 const host = parseVersion("3.8.7-alpha.2");
-                compareVersion(host, parseVersion("3.8.7"));
+                const target = parseVersion("3.8.7");
+                if (host && target) {
+                    compareVersion(host, target);
+                }
             }, {iterations: 20_000}),
         );
 

@@ -12,9 +12,9 @@ import {
     it,
 } from "vitest";
 import {
-    isMobileNewTabBarEnabled,
-    setMobileNewTabBarEnabled,
-} from "../../src/core/mobile-tab-bar";
+    getPanelOption,
+    setPanelOption,
+} from "../../src/core/panel-options";
 import definition from "../../src/features/mobile-new-tab-bar/index";
 import {
     type HostHarness,
@@ -25,12 +25,12 @@ const mounted: HostHarness[] = [];
 
 afterEach(() => {
     mounted.splice(0).forEach((harness) => harness.dispose());
-    setMobileNewTabBarEnabled(false);
+    setPanelOption("mobileNewTabBar", false);
 });
 
 describe("mobile new tab bar", () => {
     it("off by default", () => {
-        expect(isMobileNewTabBarEnabled()).toBe(false);
+        expect(getPanelOption("mobileNewTabBar")).toBe(false);
     });
 
     it("is scoped to mobile frontend only", () => {
@@ -41,10 +41,10 @@ describe("mobile new tab bar", () => {
         const harness = mountFeature(definition, {config: {enabled: true}});
         mounted.push(harness);
 
-        expect(isMobileNewTabBarEnabled()).toBe(true);
+        expect(getPanelOption("mobileNewTabBar")).toBe(true);
 
         harness.dispose();
-        expect(isMobileNewTabBarEnabled()).toBe(false);
+        expect(getPanelOption("mobileNewTabBar")).toBe(false);
     });
 
     it("mount and unmount each leave one log entry of their own", () => {

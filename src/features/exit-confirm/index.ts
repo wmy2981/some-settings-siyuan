@@ -8,7 +8,7 @@
  * 「适用端」这个下拉就是它的开关：「禁用」即不运行；选了只在另一端的选项时，
  * 这一端根本不挂载，所以它没有独立的 enabled 开关。
  */
-import {isMobile} from "../../core/frontend";
+import {isMobileFrontend as isMobile} from "@wmy2981/plugin-settings-panel-siyuan";
 import {defineFeature} from "../../core/types";
 import {mountExitConfirm} from "./confirm";
 

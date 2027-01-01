@@ -294,7 +294,7 @@ describe("settings panel external control integration", () => {
         expect(host.files.has(EXTERNAL_NOTICES_STORAGE)).toBe(true);
         let view = showPanel();
         expect(view.qa("[data-ss-external-notice]")).toHaveLength(1);
-        (view.q('[data-ss-button="alpha::run"]') as HTMLElement).click();
+        (view.q('[data-psp-button="alpha::run"]') as HTMLElement).click();
         await vi.waitFor(() => expect(context).toBeDefined());
         serveDirListing(host);
         await expect(context!.clearAllConfigs()).resolves.toBeUndefined();
@@ -307,7 +307,7 @@ describe("settings panel external control integration", () => {
         expect(host.files.has(EXTERNAL_NOTICES_STORAGE)).toBe(true);
         view = showPanel();
         expect(view.qa("[data-ss-external-notice]")).toHaveLength(1);
-        (view.q('[data-ss-button="alpha::run"]') as HTMLElement).click();
+        (view.q('[data-psp-button="alpha::run"]') as HTMLElement).click();
         await vi.waitFor(() => expect(context).toBeDefined());
         await expect(context!.importConfigs({alpha: {enabled: false, label: "imported"}})).resolves.toMatchObject({
             applied: ["alpha"],
@@ -319,7 +319,7 @@ describe("settings panel external control integration", () => {
         context = undefined;
         await api.enableFeature("helper-plugin", "alpha", {reason: "Notice 3"});
         view = showPanel();
-        (view.q('[data-ss-button="alpha::run"]') as HTMLElement).click();
+        (view.q('[data-psp-button="alpha::run"]') as HTMLElement).click();
         await vi.waitFor(() => expect(context).toBeDefined());
         await context!.updateConfig("alpha", {label: "updated"});
         expect(host.files.has(EXTERNAL_NOTICES_STORAGE)).toBe(false);
@@ -335,7 +335,7 @@ describe("settings panel external control integration", () => {
             alpha: {enabled: false, label: "initial"},
         });
         const {q} = showPanel();
-        const input = q<HTMLInputElement>('[data-ss-text="alpha::label"]') as HTMLInputElement;
+        const input = q<HTMLInputElement>('[data-psp-text="alpha::label"]') as HTMLInputElement;
         input.value = "unsaved draft";
         fire(input, "input");
 
@@ -376,7 +376,7 @@ describe("settings panel external control integration", () => {
 
         api.releaseAll("synthetic-plugin-b");
         expect(secondView.qa("[data-ss-external-notice]")).toHaveLength(0);
-        expect((secondView.q('[data-ss-switch="alpha::enabled"]') as HTMLInputElement).disabled).toBe(false);
+        expect((secondView.q('[data-psp-switch="alpha::enabled"]') as HTMLInputElement).disabled).toBe(false);
     });
 });
 

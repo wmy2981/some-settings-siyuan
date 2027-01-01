@@ -11,11 +11,11 @@ import {
 } from "vitest";
 import {ConfigStore} from "../../src/core/config";
 import {setDetailedLogging} from "../../src/core/log";
+import {setPanelOption} from "../../src/core/panel-options";
 import {
     activeFeatures,
     effectiveFeatures,
 } from "../../src/core/registry";
-import {setSearchEnabled} from "../../src/core/search";
 import {SettingsPanel} from "../../src/core/setting-dialog";
 import enLocale from "../../src/i18n/en.json";
 import zhLocale from "../../src/i18n/zh-CN.json";
@@ -65,7 +65,7 @@ const openPanel = async (): Promise<{panel: SettingsPanel; host: BenchHost; inpu
     const panel = new SettingsPanel({plugin: host.asPlugin(), store, features, allFeatures: effectiveFeatures()});
     panel.show();
     const root = mockState.settings[mockState.settings.length - 1]?.dialog?.element as HTMLElement | undefined;
-    const input = root?.querySelector<HTMLInputElement>("[data-ss-search]") as HTMLInputElement | undefined;
+    const input = root?.querySelector<HTMLInputElement>("[data-psp-search]") as HTMLInputElement | undefined;
     if (!input) {
         throw new Error("the benchmark panel did not open");
     }
@@ -81,7 +81,7 @@ describe("settings panel", () => {
     it("prints the benchmark table", async () => {
         setDetailedLogging(false);
         // 基准直接建面板、不经过功能装载器：把搜索按默认开启的状态打开，量的才是真实面板
-        setSearchEnabled(true);
+        setPanelOption("searchEnabled", true);
         const rows: BenchRow[] = [];
 
         // 打开 / 关闭一次面板：包含拼行、innerHTML、绑定控件、恢复页签

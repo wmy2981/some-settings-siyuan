@@ -9,18 +9,17 @@ import {
     it,
     vi,
 } from "vitest";
+import {ConfigStore} from "../../src/core/config";
 import {
     COLLAPSE_FEATURE_ID,
-    COLLAPSE_STATE_STORAGE,
-    CollapseStateStore,
-    isCollapseEnabled,
-    isDefaultCollapsed,
-    setCollapseMode,
-} from "../../src/core/collapse";
-import {ConfigStore} from "../../src/core/config";
-import {SettingsPanel} from "../../src/core/setting-dialog";
+    getPanelOption,
+    setPanelOption,
+} from "../../src/core/panel-options";
+import {
+    PANEL_CLASS,
+    SettingsPanel,
+} from "../../src/core/setting-dialog";
 import {defineFeature} from "../../src/core/types";
-import {COLLAPSED_CHILD_CLASS} from "../../src/core/ui";
 import settingsCollapse from "../../src/features/settings-collapse";
 import {
     collapseAllFeatures,
@@ -85,11 +84,14 @@ const flushMicrotasks = async (): Promise<void> => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 };
 
+const COLLAPSED_CHILD_CLASS = `${PANEL_CLASS}__child--collapsed`;
+const COLLAPSE_STATE_STORAGE = "collapse-state";
+
 describe("settings-collapse feature", () => {
     afterEach(() => {
         mockState.settings.slice().forEach((setting) => setting.close());
         mockState.messages.length = 0;
-        setCollapseMode("expanded");
+        setPanelOption("collapseMode", "expanded");
     });
 
     it("has expected id, category, defaultOn=true, default=collapsed, and isEnabled predicate", () => {
@@ -109,18 +111,15 @@ describe("settings-collapse feature", () => {
     it("applies collapsed/expanded modes on mount & config change and disables collapse on destroy", async () => {
         const harness = createHost(settingsCollapse, {config: {defaultState: "collapsed"}});
         const instance = settingsCollapse.mount?.(harness.host);
-        expect(isCollapseEnabled()).toBe(true);
-        expect(isDefaultCollapsed()).toBe(true);
+        expect(getPanelOption("collapseMode")).toBe("collapsed");
 
         await harness.host.setConfig({defaultState: "expanded"});
-        expect(isCollapseEnabled()).toBe(true);
-        expect(isDefaultCollapsed()).toBe(false);
+        expect(getPanelOption("collapseMode")).toBe("expanded");
 
         if (instance && typeof instance === "object" && "destroy" in instance) {
             instance.destroy?.();
         }
-        expect(isCollapseEnabled()).toBe(false);
-        expect(isDefaultCollapsed()).toBe(false);
+        expect(getPanelOption("collapseMode")).toBe("disabled");
     });
 
     it("collapseAllFeatures and expandAllFeatures call context and show toast notices", async () => {
@@ -167,30 +166,26 @@ describe("settings-collapse feature", () => {
         const host = new FakePlugin();
         const plugin = host as unknown as Plugin;
         const store = new ConfigStore(plugin);
-        const collapseStore = new CollapseStateStore(plugin);
-        await store.register(demoFeature);
-        await store.register(settingsCollapse);
-        await collapseStore.load();
-
+        setPanelOption("collapseMode", "expanded");
         const panel = new SettingsPanel({
             plugin,
             store,
             features: [demoFeature, settingsCollapse],
             allFeatures: [demoFeature, settingsCollapse],
-            collapseStore,
         });
+        await panel.collapseStore.load();
         panel.show();
         await flushMicrotasks();
 
         const root = mockState.settings[mockState.settings.length - 1]!.dialog!.element;
         const demoChild = root.querySelector<HTMLElement>(
-            '[data-ss-feature="demo-feature"].some-settings-panel__child',
+            '[data-psp-item="demo-feature"].some-settings-panel__child',
         )!;
         const collapseAllBtn = root.querySelector<HTMLButtonElement>(
-            '[data-ss-button="settings-collapse::collapseAll"]',
+            '[data-psp-button="settings-collapse::collapseAll"]',
         )!;
         const expandAllBtn = root.querySelector<HTMLButtonElement>(
-            '[data-ss-button="settings-collapse::expandAll"]',
+            '[data-psp-button="settings-collapse::expandAll"]',
         )!;
         expect(demoChild.classList.contains(COLLAPSED_CHILD_CLASS)).toBe(false);
 
@@ -199,7 +194,7 @@ describe("settings-collapse feature", () => {
 
         expect(demoChild.classList.contains(COLLAPSED_CHILD_CLASS)).toBe(true);
         const selfChild = root.querySelector<HTMLElement>(
-            '[data-ss-feature="settings-collapse"].some-settings-panel__child',
+            '[data-psp-item="settings-collapse"].some-settings-panel__child',
         )!;
         expect(selfChild.classList.contains(COLLAPSED_CHILD_CLASS)).toBe(false);
         expect(host.files.get(COLLAPSE_STATE_STORAGE)).toEqual({
@@ -207,13 +202,13 @@ describe("settings-collapse feature", () => {
         });
 
         // 禁用折叠后批量按钮同步禁用且所有子行展开
-        setCollapseMode("disabled");
+        setPanelOption("collapseMode", "disabled");
         expect(collapseAllBtn.disabled).toBe(true);
         expect(expandAllBtn.disabled).toBe(true);
         expect(demoChild.classList.contains(COLLAPSED_CHILD_CLASS)).toBe(false);
 
         // 重新启用后批量按钮恢复可用，点击全部展开生效
-        setCollapseMode("expanded");
+        setPanelOption("collapseMode", "expanded");
         expect(collapseAllBtn.disabled).toBe(false);
         expect(expandAllBtn.disabled).toBe(false);
 

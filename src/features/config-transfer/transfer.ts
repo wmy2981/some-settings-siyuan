@@ -10,18 +10,20 @@
  * 导入成功后必须重新载入前端：导入是一次整体替换，面板此刻还开着、上面显示的是导入之前的值，
  * 已经挂载的功能也不会自己按新配置重来。重新载入是让面板、各功能与磁盘重新对齐的唯一可靠做法。
  */
+import {
+    isMobileFrontend as isMobile,
+    preheatDialogLayer,
+} from "@wmy2981/plugin-settings-panel-siyuan";
 import {showMessage} from "siyuan";
 import {copyText} from "../../core/clipboard";
 import {openSheetDialog} from "../../core/dialog";
 import {reportError} from "../../core/error";
-import {isMobile} from "../../core/frontend";
-import {preheatDialogLayer} from "../../core/layer";
+import {escapeHtml} from "../../core/html";
 import {
     logInfo,
     logWarn,
 } from "../../core/log";
 import type {FeatureActionContext} from "../../core/types";
-import {escapeHtml} from "../../core/ui";
 import {parseImport} from "./parse";
 
 /** 重新载入前的等待：让结果提示先显示出来，用户能确认这一步做完了。 */

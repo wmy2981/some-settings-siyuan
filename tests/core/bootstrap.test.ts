@@ -52,6 +52,7 @@ vi.mock("../../src/core/setting-dialog", () => ({
     SettingsPanel: class FakePanel {
         shown = false;
         disposed = false;
+        collapseStore = {load: vi.fn(async () => undefined)};
 
         constructor() {
             hoisted.panels.push(this);
@@ -332,7 +333,10 @@ describe("error isolation", () => {
 
         expect(manager.store.get("broken")).toEqual({enabled: false});
         expect(vi.mocked(console.warn)).toHaveBeenCalledWith(
-            expect.stringContaining(`${TAG}core.config] WARN cannot read feature-broken`),
+            expect.stringContaining(`${TAG}core.config] WARN`),
+        );
+        expect(vi.mocked(console.warn)).toHaveBeenCalledWith(
+            expect.stringContaining("cannot read feature-broken"),
         );
         expect(ok).toHaveBeenCalledTimes(1);
     });
