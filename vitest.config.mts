@@ -38,6 +38,12 @@ export default defineConfig({
     },
     test: {
         environment: "jsdom",
+        // 依赖包内部直接 import "siyuan"，必须内联进 Vite 转换管线才能命中上面的 mock alias。
+        server: {
+            deps: {
+                inline: ["@wmy2981/plugin-settings-panel-siyuan"],
+            },
+        },
         // 文件清单只由两个 project 各自声明：这里的 include 会被子 project 继承并拼接。
         include: [],
         setupFiles: [pathOf("./tests/setup.ts")],

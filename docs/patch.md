@@ -65,7 +65,7 @@ features:
     minAppVersion: "3.8.7"
     maxAppVersion: "3.9.0"
 
-  # Remove both restrictions from the source, including the frontend one
+  # Remove the frontend restriction from the source and state explicitly that there is no upper version bound
   mobile-console-log:
     frontends: null
     maxAppVersion: null
@@ -167,9 +167,10 @@ feature id or i18n key: that entry is skipped, see above.) The reasons include:
 When that happens:
 
 * the plugin starts as usual — settings entry, settings panel and every other feature keep working.
-  a broken patch never blocks anything.
-* with detailed logging turned on, the console shows one `WARN` with the reason (the file content is
-  never echoed).
+  A broken patch never blocks anything.
+* if "Detailed log output" is already on when the plugin loads, the console shows one `WARN` with the
+  reason (the file content is never echoed); if you turn detailed logging on afterwards, reload the
+  plugin to see it.
 * after every successful opening of the plugin's settings panel a non-blocking message tells you the
   patch is invalid. The patch has no row in the panel, so without that message you would only find out
   by reading the console.
@@ -178,9 +179,11 @@ When that happens:
 
 ## Maintenance boundaries
 
-* "Export configuration", "Import configuration" and "Clear this plugin's configuration" only touch
-  `feature-*` configuration files and internal plugin state files (`collapse-state`, `external-notices`).
-  they do **not** include `.patch.yml` and never modify it.
+* "Export configuration" exports only the `feature-*` configuration files; "Import configuration"
+  writes only `feature-*` files and clears the change notices left by other plugins
+  (`external-notices`); "Clear this plugin's configuration" deletes `feature-*` files, the panel
+  collapse state (`collapse-state`) and `external-notices`. None of them includes `.patch.yml`, and
+  they never modify it.
 * Uninstalling the plugin deletes nothing in the plugin storage directory: `.patch.yml` and every
   feature's configuration stay in place and apply again after a reinstall.
 * The panel and its search never show the patch itself: no row, no control, no path, no content, no

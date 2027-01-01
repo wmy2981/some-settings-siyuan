@@ -16,7 +16,6 @@ import type {Plugin} from "siyuan";
 
 const TARGET = "some-settings-siyuan";
 const READY_EVENT = "some-settings-siyuan:ready";
-const UNLOAD_EVENT = "some-settings-siyuan:unload";
 
 interface SomeSettingsApi {
     readonly version: number;
@@ -69,7 +68,7 @@ export default class MyPlugin extends Plugin {
     };
 
     onload() {
-        window.addEventListener("some-settings-siyuan:ready", this.onReady);
+        window.addEventListener(READY_EVENT, this.onReady);
         // plugin.api is already available even while some-settings-siyuan is still running onload;
         // async methods wait for initialization automatically.
         const api = getSomeSettingsApi(this);
@@ -90,7 +89,7 @@ export default class MyPlugin extends Plugin {
     }
 
     onunload() {
-        window.removeEventListener("some-settings-siyuan:ready", this.onReady);
+        window.removeEventListener(READY_EVENT, this.onReady);
         getSomeSettingsApi(this)?.releaseAll(this);
     }
 }
@@ -109,7 +108,7 @@ export default class MyPlugin extends Plugin {
 
 * Writes the target feature's config file and applies immediately (mounting or unmounting the feature).
 * The feature's title, description and yellow notice stay crisp and readable in the settings panel, while **all controls
-  under that feature are disabled and grayed out**.
+  under that feature (except the collapse/expand arrow) are disabled and grayed out**.
 * A persistent yellow notice row is displayed as the last child row of the feature (even if the config value was already
   the same).
 * **Takeover locks are runtime-only (in memory)**: your plugin should declare its takeover on each startup and call
@@ -139,13 +138,13 @@ on it automatically.
 
 Parameters:
 
-| Field       | Type                                               | Required | Description                                                                                       |
-| ----------- | -------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------- |
-| `caller`    | `string \| { name: string; displayName?: string }` | Yes      | Caller plugin name, or a SiYuan `Plugin` instance (live `displayName` is preferred when present)  |
-| `featureId` | `string`                                           | Yes      | Target feature id (matches `src/features/<id>`, e.g. `"modal-blur"`)                              |
-| `enabled`   | `boolean \| string`                                | Yes      | `true` / `false` for boolean switches; `false` (off) or a valid option string for select switches |
-| `takeover`  | `boolean`                                          | No       | Whether to lock controls, default `false`                                                         |
-| `reason`    | `string \| Partial<Record<string, string>>`        | No       | Optional reason appended to the localized notice; accepts a string or language-keyed map          |
+| Field       | Type                                               | Required | Description                                                                                                                                             |
+| ----------- | -------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `caller`    | `string \| { name: string; displayName?: string }` | Yes      | Caller plugin name, or a SiYuan `Plugin` instance (the panel prefers the host's live `displayName`, then the passed `displayName`, then the name)       |
+| `featureId` | `string`                                           | Yes      | Target feature id (matches `src/features/<id>`, e.g. `"modal-blur"`)                                                                                    |
+| `enabled`   | `boolean \| string`                                | Yes      | `true` / `false` for boolean switches; for select switches `false` (off), `true` (only when exactly one enabled option exists) or a valid option string |
+| `takeover`  | `boolean`                                          | No       | Whether to lock controls, default `false`                                                                                                               |
+| `reason`    | `string \| Partial<Record<string, string>>`        | No       | Optional reason appended to the localized notice; accepts a string or language-keyed map                                                                |
 
 Success response:
 
@@ -176,7 +175,7 @@ Failure response:
         | "invalid-value"   // Wrong value type or unknown select option
         | "readonly"        // SiYuan is in read-only or publish mode
         | "conflict"        // Conflicts with an active takeover by another plugin
-        | "write-failed"    // Save or read-back verification failed
+        | "write-failed"    // Save or read-back verification failed, or the change was dropped by a bulk clear/import in progress
         | "disposed",       // This plugin has been unloaded
     message: string,
     holders?: string[],     // Active takeover holder names when code is "conflict"

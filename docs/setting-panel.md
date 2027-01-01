@@ -6,59 +6,58 @@
 ## 宿主集成与打开方式
 
 * **面板走思源原生的 `Setting`**：对话框（标题、正文区、动作区、关闭方式）全部由宿主创建，
-  插件只在 `setting.open()` 返回后往正文里填自己的面板。这样移动端不需要插件做任何事 ——
+  依赖包的 `SettingsPanel` 只在 `setting.open()` 返回后往正文里填面板。这样移动端不需要插件做任何事 ——
   宿主在 `Setting.open()` 内部用 `AdaptiveDialog`（旧版叫 `MobileDialog`）渲染，插件设置就自动变成底部抽屉：
   抓手、拖动、遮罩、返回键、可视视口与键盘避让都由宿主接管，插件不复制任何一套。
-  桌面端仍是居中弹窗。仓库固定的 `siyuan@1.3.0` 类型里还没有 `setting.dialog` / `setting.close()` /
-  `openInWindow`（较新的 petal 已经声明），所以只在 `setting-dialog.ts`（生命周期与编排）里做一处窄类型扩展
-  （`SettingOptions` / `SettingWithDialog` / `createSetting()`），不要扩散成全局断言；
-  升级 SDK 后把这处扩展删掉。
+  桌面端仍是居中弹窗。仓库固定的 `siyuan@1.3.1` 类型已经声明了 `setting.dialog` / `setting.close()` /
+  `openInWindow` / `openMobileSheetDialog`，所以本仓库不做任何类型扩展：打开、独立窗口轮询与跨窗口
+  桥接全在依赖包里，升级 SDK 时这里没有需要清理的断言。
 * **打开方式默认跟随用户设置**：思源自己的「设置 - 应用 - 常规 - 在独立窗口中打开设置界面」
   （`window.siyuan.config.system.settingsWindow`，仅桌面 Electron 客户端）勾上时，
   面板按 `Setting({openInWindow: true})` 开到独立原生窗口里；没勾、或者旧宿主没有这个设置时
   仍是弹窗。用户也可以在「插件自身」页签的 `settings-window` 功能里固定成「独立窗口」或
-  「非独立（弹窗）」，不再看思源那边的开关。判定只有一处：`core/settings-window.ts` 的
-  `openSettingsInWindow()`，**每次打开现读**（所以改完是下次打开生效），跟着用户随时切换。
-  那个功能的下拉就是开关：选「跟随思源」时不挂载，挂载时才把模式写进核心，卸载即退回跟随。
+  「非独立（弹窗）」，不再看思源那边的开关。判定只有一处：`core/panel-options.ts` 里的
+  `windowMode`，**每次打开现读**（`show()` 先 `syncAllPanelOptions()` 再交给依赖包的
+  `setWindowMode()`，所以改完是下次打开生效），跟着用户随时切换。
+  那个功能的下拉就是开关：选「跟随思源」时不挂载，挂载时才把模式写进 `panel-options`，卸载即退回跟随。
   非桌面端由宿主兜底 —— `Setting.open()` 只在 desktop 前端才真的开窗，固定成独立窗口在移动端与
   浏览器上仍是弹窗。
   设置窗口模式下 `Setting.close()` 还会替插件收掉那个窗口，关窗时宿主的销毁回调与弹窗一致，
   所以「关面板补写静默期改动」那条路径不用另写一份。除此之外还有三点与弹窗不同：
   * `Setting.open()` **异步**给出对话框：它只请宿主去开窗，那个窗口启动完（加载语言、外观与插件）
-    才回调挂载，主窗口这边这时才有 `setting.dialog`。所以 `show()` 拿不到对话框且确实请求了窗口时
-    走 `waitForWindowDialog()` 轮询等它（50ms 一次，30 秒等不到就 `reportError` + `close()` 收掉这次打开）；
+    才回调挂载，主窗口这边这时才有 `setting.dialog`。所以依赖包的 `show()` 拿不到对话框且确实请求了窗口时
+    走 `waitForWindowDialog()` 轮询等它（50ms 一次，30 秒等不到就上报并 `close()` 收掉这次打开）；
   * 对话框在**另一个窗口的文档**里，面板样式表、入场图层预热、搜索快捷键、按需补建的正文区
-    都必须按 `dialog.element.ownerDocument` 落位（`ensurePanelCss(doc)`、`preheatDialogLayer(dialog)`、
-    `releaseSearchKeys()`，`ensureRegion()` 与高亮的文本节点也取 `ownerDocument`）。照着插件所属窗口的
-    `document` 写就整段落空：面板变成没有样式的裸标记，`Ctrl/Cmd + F` 也拦不到。宿主给插件设置窗口的
-    文档里同样要求「避免依赖所属窗口的 document 查询或样式」；
+    都必须按 `dialog.element.ownerDocument` 落位（依赖包内部按它注入样式、挂 `preheatDialogLayer(dialog)`、
+    绑搜索快捷键，高亮的文本节点也取 `ownerDocument`）。本插件在 `setting-dialog.ts` 里跟着 `onRender`
+    回调给的 `ownerDocument` 做同样的事。照着插件所属窗口的 `document` 写就整段落空：面板变成没有样式的
+    裸标记，`Ctrl/Cmd + F` 也拦不到。宿主给插件设置窗口的文档里同样要求「避免依赖所属窗口的
+    document 查询或样式」；
   * 宽度不归插件管：宿主给 `.b3-dialog` 加了 `--window` 并把容器铺满窗口，`applyDesktopLayout()` 只把
     正文区内边距清零，不再量视口写宽度、也不起视口轮询。
 
 ## 代码分层
 
-* **面板的代码分两层：`setting-dialog.ts` 只管生命周期与编排**（开关面板、订阅各功能的开关、
-  把子模块接起来），每块机制在 `src/core/panel/` 下一个文件，只通过 `SettingsPanel` 提供的一小圈
-  宿主能力（取对话框元素、取文案、按分类列功能……）访问面板，彼此不互相 import。
-  给面板加机制时先找对应的子模块，别往 `setting-dialog.ts` 里堆：
-  * `rows.ts`：行与页的标记 —— 拼行时打的类名 / 属性（`markLastRow` / `tagRows` 等）、
-    按功能分组（`rowsByFeature`）、显隐变化后的最后一行与子行收尾重算（`refreshLastRow` /
-    `refreshChildMarks`）；
-  * `render.ts`：把声明拼成页签与行的 HTML（`render()` / `featureBlockHtml()` / `fieldHtml()`），
-    不可用原因文案与外部提示行文案也在这里算；只拼 HTML、不绑事件；
-  * `actions.ts`：控件事件委托（`bindControls()`）与动作行的 `actionContext()`，动作行注册的
-    卸载回调由它持有；
-  * `edits.ts`：改完即落盘 —— 静默期合并写盘、在途改动不回显、失败后把控件改回磁盘值；
-  * `search-dom.ts`：搜索的 DOM 侧 —— 过滤显隐、高亮、滚动位置、快捷键、移动端页签栏的收起过渡；
-    匹配与高亮分段的纯逻辑仍在 `core/search.ts`；
-  * `collapse-dom.ts`：设置项折叠的 DOM 侧 —— 箭头、过渡动画、外部提示行增删后的主行结构同步；
-    折叠状态本身的持久化在 `core/collapse.ts`；
-  * `tabs.ts`：页签切换、滚进可见范围、记住上次的页签（`panel-state`）、移动端页签栏两端的渐隐标记；
-  * `swipe.ts`：移动端内容区左右滑动切换分类页签、双页跟手过渡与边界橡皮筋回弹；
-  * `layout.ts`：桌面端宽度与内边距、移动端抽屉内边距、视口轮询。
-
-  面板上的「不可用」条目显隐、外部接管状态同步与不可用配置的读回留在 `setting-dialog.ts`，
-  它们要同时牵动好几块，是编排的一部分。
+* **底层设置面板与分文件配置存储引擎由 `@wmy2981/plugin-settings-panel-siyuan` 提供**：
+  多页签/扁平化布局、独立设置窗口轮询与跨窗口桥接（`registerSettingsWindowBridge`）、全局搜索与高亮、
+  设置项折叠与动画、移动端新版页签交互与滑动切页、改完即落盘与写后读回校验、不可用条目灰显以及基础工具
+  （`MultiFileConfigStore`、`CollapseStateStore`、`preheatDialogLayer`、`openExternalLink`、`showMessageInDocument`、
+  前端与版本判定等）均直接复用该依赖。下面各节描述的布局、搜索、折叠、页签栏等**机制与取舍都活在
+  依赖包里**（配置项见其 `dist/index.d.ts` 的 `SettingsPanelOptions`），本仓库只负责把功能声明映射成
+  条目并补足插件特有的部分；文中的类名都带本插件的前缀 `some-settings-panel__*`
+  （由 `createPanelClasses(PANEL_CLASS)` 生成）。
+* **本插件在 `src/core/` 中仅保留插件特有能力与适配层**：
+  * `src/core/setting-dialog.ts`：包装依赖包的 `SettingsPanel`（保留 `some-settings-panel` 类名前缀与
+    `feature-panel-state` 记忆文件名），把功能声明映射成面板条目（`buildItems()` / `mapField()`），
+    补足 `.patch.yml` 的「已被用户禁用」原因区分、外部控制 API 的
+    接管锁定/捕获拦截/黄色提示行/实时同步与搜索高亮，以及与 6 项面板偏好功能的联动；
+  * `src/core/panel-options.ts`：集中管理「插件自身」页签 6 项面板偏好开关状态并驱动依赖包热更新；
+  * `src/core/config.ts`：包装依赖包的 `MultiFileConfigStore`，维持本插件小写连字符功能 id 规则与
+    `effectiveFeatures()` 动态 schema 校验；
+  * `src/core/patch.ts` / `src/core/yaml.ts` / `src/core/availability.ts`：用户级补丁 `.patch.yml` 与
+    `userDisabled` 来源判定；
+  * `src/core/external-api.ts`：面向其他思源插件的外部控制 API 与接管/提示状态管理；
+  * `src/core/log.ts` / `src/core/error.ts`：本插件分级日志（传入依赖包 `logger`）与统一错误隔离上报。
 
 ## 分类页签与布局
 
@@ -66,15 +65,16 @@
   默认「多页签」）：多页签 —— 下面这一整节描述的结构；扁平化 —— 不分页签，全部功能按分类顺序
   平铺在一列里，分类名作为分组小标题，就是**搜索结果的排布**，只是不过滤。
   * 扁平化不渲染任何页签导航（桌面端左侧栏、移动端顶部页签栏都不出现），每一页都留在文档流里
-    （不带 `fn__none`），分组标题（`searchGroupHtml`）平时也不再收起；滚动与内边距复用搜索结果那段 CSS
+    （不带 `fn__none`），分组标题行平时也不再收起；滚动与内边距复用搜索结果那段 CSS
     （`--flat` 与 `--search` 写在同一组选择器里）。搜索照旧可用 —— 它仍然只是过滤与高亮，
     只是清空时要把分组标题按布局恢复（扁平化下不能收回去），也不能再去激活某个页签。
-  * 扁平化下没有「当前页签」：`render()` 返回 `undefined`，恢复上次页签（`restoreTab()`）直接跳过 ——
-    否则它会把其它分类整页藏起来；关面板时也不写 `panel-state`。切回多页签时回到切走之前那一页
-    （`PanelTabs` 记的 `lastTab`）。
-  * **改完当场重排**：布局是模块级标记（`core/panel-mode.ts`），面板订阅它，切换时先把静默期里的输入
-    补写落盘，再整块重画 —— 两种布局的 DOM 结构不同（页签导航在不在、每一页是否留在文档流里），
-    不就地改类名；搜索状态属于旧 DOM，一并清掉。
+* 扁平化下没有「当前页签」：依赖包的 `currentTab` 是 `undefined`，恢复上次页签直接跳过 ——
+  否则它会把其它分类整页藏起来；关面板时也不写 `feature-panel-state`。切回多页签时回到切走之前那一页
+  （依赖包自己记着）。
+* **改完当场重排**：布局存在 `core/panel-options.ts` 的 `layout` 里，`SettingsPanel` 订阅它，经依赖包的
+  `setLayout()` 切换时先把静默期里的输入
+  补写落盘，再整块重画 —— 两种布局的 DOM 结构不同（页签导航在不在、每一页是否留在文档流里），
+  不就地改类名；搜索状态属于旧 DOM，一并清掉。
 * **页签结构，每页只有一层**：分类按功能**作用到的思源原生功能**划分（人工智能 / 编辑器 /
   文档树 / 外观 / 连接 / 设置 / 集市 / 插件自身），一个分类一个页签，
   没有内容的不出现；页签内容直接是设置行，**任何形式的嵌套分组都不允许**。
@@ -83,7 +83,7 @@
   `SettingField` 因此也没有 `group` 型 —— 从类型上就写不出层级。
   一个功能可以同时属于多个分类（声明里的 `category` 写数组）：它在每个分类的页签里各渲染一份
   完整的设置行，配置、开关与挂载仍然只有一份。行里的动作按钮因此也会有几份，
-  `core/click.ts` 的守卫按**动作**记，点了这边再切页签点那边不会跑第二遍。
+  依赖包 `PendingClickGuard` 的守卫按**动作**记，点了这边再切页签点那边不会跑第二遍。
   只在**同一个原生界面确实由几个分类各管一半**时才这么写；拿它当「让功能更好找」的手段，
   就又回到了这段开头反对的那种划分方式。
 * 页签的两套外观都照抄内核，且只借**样式类**，不借内核会认的结构类：
@@ -102,51 +102,52 @@
     **也不要加 `scroll-snap`**：吸附会在每一项上顿一下、把手指的惯性打断，滑起来一格一格地发黏；
     页签栏本来就是短条，惯性滑到看得见的位置比被吸附到整项更顺手
   * **还有页签没露出来的那一端做渐隐**（手机上一屏只放得下三个左右，不滑动看不出后面还有）：
-    滚动区上按需挂 `--more-start` / `--more-end` 两个标记类，对应一端用 `mask-image`
-    淡出 1.5rem；整条放得下时两端都不挂，滑到头的那一端也摘掉（`tabs.ts` 的 `syncTabBarEdges()`，
+    滚动区上按需挂 `__tabbar--more-start` / `__tabbar--more-end` 两个标记类，对应一端用 `mask-image`
+    淡出 1.5rem；整条放得下时两端都不挂，滑到头的那一端也摘掉（依赖包的 `syncTabBarEdges()`，
     滚动、切页后与尺寸变化时重算）。
     **遮罩只罩滚动区、不罩外壳**：外壳带着吸顶用的底色，罩住它等于把底色也变透明，
     从页签栏下面滚过的设置行会从渐隐处透出来。遮罩是减法、不另加颜色，深浅主题下都不用改；
     内核给页签栏的左右 4px 内边距因此挪到滚动区上，第一项位置不变，遮罩能一直做到边缘
   * 页签图标两端都显示（同一个 symbol），一项一个，跟着分类走而不是跟着功能走
-  * **切页之后把选中的页签滚进可见范围**（`core/panel/tabs.ts` 的 `revealTab()`）：移动端页签栏
-    每次打开都停在最左边，恢复了第 4、5 个页签时选中的那一项还在屏幕外 —— 类名换到了它身上，
-    用户看到的却还是开头几个，「记住了页签」看起来等于没记住。位移取最小值（已经完整可见就不动，
-    只露出一半就贴到最近的边），只改页签栏自己的 `scrollLeft` / `scrollTop`；桌面端左侧列表同样处理。
-    **不要用 `scrollIntoView()`**：它会连带滚动所有祖先（弹窗内容区、宿主抽屉、整个页面），
-    为了恢复一个页签把整页带偏。抽屉刚挂上、页签栏宽度还是 0 时量不出要不要滚，
-    由 `revealTab()` 在下一帧补一次（`cancelRevealFrame()` 在关面板与重开时收掉这一帧）
-  * **移动端内容区支持左右滑动切换分类页签**（`core/panel/swipe.ts`，绑定在「新版页签交互」开关 `mobile-new-tab-bar` 下，仅移动端开启该开关且处于多页签非搜索态时生效）：
-    触摸监听挂在 `.b3-dialog__content` 上并排除搜索框与页签栏（内容较少页签下方的空白区同样可滑）；
-    单指横向拖动超过方向锁定阈值后进入临时双页舞台（水平裁剪、当前页与相邻页同屏平推，同时按两页最大高度临时撑开 `min-height` 避免从少内容页滑向多内容页时被裁断，纵向滚动与宿主底部抽屉下拉不受影响，输入控件与横向可滚动区自动放行）；
-    首 / 尾页签无相邻页时施加橡皮筋阻尼回弹；松手按距离或轻拂速度决定切页或回弹，走 240ms 原生减速曲线完成过渡并撤回自然文档流，
-    同时过渡期间关闭 `overflow-anchor` 并按顶部搜索框高度对齐吸顶滚动位置防止搜索框跳动，页签栏同步平滑居中滚入目标分类并刷新边缘渐隐与箭头；
-    开启 `prefers-reduced-motion: reduce` 时跳过跟手与位移动画，直接按手势瞬时切换
-  * ⚠️ **不要用 `.config__tab-container`**：内核打开自己的设置弹窗时会
-    `dialogs.find(item => item.element.querySelector(".config__tab-container"))?.destroy()`，
-    借了这个类，用户再开一次思源设置就可能连带把本插件的面板销毁掉。
-    同理 `.config__side` / `.config__tab-wrap` 也都不用，只在自己的类名里复刻它们的形制。
+* **切页之后把选中的页签滚进可见范围**（依赖包的 `revealTab()`）：移动端页签栏
+  每次打开都停在最左边，恢复了第 4、5 个页签时选中的那一项还在屏幕外 —— 类名换到了它身上，
+  用户看到的却还是开头几个，「记住了页签」看起来等于没记住。位移取最小值（已经完整可见就不动，
+  只露出一半就贴到最近的边），只改页签栏自己的 `scrollLeft` / `scrollTop`；桌面端左侧列表同样处理。
+  **不要用 `scrollIntoView()`**：它会连带滚动所有祖先（弹窗内容区、宿主抽屉、整个页面），
+  为了恢复一个页签把整页带偏。抽屉刚挂上、页签栏宽度还是 0 时量不出要不要滚，
+  由 `revealTab()` 在下一帧补一次（关面板与重开时会收掉这一帧）
+* **移动端内容区支持左右滑动切换分类页签**（依赖包实现，绑定在「新版页签交互」开关 `mobile-new-tab-bar` 下，仅移动端开启该开关且处于多页签非搜索态时生效）：
+  触摸监听挂在 `.b3-dialog__content` 上并排除搜索框与页签栏（内容较少页签下方的空白区同样可滑）；
+  单指横向拖动超过方向锁定阈值后进入临时双页舞台（水平裁剪、当前页与相邻页同屏平推，同时按两页最大高度临时撑开 `min-height` 避免从少内容页滑向多内容页时被裁断，纵向滚动与宿主底部抽屉下拉不受影响，输入控件与横向可滚动区自动放行）；
+  首 / 尾页签无相邻页时施加橡皮筋阻尼回弹；松手按距离或轻拂速度决定切页或回弹，走 240ms 原生减速曲线完成过渡并撤回自然文档流，
+  同时过渡期间关闭 `overflow-anchor` 并按顶部搜索框高度对齐吸顶滚动位置防止搜索框跳动，页签栏同步平滑居中滚入目标分类并刷新边缘渐隐与箭头；
+  开启 `prefers-reduced-motion: reduce` 时跳过跟手与位移动画，直接按手势瞬时切换
+* ⚠️ **不要用 `.config__tab-container`**：内核打开自己的设置弹窗时会
+  `dialogs.find(item => item.element.querySelector(".config__tab-container"))?.destroy()`，
+  借了这个类，用户再开一次思源设置就可能连带把本插件的面板销毁掉。
+  同理 `.config__side` / `.config__tab-wrap` 也都不用，只在自己的类名里复刻它们的形制。
 * 滚动分两种：
   * 桌面端每一页自己滚（`.some-settings-panel__view` 绝对定位铺满），弹窗内容区因此不留内边距、
-    也不滚动（由 `core/panel/layout.ts` 的 `applyDesktopLayout()` 写成行内样式）：否则页签栏会被一起滚走
+    也不滚动（由依赖包的 `applyDesktopLayout()` 写成行内样式）：否则页签栏会被一起滚走
   * 移动端**按内容自然高度排版**（`--mobile` 去掉绝对定位、`height: auto`），整块交给宿主的内容区
     滚动、页签栏吸顶。抽屉高度是宿主量内容的自然高度再按视口裁限的，写死高度（`height: 100%`
     在自动高度的父级里退化成 `auto`）会让抽屉塌成一条或者一打开就空出一截
-* 入场前给弹窗容器挂 `.some-settings-layer`（`core/layer.ts` 的 `preheatDialogLayer()`）：该模块注入的
+* 入场前给弹窗容器挂 `.some-settings-panel-layer`（依赖包的 `preheatDialogLayer(dialog, classPrefix?)`；
+  设置面板调用时传自己的类名前缀，功能里的自建弹窗不传，挂的是默认的 `.siyuan-settings-panel-layer`）：该函数注入的
   样式让容器、`.b3-dialog__content` 与当前可见的 `.some-settings-panel__view` 常驻
   `will-change: transform`（只算桌面端那一页；移动端整块由内容区滚动，不再给页签内容建层）。
   `Dialog` 的入场是 `transform` / `opacity` 过渡，
   过渡期间临时建层、结束时再拆层，WebView 在拆层那一帧会闪一帧旧画面；预热之后入场期间
   不再建层/拆层。**只补图层提示**：不覆盖宿主的 `transition`、不改 `b3-dialog--open` 的时序、
-  不在 `transitionend` 后移除。`Setting` 用的是同一个 `Dialog`，所以在 `setting.open()`
-  返回后同步补类（SDK 的 `DialogOptions` 里还没有 `containerClassName`），补类发生在宿主
+  不在 `transitionend` 后移除。`Setting` 用的是同一个 `Dialog`，所以依赖包在 `setting.open()`
+  返回后同步补类（`Setting` 的构造参数不接受 `containerClassName`，只能事后挂），补类发生在宿主
   50ms 后才加的 `b3-dialog--open` 之前。
   **设置面板与所有自建 `Dialog` 都走同一个入口**，不要各写一份。
   **图层带来的闪烁与下面「聚焦」带来的闪烁是两个独立问题**，只挡一个不够，也不能用其中一个的消失
   代替另一个。
 * 打开路径**不聚焦任何输入控件**：宿主 `Setting.open()` 会把焦点交给正文里的第一个
   `input` / `textarea`，移动端那一下会顶起软键盘、压缩可视视口。面板用
-  `core/frontend.ts` 的 `withoutMobileInputFocus()` 只包住**同步**的 `open()` 调用：
+  依赖包的 `withoutMobileInputFocus()`（面板配置 `mobile.preventInputAutoFocus: true`）只包住**同步**的 `open()` 调用：
   期间临时接管 `HTMLElement.prototype.focus` 挡掉 `input` / `textarea`，`finally` 立刻还原，
   容器等非输入控件的聚焦照常放行；桌面端直接执行、不碰宿主行为。用户随后点输入框仍能正常编辑。
 
@@ -154,10 +155,10 @@
 
 * **面板内置全局搜索**（issue #119）：搜索是面板自己的**过滤机制**，由一个功能（`settings-search`，
   默认开启）承载开关 —— 开关只控制搜索框与快捷键在不在，不改变面板内容、也不新增页面。
-  匹配与高亮的纯逻辑在 `core/search.ts`，DOM 侧的显隐与高亮写入在 `core/panel/search-dom.ts`，
-  两者靠行上的私有元数据（`data-ss-tab-panel` / `data-ss-feature` / `data-ss-row`）对齐。
+  匹配与高亮的纯逻辑与 DOM 侧的显隐、高亮写入都在依赖包里，两者靠行上的私有元数据（`data-psp-item` /
+  `data-psp-unavailable`）对齐；本插件的「插件自身」页签里搜索开关就是 `settings-search` 功能本身。
   * **开关关着时**搜索框整块 `fn__none`、不进 Tab 序，`Ctrl/Cmd + F`、`/`、`Esc` 一概不拦、交还宿主；
-    重新打开不需要重建面板，面板只在开关翻动时按 `core/search.ts` 的标记切显隐。
+    重新打开不需要重建面板，面板只在开关翻动时经依赖包的 `setSearchEnabled()` 切显隐。
   * **输入时不重建面板**：只切 `fn__none` 与局部文本，所以输入框焦点、滚动位置、静默期里待写的文本都不受影响；
     过滤后要重算 `config-item--last-visible`，否则下分割线会落在已经藏起来的行上。
   * **有查询后收起分类导航**（桌面端左侧栏、移动端页签栏），两端都是过渡而不是 `fn__none`：`display:none`
@@ -171,7 +172,7 @@
   * **索引范围就是面板上看得见的东西**：分类名、功能的 `id` / 名称 / 说明、设置项的 `key` / 标题 / 说明、
     placeholder、下拉选项标签、说明块的文字、按钮文字；不收用户填的值与开关状态，也不读配置存储。
     静态 i18n 文案除当前界面语言外，还同时索引内置的英文 / 简体 / 繁体三份语言文件：宿主只交当前语言那一份，
-    所以 `core/panel/search-dom.ts` 静态引入这三份语言文件（打包体积增加约 84 KB，换来「任一语言界面下也能用中英文搜」）。
+    所以 `setting-dialog.ts` 把这三份语言文件作为 `search.locales` 静态引进来（三份源码合计约 110 KB，换来「任一语言界面下也能用中英文搜」）。
   * **匹配规则**：拆词后 AND，且必须落在同一个字段上（功能名命中「图片」、设置项命中「压缩」不算命中）；
     英文忽略大小写、连续子串；同一静态字段的各语言版本算一个匹配域，跨语言拼不出假命中。
     不做拼音、首字母、繁简、全半角、同义词、模糊或正则。
@@ -209,7 +210,7 @@
     开关打开后这句提示收起，换成灰显条目。
   * **搜索**：不可用的功能同样进索引（分类名、功能名、说明、设置项文案与 `key`，分组名「不可用」也可搜）。
     搜索时它们不在分类分组里出现，而是汇总到结果最末的「不可用」分组（与现有分类分组同一套标题）。
-    面板为它准备了一份行副本（`data-ss-tab-panel="__unavailable"`，平时整页收起），所以搜索仍然只是
+    面板为它准备了一份行副本（依赖包里固定 id 为 `__unavailable` 的隐藏面板，平时整页收起），所以搜索仍然只是
     「切显隐」，不用在进出搜索时搬运 DOM；开关关着时这一组不出现，命中也不计入结果。
 
 ## 外部插件接管与提示
@@ -221,7 +222,7 @@
   * **接管模式**下，标题、说明与黄色提示保持正常清晰（不加不可用条目的整行半透明），仅将该功能下的全部
     操作控件设为 `disabled` 变灰并拦截编辑与按钮点击；面板打开前自动清理已经从 `app.plugins` 卸载的
     接管方，面板打开期间收到接管 / 释放 / 配置变更事件时原地同步控件、禁用态与黄色提示行（多分类功能同步
-    所有页签，同时使 `featureRowsCache` 失效并重算 └ 与最后一行标记）。
+    所有页签，并重算 └ 与最后一行标记）。
   * **非接管模式**下，控件仍可正常编辑；提示持久化在 `external-notices`（不混入 `feature-*` 配置导出），
     用户修改该功能的任意设置或执行清空 / 导入配置后自动移除提示行并清盘。
 
@@ -234,11 +235,11 @@
   拿 selector 当开关的功能（声明了 `isEnabled`）同理：那个 select 也放这一行，
   **不再另起一行显示**——它就是开关，不是参数。
   带开关的功能行**整行可点**：这一行用 `<label>` 包住开关，点功能名或它的说明就等于点开关
-  （`render()` 里的 `inline` 控件，与 `switchRowHtml` 同一个做法）。**拿下拉当开关的功能行不能这么写**，
+  （依赖包的 `inlineControl: "auto"` 把 `key: "enabled"` 的开关提到主行）。**拿下拉当开关的功能行不能这么写**，
   否则点一下功能名会顺手把下拉拉开。
 * **面板里的文案一律常规字重**：功能名（父项）、它下面的子设置项、动作行都不加粗，
   说明再用 `.b3-label__text` 更小更淡。层级只由**子行缩进 + 左侧层级引导线**表达，
-  所以 `PANEL_CSS` 里没有任何一处抬升字重。不要再给某一类行单独加粗或改字号：
+  所以依赖包生成的面板样式表里没有任何一处抬升字重。不要再给某一类行单独加粗或改字号：
   「全部 `.config-item__main` 加粗」与「只有功能名加粗」两版都试过，前者层级消失，
   后者把视觉重心全拉到标题上、参数行被压成一片灰。
 * **字号一个 px 都不写在面板里，只靠用对内核的类**：行标题是 `.config-item__main` 里的
@@ -248,11 +249,11 @@
   **标题不能直接躺在 `.config-item__main` 里当裸文本**：那一层是 14px，标题会比思源自己的
   设置项小一号，而说明仍是 13px，两者看起来就一样大了。
 * **子设置行统一缩进一小格**：功能名那一行（`__sub`）不动，它下面的参数行、说明块、动作行
-  都带 `.some-settings-panel__child`，由 `PANEL_CSS` 加 `padding-inline-start`（桌面端 40px、
+  都带 `.some-settings-panel__child`，由依赖包的样式表加 `padding-inline-start`（桌面端 40px、
   ≤750px 时 26px，跟着行自己的内边距走）。缩进加在整行上，移动端控件折到第二行时一起对齐；
-  分割线仍由内核画满整行。类名由行构造器自己带上（`subtitleRowHtml` 之外的那六个只产出子行），
+  分割线仍由内核画满整行。类名由依赖包的行构造器自己带上（只有功能主行不带），
   功能声明里不用写任何东西，**新功能、新行类型都不用单独适配**。
-* **包含子设置项的功能支持折叠**（`core/collapse.ts` + `core/panel/collapse-dom.ts`）：
+* **包含子设置项的功能支持折叠**（依赖包的 `CollapseStateStore` 与 `settings-dialog.ts` 传入的 `collapse` 配置）：
   * 任何包含子设置行（参数行、动作行、说明块、不可用原因行或外部提示行）的功能主行标题右侧紧邻渲染一颗折叠箭头按钮
     （`.some-settings-panel__title-row > .some-settings-panel__collapse-btn`），不占用任何行左侧空间，
     桌面端与窄屏/移动端的主行左侧内边距和子行缩进与引导线全部保持原有尺寸、严格对齐。
@@ -281,7 +282,7 @@
   垂直中线处伸出一小段横折指向文案（树形 ├ / └）。线**画在子行自己的伪元素上**
   （`::before` 是竖线、`::after` 是横折，颜色取 `--b3-border-color`），所以它天然从功能名
   那一行的下沿开始，**不需要、也不允许为它加分组容器**——页签里的行必须保持平铺。
-  最后一个子行由 `core/panel/render.ts` 拼行时经 `markLastChildRow()` 打上
+  最后一个子行由依赖包拼行时打上
   `some-settings-panel__child--last`，竖线只画到折角处收成 └（否则会一直画到行底，
   看着像下面还有内容没显示完）；这个标记**不能交给 `:last-child`**，行是跨功能平铺的，
   它只看得见整页最后一行，跟 `config-item--last-visible` 是同一个道理。
@@ -304,7 +305,7 @@
   * 写盘是异步的，回显时**跳过有在途改动的控件**：写盘途中用户继续输入的新内容还在静默队列里、
     没进 store，按 store 回写会把他正在输入的内容覆盖掉，接着打字还会按被截断的值落盘；
     等那个控件自己的写盘完成再对齐。值没变的控件也不赋值（给 `input.value` 赋值会把光标挪到末尾）。
-* 优先使用思源原生类名，保证与内置设置面板一致；具体用了哪些类看 `core/ui.ts` 的行构造器。
+* 优先使用思源原生类名，保证与内置设置面板一致；具体用了哪些类看依赖包的行构造器。
 * 设置字段支持 `switch` / `text` / `textarea` / `number` / `select` 五种取值控件，外加两种不取值的行：
   `button` 动作行与 `note` 说明块：
   * `textarea` 与 `text` 存同一种值（字符串），只是控件换成多行输入框，供「一行一项」这类列表型输入
@@ -331,7 +332,7 @@
     `icon` 填思源内置 symbol 名（如 `iconGithub`），`iconSvg` 原样插入一段现成的 SVG 标记 ——
     思源「关于」页那颗捐赠按钮前面那张渐变爱心就没有对应 symbol，只能走后者。只给「去点星」「捐赠」这类要突出的入口用，
     其余动作行仍是默认的 `b3-button--outline`，靠右定宽、不带图标。
-    点击由面板统一经 `runPendingClick` 防重：执行期间按钮禁用，重复点击不会把同一段流程
+    点击由面板统一经依赖包的 `PendingClickGuard` 防重：执行期间按钮禁用，重复点击不会把同一段流程
     跑两遍（「导出配置」这类先异步准备再开窗的入口，连点会一次冒出多个弹窗），
     功能自己不用写防重。
   * `onClick` 会收到一个 `FeatureActionContext`：动作行**不参与挂载**，因此没有 `FeatureHost`，
@@ -348,7 +349,7 @@
     可选的 `actions`（与 `button` 同一套 `label` / `appearance` / `tone` / `icon` / `iconSvg` / `onClick`）
     是这段说明配套的入口，比如「关于」里那颗点星与捐赠：桌面端整行变成「左文字 + 右按钮」，
     按钮竖着叠在右侧、每颗 200px，与「导出配置」那些行同一个位置和宽度；
-    窄屏才改回文字在上、按钮整行在下。点击同样经 `bindPendingClick`，只读 / 发布模式下禁用
+    窄屏才改回文字在上、按钮整行在下。点击同样经 `PendingClickGuard`，只读 / 发布模式下禁用
 
 ## 文案与样式约定
 
@@ -361,18 +362,18 @@
   规则全文见 [AGENTS.md](../AGENTS.md) 第 3 节「i18n 键名」，转换函数在 `core/i18n-key.ts`，
   前缀、末段、全部语言文件的键集与顺序都由 `pnpm run check` 校验。**面板自己拼键的地方只剩分类**
   （`categoryKey()`），别处一律写字面量。
-* **行与行之间的间距与分割线全部交给内核**（子行缩进与窄屏内边距例外，由 `PANEL_CSS` 给）。
-* 面板每次打开都会**重写**自己那份 `<style>` 的内容（见 [development.md](./development.md) 的「样式」一节），
-  所以改 `PANEL_CSS` 后重载插件就能生效，不必整页刷新。
+* **行与行之间的间距与分割线全部交给内核**（子行缩进与窄屏内边距例外，由依赖包的样式表给）。
+* 面板每次打开都会**重写**自己那份 `<style>` 的内容（`style.injectCss: true`，见 [development.md](./development.md) 的「样式」一节），
+  所以改 `setting-dialog.ts` 里追加的 `EXTERNAL_CONTROL_CSS` 后重载插件就能生效，不必整页刷新。
 * 一页的行是跨功能拼出来的，`:last-child` 看不见真正意义上的最后一行，
-  所以由 `core/panel/rows.ts` 的 `markLastRow()` 给最后一行加 `config-item--last-visible`，
+  所以由依赖包给最后一行加 `config-item--last-visible`，
   去掉它多余的下分割线。
-* 窄屏（≤750px，与内核同一断点）由 `PANEL_CSS` 的媒体查询处理：页签内容与行内边距收窄，
+* 窄屏（≤750px，与内核同一断点）由依赖包样式表的媒体查询处理：页签内容与行内边距收窄，
   桌面端的侧栏收成一列图标；折行本身由内核的 `.config-item` 规则完成，插件不再自己折。
   作用域靠 `.b3-dialog__body .some-settings-panel` 这个前缀，不依赖容器上另挂的类
   （容器类没挂上过一次，媒体查询就整段落空）。
 * **单位标签必须 `white-space: nowrap`**，否则窄屏下会被压成一列一个字。
   数字行的 `unit` 与其它文案一样按 **i18n key** 解析：`"px"` / `"ms"` / `"%"` / `"vh"`
   查不到就原样返回，而 `"feature.kernelAutoReconnect.times"` 这种才会翻成「次」/ "times"。
-  `core/panel/render.ts` 里**不能**把 `unit` 当字面量直接拼进 HTML——踩过一次，面板上真的
+  依赖包渲染行时**不能**把 `unit` 当字面量直接拼进 HTML——踩过一次，面板上真的
   显示了那串 key。

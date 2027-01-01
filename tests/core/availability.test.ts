@@ -9,11 +9,7 @@ import {
     expect,
     it,
 } from "vitest";
-import {
-    isShowUnavailable,
-    setShowUnavailable,
-    unavailableReasons,
-} from "../../src/core/availability";
+import {unavailableReasons} from "../../src/core/availability";
 import type {FeatureDefinition} from "../../src/core/types";
 import {mockState} from "../mocks/siyuan";
 
@@ -88,15 +84,5 @@ describe("unavailableReasons", () => {
     it("an unreadable host version means no limit and never makes it unavailable", () => {
         window.siyuan.config.system.kernelVersion = "unreadable";
         expect(unavailableReasons(featureOf({maxAppVersion: "3.8.10"}))).toEqual([]);
-    });
-});
-
-describe("show-unavailable settings flag", () => {
-    it("off by default and toggles both ways", () => {
-        expect(isShowUnavailable()).toBe(false);
-        setShowUnavailable(true);
-        expect(isShowUnavailable()).toBe(true);
-        setShowUnavailable(false);
-        expect(isShowUnavailable()).toBe(false);
     });
 });

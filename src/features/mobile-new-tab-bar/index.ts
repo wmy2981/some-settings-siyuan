@@ -8,7 +8,7 @@
  * 挂载即开启、卸载即关闭；设置面板订阅 `core/mobile-tab-bar.ts` 里的标记，
  * 改完当场切换样式，不必关掉重开。
  */
-import {setMobileNewTabBarEnabled} from "../../core/mobile-tab-bar";
+import {setPanelOption} from "../../core/panel-options";
 import {defineFeature} from "../../core/types";
 
 export default defineFeature({
@@ -28,11 +28,11 @@ export default defineFeature({
         },
     ],
     mount: (host) => {
-        setMobileNewTabBarEnabled(true);
+        setPanelOption("mobileNewTabBar", true);
         host.log.info("mobile new tab bar enabled");
         return {
             destroy: () => {
-                setMobileNewTabBarEnabled(false);
+                setPanelOption("mobileNewTabBar", false);
                 host.log.info("mobile new tab bar disabled");
             },
         };

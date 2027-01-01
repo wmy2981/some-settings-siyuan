@@ -23,11 +23,11 @@ import type {
     IMenu,
     IPopupMenu,
 } from "siyuan";
+import {escapeHtml} from "../../core/html";
 import type {
     FeatureHost,
     FeatureInstance,
 } from "../../core/types";
-import {escapeHtml} from "../../core/ui";
 
 /** 工作区资源的路径前缀。 */
 const ASSET_PREFIX = "assets/";

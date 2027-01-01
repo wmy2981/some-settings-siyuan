@@ -10,6 +10,11 @@
  * 任何功能的异常都在 core/error.ts 里被隔离，不允许冒泡到这里。
  */
 import {
+    currentFrontend,
+    registerSettingsWindowBridge,
+    unregisterSettingsWindowBridge,
+} from "@wmy2981/plugin-settings-panel-siyuan";
+import {
     Plugin,
     showMessage,
 } from "siyuan";
@@ -26,16 +31,11 @@ import {
     type ExternalApiUnloadDetail,
     type SomeSettingsPublicApi,
 } from "./core/external-api";
-import {currentFrontend} from "./core/frontend";
 import {
     createLogger,
     isDetailedLogging,
     logLoaded,
 } from "./core/log";
-import {
-    registerWindowShowMessage,
-    unregisterWindowShowMessage,
-} from "./core/message";
 // 集市要求包根目录必须有 index.css；各功能自己的样式走 host.addStyle() 运行时注入
 import "./index.scss";
 import manifest from "../plugin.json";
@@ -68,7 +68,7 @@ export default class SomeSettingsPlugin extends Plugin {
     }
 
     async onload(): Promise<void> {
-        registerWindowShowMessage();
+        registerSettingsWindowBridge();
         log.info("onload started", {
             version: manifest.version,
             frontend: currentFrontend(),
@@ -97,7 +97,7 @@ export default class SomeSettingsPlugin extends Plugin {
     }
 
     async onunload(): Promise<void> {
-        unregisterWindowShowMessage();
+        unregisterSettingsWindowBridge();
         log.info("onunload started");
         try {
             this.manager.dispose();

@@ -28,18 +28,20 @@
  * 「没有数据」。
  */
 import {
+    isMobileFrontend as isMobile,
+    preheatDialogLayer,
+} from "@wmy2981/plugin-settings-panel-siyuan";
+import {
     type Dialog,
     fetchSyncPost,
 } from "siyuan";
 import {openSheetDialog} from "../../core/dialog";
 import {guardSilent} from "../../core/error";
-import {isMobile} from "../../core/frontend";
-import {preheatDialogLayer} from "../../core/layer";
+import {escapeHtml} from "../../core/html";
 import type {
     FeatureHost,
     FeatureInstance,
 } from "../../core/types";
-import {escapeHtml} from "../../core/ui";
 
 /** 内核那份 S3 表单的容器，以及它末尾动作区里我们那个按钮的标记。 */
 const PROVIDER_CONFIG_ID = "syncProviderConfig";

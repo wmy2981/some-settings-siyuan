@@ -17,6 +17,12 @@
  * - 多个插件同时接管同一功能且目标值一致时共同持有锁（全部释放才解锁）；
  * - 已有接管时，非接管调用或目标值冲突的接管调用直接拒绝（先来先得）。
  */
+import {
+    isReadonlyHost,
+    readStoredFile,
+    removeStoredFile,
+    writeStoredFile,
+} from "@wmy2981/plugin-settings-panel-siyuan";
 import type {Plugin} from "siyuan";
 import {unavailableReasons} from "./availability";
 import type {ConfigStore} from "./config";
@@ -25,11 +31,6 @@ import {
     effectiveFeatures,
     featureById,
 } from "./registry";
-import {
-    readStoredFile,
-    removeStoredFile,
-    writeStoredFile,
-} from "./storage";
 import type {
     FeatureConfig,
     FeatureDefinition,
@@ -218,9 +219,6 @@ interface InternalTakeover extends ExternalTakeoverInfo {
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
     typeof value === "object" && value !== null && !Array.isArray(value);
-
-const isReadonlyHost = (): boolean =>
-    typeof window !== "undefined" && Boolean(window.siyuan?.config?.readonly || window.siyuan?.isPublish);
 
 const currentHostLang = (): string => {
     if (typeof window === "undefined") {

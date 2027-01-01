@@ -10,18 +10,19 @@
  * 导入成功后必须重新载入前端：导入是一次整体替换，面板此刻还开着、上面显示的是导入之前的值，
  * 已经挂载的功能也不会自己按新配置重来。重新载入是让面板、各功能与磁盘重新对齐的唯一可靠做法。
  */
-import {showMessage} from "siyuan";
+import {
+    isMobileFrontend as isMobile,
+    preheatDialogLayer,
+} from "@wmy2981/plugin-settings-panel-siyuan";
 import {copyText} from "../../core/clipboard";
 import {openSheetDialog} from "../../core/dialog";
 import {reportError} from "../../core/error";
-import {isMobile} from "../../core/frontend";
-import {preheatDialogLayer} from "../../core/layer";
+import {escapeHtml} from "../../core/html";
 import {
     logInfo,
     logWarn,
 } from "../../core/log";
 import type {FeatureActionContext} from "../../core/types";
-import {escapeHtml} from "../../core/ui";
 import {parseImport} from "./parse";
 
 /** 重新载入前的等待：让结果提示先显示出来，用户能确认这一步做完了。 */
@@ -50,6 +51,14 @@ const AREA_STYLE = "box-sizing:border-box;width:100%;min-height:12rem;max-height
  */
 const VIEW_STYLE = `${AREA_STYLE};white-space:pre-wrap;overflow-wrap:anywhere;user-select:text`;
 
+/**
+ * 弹窗里的文本框是不是 `<textarea>`。
+ *
+ * 不能写 `instanceof HTMLTextAreaElement`：面板开在独立设置窗口时弹窗在另一份文档里，
+ * 那边的元素不是本窗口 `HTMLTextAreaElement` 的实例，判断会落空，导入框于是被当成只读框处理。
+ */
+const isTextArea = (field: Element | null): field is HTMLTextAreaElement => field?.tagName === "TEXTAREA";
+
 interface DialogSpec {
     title: string;
     tip: string;
@@ -69,6 +78,7 @@ const openDialog = (context: FeatureActionContext, spec: DialogSpec): void => {
     const box = spec.editable ?
         `<textarea class="b3-text-field fn__block" style="${AREA_STYLE}" spellcheck="false"></textarea>` :
         `<pre class="b3-text-field fn__block" style="${VIEW_STYLE}"></pre>`;
+    // 面板开在独立设置窗口时，弹窗要落在那个窗口（见 core/dialog.ts 的文件头）
     const dialog = openSheetDialog({
         title: spec.title,
         // 移动端抽屉不用宽度；旧宿主的移动端仍靠 92vw 居中显示
@@ -83,16 +93,16 @@ const openDialog = (context: FeatureActionContext, spec: DialogSpec): void => {
         }</button><div class="fn__space"></div>
     <button class="b3-button b3-button--text" type="button" data-ss-run>${escapeHtml(spec.actionLabel)}</button>
 </div>`,
-    });
+    }, context.ownerDocument);
     preheatDialogLayer(dialog);
     const field = dialog.element.querySelector<HTMLElement>(spec.editable ? "textarea" : "pre");
-    if (field instanceof HTMLTextAreaElement) {
+    if (isTextArea(field)) {
         field.value = spec.json;
     } else if (field) {
         field.textContent = spec.json;
     }
     /** 框里此刻的文字：可编辑的取 `value`，只读的取 `textContent`。 */
-    const textOf = (): string => field instanceof HTMLTextAreaElement ? field.value : field?.textContent ?? "";
+    const textOf = (): string => isTextArea(field) ? field.value : field?.textContent ?? "";
     dialog.element.querySelector<HTMLButtonElement>("[data-ss-close]")?.addEventListener("click", () => {
         dialog.destroy();
     });
@@ -125,7 +135,7 @@ export const exportConfigs = async (context: FeatureActionContext): Promise<void
         actionLabel: context.i18n("feature.configTransfer.copy"),
         run: async (text) => {
             const copied = await copyText(text);
-            showMessage(
+            context.showMessage(
                 context.i18n(copied ? "feature.configTransfer.copied" : "feature.configTransfer.copyFailed"),
                 3000,
             );
@@ -149,9 +159,9 @@ export const importConfigs = (context: FeatureActionContext): void => {
                 // 两个分支各写一次字面量 key：写成三元表达式的话，校验脚本会把分支里的
                 // 短片段也当成一个 key 去核对，两边都会被判成"缺文案"
                 if (parsed.reason === "json") {
-                    showMessage(context.i18n("feature.configTransfer.invalidJson"), 4000, "error");
+                    context.showMessage(context.i18n("feature.configTransfer.invalidJson"), 4000, "error");
                 } else {
-                    showMessage(context.i18n("feature.configTransfer.invalidShape"), 4000, "error");
+                    context.showMessage(context.i18n("feature.configTransfer.invalidShape"), 4000, "error");
                 }
                 return false;
             }
@@ -161,7 +171,7 @@ export const importConfigs = (context: FeatureActionContext): void => {
                     "config-transfer",
                     `imported ${result.applied.length} configuration file(s), skipped ${result.skipped.length}`,
                 );
-                showMessage(
+                context.showMessage(
                     context.i18n("feature.configTransfer.imported")
                         .replace("{count}", String(result.applied.length))
                         .replace("{skipped}", String(result.skipped.length)),
@@ -171,7 +181,7 @@ export const importConfigs = (context: FeatureActionContext): void => {
                 return true;
             } catch (error) {
                 // 校验失败或写盘读回不一致：不能装作导入成功，具体问题由 core 抛出并提示
-                reportError("config-transfer.import", error);
+                reportError("config-transfer.import", error, true, context.ownerDocument);
                 return false;
             }
         },

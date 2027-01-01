@@ -5,7 +5,7 @@
  * - 主行下拉支持「禁用 / 默认展开 / 默认折叠」（默认「默认折叠」，随 `defaultOn: true` 默认启用）；
  * - 两个动作按钮分别将当前全部包含子设置项的已有功能一次性折叠或展开并写入 `collapse-state`。
  */
-import {setCollapseMode} from "../../core/collapse";
+import {setPanelOption} from "../../core/panel-options";
 import {defineFeature} from "../../core/types";
 import {
     collapseAllFeatures,
@@ -53,14 +53,14 @@ export default defineFeature({
     mount: (host) => {
         const apply = () => {
             const mode = host.config.defaultState === "expanded" ? "expanded" : "collapsed";
-            setCollapseMode(mode);
+            setPanelOption("collapseMode", mode);
             host.log.info("settings collapse mode applied", {mode});
         };
         apply();
         host.onConfigChange(apply);
         return {
             destroy: () => {
-                setCollapseMode("disabled");
+                setPanelOption("collapseMode", "disabled");
                 host.log.info("settings collapse disabled");
             },
         };

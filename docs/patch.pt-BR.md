@@ -67,7 +67,7 @@ features:
     minAppVersion: "3.8.7"
     maxAppVersion: "3.9.0"
 
-  # Remove as duas restrições do código-fonte, inclusive a de interface
+  # Remove a restrição de interface do código-fonte e declara explicitamente que não há limite superior de versão
   mobile-console-log:
     frontends: null
     maxAppVersion: null
@@ -173,8 +173,9 @@ Quando isso acontece:
 
 * o plugin inicia normalmente — a entrada de configurações, o painel de configurações e todas as outras
   funcionalidades continuam funcionando; um patch quebrado nunca bloqueia nada.
-* com o log detalhado ativado, o console mostra um `WARN` com o motivo (o conteúdo do arquivo nunca é
-  exibido).
+* se “Saída de log detalhado” já estiver ativada quando o plugin carrega, o console mostra um `WARN` com o
+  motivo (o conteúdo do arquivo nunca é exibido); se você ativar o log detalhado depois, recarregue o plugin
+  para vê-lo.
 * depois de cada abertura bem-sucedida do painel de configurações do plugin, uma mensagem não bloqueante
   avisa que o patch é inválido. O patch não tem linha no painel, então sem essa mensagem você só
   descobriria o problema lendo o console.
@@ -183,9 +184,11 @@ Quando isso acontece:
 
 ## Limites de manutenção
 
-* “Exportar a configuração”, “Importar a configuração” e “Limpar a configuração deste plugin” só mexem
-  nos arquivos de configuração `feature-*` e nos arquivos internos de estado (`collapse-state`,
-  `external-notices`); eles **não** incluem o `.patch.yml` e nunca o modificam.
+* “Exportar a configuração” exporta apenas os arquivos de configuração `feature-*`; “Importar a
+  configuração” grava apenas arquivos `feature-*` e limpa os avisos de alteração deixados por outros plugins
+  (`external-notices`); “Limpar a configuração deste plugin” exclui os arquivos `feature-*`, o estado de
+  recolhimento do painel (`collapse-state`) e o `external-notices`. Nenhuma delas inclui o `.patch.yml`, e
+  elas nunca o modificam.
 * Desinstalar o plugin não apaga nada no diretório de armazenamento do plugin: o `.patch.yml` e a
   configuração de cada funcionalidade permanecem no lugar e voltam a valer depois de uma reinstalação.
 * O painel e a pesquisa do painel nunca mostram o próprio patch: nenhuma linha, nenhum controle, nenhum

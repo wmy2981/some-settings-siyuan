@@ -4,8 +4,9 @@
 API 签名、样式类名、文件布局，以及每个功能**为什么**这么做，都能在 `src/` 里直接读到
 （各功能写在自己的模块头注释里），这里不重复；README 只留用户能感知的结论。
 设置面板的机制见 [setting-panel.md](./setting-panel.md)。
-设置面板的代码按机制拆在 `src/core/setting-dialog.ts`（只管生命周期与编排）与 `src/core/panel/`
-（渲染 / 事件委托 / 落盘 / 搜索 / 折叠 / 页签 / 布局各一个文件），各文件管什么见 setting-panel.md 开头的「面板的代码分两层」一条。
+设置面板与分文件存储的核心引擎统一由 `@wmy2981/plugin-settings-panel-siyuan` 提供，`src/core/setting-dialog.ts`、
+`src/core/config.ts` 与 `src/core/panel-options.ts` 仅保留面向本插件的薄适配层（补丁 `userDisabled` 区分、
+外部控制 API 的接管锁定与黄色提示行、以及「插件自身」6 项面板偏好功能的联动）。
 
 > **原则：**不要为了让某个功能跑起来而放宽这里的限制（跨 feature import、直接改核心 DOM 之类）。先讨论，再改规范。
 
@@ -20,8 +21,9 @@ API 签名、样式类名、文件布局，以及每个功能**为什么**这么
   前端适配、`minAppVersion` / `maxAppVersion` 只决定功能加不加载；退役的、甚至已经从插件里删掉的
   功能，配置文件仍躺在 `data/storage/petal/<插件名>/` 下。
 * **整体替换（清除 / 导入）必须先等在途写盘落地，再动文件。** `patch()` 的写盘与删除 / 覆盖是独立的内核调用，
-  交错会把刚写完的内容又改回去（清除变成「删掉又长回来」、导入被旧值盖掉）。`ConfigStore` 用一把
-  `exclusive` 锁把清除与导入串起来：先排空写盘队列、期间丢弃新改动；设置面板在调用前分别丢掉（清除）或
+  交错会把刚写完的内容又改回去（清除变成「删掉又长回来」、导入被旧值盖掉）。依赖包的
+  `MultiFileConfigStore`（`core/config.ts` 只是薄适配）用一把 `exclusive` 锁把清除与导入串起来：先排空写盘队列、期间丢弃新改动；
+  依赖包的面板在调用前分别丢掉（清除）或
   写掉（导入）静默期里的输入。导入还会在写之前留一份原样快照，任何文件失败都退回已写入的那些，
   退不回去的连同写盘问题一起报给用户 —— 一次导入要么整套生效，要么不留半套。
 * **卸载插件不删 petal 存储**：内核只删插件包目录与集市元信息，`data/storage/petal/<插件名>/`
@@ -60,7 +62,7 @@ API 签名、样式类名、文件布局，以及每个功能**为什么**这么
   又没有 Electron 的标题栏，它给的就是 desktop / desktop-window —— 所以还要 UA 里带 `Electron` 标识（内核自己
   也是按它决定发哪个构建）。
   判定是「声明与当前设备有交集」，所以声明 `desktop` 的功能在 Electron 桌面端照常适用，反过来不成立；
-  两边同时写是冗余。实现在 `core/frontend.ts` 的 `currentFrontends()`，面板据此填端名。
+  两边同时写是冗余。实现由 `@wmy2981/plugin-settings-panel-siyuan` 的 `currentFrontends()` 提供，面板据此填端名。
 * **补丁不读盘外的任何东西，也不写盘**：只走 `plugin.loadData()`（宿主对不存在的文件兑现空串），
   不生成模板、不监听变化、不提供面板入口。导入 / 导出按文件名筛 `feature-*`，清除同时清理插件内部状态文件
   （`collapse-state`、`external-notices`），都自动跳过 `.patch.yml`；卸载不碰目录，它原样留着。
@@ -105,7 +107,7 @@ API 签名、样式类名、文件布局，以及每个功能**为什么**这么
 * **把 DOM 文本送进剪贴板前，要按内核复制通路做一遍规范化**：思源在语义行内元素里塞了不可见标记
   （现在是 `\u2060`，旧文档是 `\u200b`），它就在 `textContent` 里，手动选中复制走内核的剥离通路所以干净。
   `\u200d` 要留给 emoji，不能删。作用面只认正文，富标题里整块排掉。
-* **外链统一走 `core/link.ts`**：它先发内核同款的 `open-link` 插件事件（这样别的插件能拦，本插件自己的
+* **外链统一走 `@wmy2981/plugin-settings-panel-siyuan` 的 `openExternalLink`**：它先发内核同款的 `open-link` 插件事件（这样别的插件能拦，本插件自己的
   「外链跳转前确认」也才拦得到），没人取消才退回 `window.open`。面板自己画的入口各写一份，迟早漏掉一处。
 * **移动端剪贴板走 App 注入的原生桥**：安卓 / iOS 的 WebView 不给页面剪贴板写权限，`navigator.clipboard`
   会被拒绝，要走 `JSAndroid.writeClipboard` / `webkit.messageHandlers.setClipboard`；桌面端与浏览器用
@@ -116,10 +118,18 @@ API 签名、样式类名、文件布局，以及每个功能**为什么**这么
   `.b3-button` 自动换成触控尺寸与主次按钮）；桌面端仍是普通弹窗。旧宿主没有这个导出，`siyuan` 模块上读到的是
   `undefined`，入口据此回退到 `new Dialog()` 与位置参数的 `confirm`，所以调用方仍要给移动端 `92vw` 的宽度
   （新宿主的抽屉不用它）。抽屉会去掉标题栏的关闭按钮，只靠那个 ✕ 关闭的弹窗要在动作区自带「关闭」。
-  npm 包的类型声明还没跟上这两处 API，补在 `src/host-dialog.d.ts`，新版声明发布后删掉它。
+  仓库固定的 `siyuan@1.3.1` 类型声明已经带上 `openMobileSheetDialog` 与 `MobileSheetOptions`，
+  `core/dialog.ts` 直接从 `siyuan` 导入，不需要任何本地类型补充。
   测试替身里模拟旧宿主时要把 `openMobileSheetDialog` 显式设成 `undefined`，不能删掉这个键（测试框架会对替身上
   缺失的具名导出直接报错）；文件内 `vi.mock` 派生了自己的 `Dialog` 时，要把派生类作为第二个参数传给替身的
   `openMobileSheetDialog`，否则弹窗会绕开那层派生类。
+* **从面板里打开的弹窗必须把 `context.ownerDocument` 当 `target` 传给这两个入口**（`openSheetDialog(options, target)` /
+  `showSheetConfirm(options, target)`）。独立设置窗口下宿主并没有在设置窗口里跑插件：`onload`、动作行回调全在
+  主窗口执行，设置窗口里只有宿主替插件建出来的面板 DOM。于是直接 `new Dialog()` / `confirm()` 一律落在主窗口
+  —— 用户在设置窗口里点「导入」，弹窗却从主窗口冒出来。入口内部按目标文档路由：目标就是当前窗口时照旧走宿主，
+  否则用目标窗口自己的对话框类（从面板那个宿主弹窗上取）或依赖包的手工弹窗，提示同理走 `context.showMessage` /
+  `reportError(…, ownerDocument)`。同理，弹窗里的元素属于另一份文档，`instanceof HTMLTextAreaElement` 这类判断会落空，
+  按 `tagName` 判。
 
 ## 样式
 
@@ -128,7 +138,8 @@ API 签名、样式类名、文件布局，以及每个功能**为什么**这么
   CSS 改的东西纹丝不动，重载多少次都没用，只有整页刷新才恢复**。排查 UI 改动「没生效」先怀疑这一条。
 * **样式要注入到控件所在的那份文档**：插件设置面板开到独立设置窗口时，面板 DOM 在另一个窗口的文档里，
   插件所属窗口的 `document.head` 管不到它，面板会变成没有样式的裸标记。面板与自建弹窗一律按
-  `dialog.element.ownerDocument` 注入（`ensurePanelCss(doc)`、`preheatDialogLayer(dialog)`），
+  `dialog.element.ownerDocument` 注入（面板经依赖包的 `style.injectCss` 配置注入，自建弹窗调用
+  `preheatDialogLayer(dialog)`），
   快捷键监听与按需新建的节点同理。
 * **`flex-wrap` 的折行判定发生在收缩之前**：浏览器先按基准尺寸（`flex-basis`）判断放不放得下，
   放不下就换行，换行之后没有收缩机会。要让控件留在同行，功能行得用 `flex: 1 1 0` 让基准取 0。
@@ -162,7 +173,7 @@ API 签名、样式类名、文件布局，以及每个功能**为什么**这么
   下拉控件上就再也划不动。原生弹层属于「点击」的默认行为，在 `touchend` 里取消一次就够
   （`pointerdown` / `mousedown` 上取消不影响触摸滚动，可以留着挡鼠标那条路径）。
 * **面板里的按钮点一次只能跑一次流程**（连点会冒出好几个弹窗、同一批配置导入两遍）。
-  用 `core/click.ts` 的 `runPendingClick` 防重，见 [setting-panel.md](./setting-panel.md)。
+  用依赖包 `@wmy2981/plugin-settings-panel-siyuan` 的 `PendingClickGuard` 防重，见 [setting-panel.md](./setting-panel.md)。
 
 ## 已知盲区
 

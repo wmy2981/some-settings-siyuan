@@ -10,18 +10,18 @@
  * 这里把它向左扩到 `/` 或 `、`，上传成功后用链接替换整段命令文本。
  */
 import {
+    isMobileFrontend,
+    preheatDialogLayer,
+} from "@wmy2981/plugin-settings-panel-siyuan";
+import {
     fetchSyncPost,
     type Dialog,
     type Protyle,
 } from "siyuan";
 import {openSheetDialog} from "../../core/dialog";
 import {reportError} from "../../core/error";
-import {preheatDialogLayer} from "../../core/layer";
+import {escapeHtml} from "../../core/html";
 import type {FeatureHost} from "../../core/types";
-import {
-    isMobileFrontend,
-    escapeHtml,
-} from "../../core/ui";
 
 /** 上传接口的响应形状（只取我们用到的字段）。 */
 interface UploadResponse {

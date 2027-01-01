@@ -9,11 +9,11 @@
  * 详细日志关着时控制台保持安静，但**给用户的提示照旧弹出** —— 提示是功能的一部分，
  * 不属于「详细日志」。
  */
+import {showMessageInDocument} from "@wmy2981/plugin-settings-panel-siyuan";
 import {
     LOG_PREFIX,
     logError,
 } from "./log";
-import {showMessageInDocument} from "./message";
 
 /** 记录错误并尽力给用户一个可见提示；提示本身失败也不再抛。 */
 export const reportError = (scope: string, error: unknown, notifyUser = true, targetDoc?: Document): void => {

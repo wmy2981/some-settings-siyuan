@@ -9,9 +9,20 @@
  * 旧宿主没有导出它：`siyuan` 模块上读到的是 `undefined`，这时照旧 `new Dialog(options)`，
  * 行为与适配之前完全一致（移动端仍是调用方给出的 `92vw` 居中弹窗）。功能里不要自己
  * `new Dialog()`，否则每开一个弹窗都要把这段判断再抄一遍。
+ *
+ * **独立设置窗口下必须传 `target`。** 宿主并没有在设置窗口里跑插件：插件的 `onload`、动作行回调
+ * 全都执行在主窗口，设置窗口里只有宿主替它建出来的那份面板 DOM。于是从这里直接开出来的弹窗
+ * 一律落在主窗口 —— 用户在设置窗口里点「导入」，弹窗却从主窗口冒出来。调用方把面板所属文档
+ * （动作行的 `context.ownerDocument`）或触发事件的元素传作 `target`，弹窗就落到它所在的那个窗口；
+ * 不传、或传的就是当前窗口时，行为与以前完全一致。
  */
 import {
-    confirm,
+    confirmInDocument,
+    openDialogInDocument,
+    openMobileSheetDialogInDocument,
+    type DialogTarget,
+} from "@wmy2981/plugin-settings-panel-siyuan";
+import {
     Dialog,
     openMobileSheetDialog,
 } from "siyuan";
@@ -46,13 +57,15 @@ const hostExportsMobileSheet = (): boolean => typeof openMobileSheetDialog === "
  *
  * 移动端抽屉不使用 `width` / `height` / `positionId`，调用方仍按桌面端的尺寸给，
  * 旧宿主的移动端则靠这份尺寸显示（所以移动端宽度照旧传 `92vw`）。
+ *
+ * `target` 是弹窗要落在的那个窗口里的文档、元素或宿主弹窗（见文件头）；不传就是当前窗口。
  */
-export const openSheetDialog = (options: SheetDialogOptions): Dialog => {
+export const openSheetDialog = (options: SheetDialogOptions, target?: DialogTarget): Dialog => {
     if (hostExportsMobileSheet()) {
-        return openMobileSheetDialog(options);
+        return openMobileSheetDialogInDocument(target, options);
     }
     logInfo("core.dialog", "the host does not export openMobileSheetDialog, opening a regular dialog");
-    return new Dialog(options);
+    return openDialogInDocument(target, options);
 };
 
 /**
@@ -60,12 +73,15 @@ export const openSheetDialog = (options: SheetDialogOptions): Dialog => {
  *
  * 宿主 `confirm` 的对象参数（`mobileSheet` 就在里面）与 `openMobileSheetDialog` 是同一次
  * 上游改动导出的，所以旧宿主仍按位置参数调用它，行为与适配之前一致。
+ *
+ * `target` 的含义与 `openSheetDialog` 相同。返回宿主或依赖包建出来的确认框对象，
+ * 旧宿主按位置参数调用时宿主不返回它，此时是 `undefined`。
  */
-export const showSheetConfirm = (options: SheetConfirmOptions): void => {
+export const showSheetConfirm = (options: SheetConfirmOptions, target?: DialogTarget): Dialog | undefined => {
     if (hostExportsMobileSheet()) {
         const {mobileSheet = true, ...rest} = options;
-        confirm({...rest, mobileSheet});
-        return;
+        return confirmInDocument(target, {...rest, mobileSheet});
     }
-    confirm(options.title, options.text, options.confirm, options.cancel, options.isDelete);
+    confirmInDocument(target, options.title, options.text, options.confirm, options.cancel, options.isDelete);
+    return undefined;
 };

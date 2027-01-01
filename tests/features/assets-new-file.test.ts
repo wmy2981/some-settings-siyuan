@@ -175,7 +175,7 @@ describe("Creating a file in assets from the slash command", () => {
         // 弹窗入场前先挂图层预热，避免移动端入场闪一帧旧画面
         expect(
             (dialog.element as HTMLElement).querySelector(".b3-dialog__container")?.classList.contains(
-                "some-settings-layer",
+                "siyuan-settings-panel-layer",
             ),
         ).toBe(true);
     });

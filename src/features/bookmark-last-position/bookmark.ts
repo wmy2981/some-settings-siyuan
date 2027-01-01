@@ -15,11 +15,11 @@
  * 只认整篇文档的书签：书签加在块上时（`data-type` 不是 `NodeDocument`）不接管，
  * 内核怎么跳就怎么跳 —— 那种书签本来就要跳到那个块。
  */
+import {isMobileFrontend as isMobile} from "@wmy2981/plugin-settings-panel-siyuan";
 import {
     openMobileFileById,
     openTab,
 } from "siyuan";
-import {isMobile} from "../../core/frontend";
 import type {
     FeatureHost,
     FeatureInstance,

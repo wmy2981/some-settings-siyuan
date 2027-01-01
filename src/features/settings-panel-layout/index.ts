@@ -6,13 +6,13 @@
  * - 扁平化：不分页签，全部功能按分类顺序平铺在一列里，分类名作为分组小标题 ——
  *   就是搜索结果的排布，只是不过滤。
  *
- * 挂载即扁平化、卸载即退回多页签；面板订阅 `core/panel-mode.ts` 里的标记，
+ * 挂载即扁平化、卸载即退回多页签；面板订阅 `core/panel-options.ts` 里的布局标记，
  * 改完当场重排，不必关掉重开。
  *
  * 只在 Electron 桌面端启用（`electron-desktop` 是 `desktop` 的子集）：浏览器里打开的桌面端
  * 与移动端不出现这个设置，面板按各自的默认排布。
  */
-import {setPanelLayoutMode} from "../../core/panel-mode";
+import {setPanelOption} from "../../core/panel-options";
 import {defineFeature} from "../../core/types";
 
 export default defineFeature({
@@ -37,11 +37,11 @@ export default defineFeature({
         },
     ],
     mount: (host) => {
-        setPanelLayoutMode("flat");
+        setPanelOption("layout", "flat");
         host.log.info("settings panel layout set to flat");
         return {
             destroy: () => {
-                setPanelLayoutMode("tabs");
+                setPanelOption("layout", "tabs");
                 host.log.info("settings panel layout set back to tabs");
             },
         };

@@ -16,7 +16,6 @@ import type {Plugin} from "siyuan";
 
 const TARGET = "some-settings-siyuan";
 const READY_EVENT = "some-settings-siyuan:ready";
-const UNLOAD_EVENT = "some-settings-siyuan:unload";
 
 interface SomeSettingsApi {
     readonly version: number;
@@ -69,7 +68,7 @@ export default class MyPlugin extends Plugin {
     };
 
     onload() {
-        window.addEventListener("some-settings-siyuan:ready", this.onReady);
+        window.addEventListener(READY_EVENT, this.onReady);
         // 即使 some-settings-siyuan 正在非同步 onload 中，plugin.api 也已存在，
         // 非同步方法內部會自動等待初始化完成。
         const api = getSomeSettingsApi(this);
@@ -90,7 +89,7 @@ export default class MyPlugin extends Plugin {
     }
 
     onunload() {
-        window.removeEventListener("some-settings-siyuan:ready", this.onReady);
+        window.removeEventListener(READY_EVENT, this.onReady);
         getSomeSettingsApi(this)?.releaseAll(this);
     }
 }
@@ -108,7 +107,7 @@ export default class MyPlugin extends Plugin {
 ### 1. 接管模式（`takeover: true`）
 
 * 改寫目標功能的設定檔並立即生效（掛載或卸載功能）。
-* 設定頁中該功能的標題、說明與黃色提示仍保持清晰可讀，但該功能下的**所有操作控制項均停用變灰、不可編輯**。
+* 設定頁中該功能的標題、說明與黃色提示仍保持清晰可讀，但該功能下的**所有操作控制項（折疊箭頭除外）均停用變灰、不可編輯**。
 * 設定頁在該功能的最後一行子行常駐顯示黃色提示（不論原值是否變化）。
 * **接管狀態僅在本次執行有效（記憶體態）**：你的外掛應在每次啟動時宣告接管，並在 `onunload()` 中呼叫
   `release()` / `releaseAll()`；若你的外掛被停用、卸載或重啟後不再呼叫，此外掛會自動解鎖控制項，
@@ -134,13 +133,13 @@ export default class MyPlugin extends Plugin {
 
 請求參數：
 
-| 欄位        | 型別                                               | 必填 | 說明                                                                             |
-| ----------- | -------------------------------------------------- | ---- | -------------------------------------------------------------------------------- |
-| `caller`    | `string \| { name: string; displayName?: string }` | 是   | 呼叫方外掛名，或直接傳入思源 `Plugin` 實例（優先即時取宿主外掛的 `displayName`） |
-| `featureId` | `string`                                           | 是   | 目標功能 id（與 `src/features/<id>` 目錄名一致，如 `"modal-blur"`）              |
-| `enabled`   | `boolean \| string`                                | 是   | 布林開關功能傳 `true` / `false`；下拉型開關傳 `false`（關閉）或合法選項值字串    |
-| `takeover`  | `boolean`                                          | 否   | 是否接管鎖定，預設 `false`                                                       |
-| `reason`    | `string \| Partial<Record<string, string>>`        | 否   | 可選補充原因，附在此外掛內建多語言提示後；支援字串或按介面語言對應的物件         |
+| 欄位        | 型別                                               | 必填 | 說明                                                                                                                                   |
+| ----------- | -------------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `caller`    | `string \| { name: string; displayName?: string }` | 是   | 呼叫方外掛名，或直接傳入思源 `Plugin` 實例（設定頁顯示時優先取宿主中的即時 `displayName`，其次傳入的 `displayName`，最後回退到外掛名） |
+| `featureId` | `string`                                           | 是   | 目標功能 id（與 `src/features/<id>` 目錄名一致，如 `"modal-blur"`）                                                                    |
+| `enabled`   | `boolean \| string`                                | 是   | 布林開關功能傳 `true` / `false`；下拉型開關傳 `false`（關閉）、`true`（僅當只有一個開啟檔位時可用）或合法選項值字串                    |
+| `takeover`  | `boolean`                                          | 否   | 是否接管鎖定，預設 `false`                                                                                                             |
+| `reason`    | `string \| Partial<Record<string, string>>`        | 否   | 可選補充原因，附在此外掛內建多語言提示後；支援字串或按介面語言對應的物件                                                               |
 
 成功回傳：
 
@@ -171,7 +170,7 @@ export default class MyPlugin extends Plugin {
         | "invalid-value"   // 值型別不對或不在下拉合法選項中
         | "readonly"        // 思源處於唯讀或發佈模式
         | "conflict"        // 與其他外掛的接管衝突
-        | "write-failed"    // 寫入或讀回校驗失敗
+        | "write-failed"    // 寫入或讀回校驗失敗，或改動被進行中的清除/匯入操作捨棄
         | "disposed",       // 此外掛已卸載
     message: string,
     holders?: string[],     // code 為 "conflict" 時，目前持有接管的外掛名列表

@@ -13,22 +13,22 @@
  * 打开动作立刻落盘，面板上那个开关也跟着变（`updateConfig` 会同步控件）。
  */
 import {
+    isMobileFrontend,
+    preheatDialogLayer,
+    showMessageInDocument,
+} from "@wmy2981/plugin-settings-panel-siyuan";
+import {
     type Dialog,
     fetchSyncPost,
     getFrontend,
-    showMessage,
 } from "siyuan";
 import {openSheetDialog} from "../../core/dialog";
 import {reportError} from "../../core/error";
-import {preheatDialogLayer} from "../../core/layer";
+import {escapeHtml} from "../../core/html";
 import {
     logInfo,
     logWarn,
 } from "../../core/log";
-import {
-    escapeHtml,
-    isMobileFrontend,
-} from "../../core/ui";
 import {
     ICON_CHANGED_EVENT,
     imageFromBase64,
@@ -73,6 +73,11 @@ interface KernelResponse {
 interface IconManagerOptions {
     pluginName: string;
     i18n: (key: string) => string;
+    /**
+     * 打开这个窗口的面板所属文档（动作行的 `ownerDocument`）。
+     * 面板开在独立设置窗口时窗口与提示都要落在那个窗口；不传就是当前窗口。
+     */
+    ownerDocument?: Document;
     /** 插件卸载时收掉这个窗口；函数返回取消注册的方法。 */
     onUnload: (listener: () => void) => () => void;
     /** 本功能此刻是否开着。 */
@@ -181,7 +186,12 @@ let openDialog: Dialog | undefined;
 export const openIconManager = (options: IconManagerOptions): void => {
     openDialog?.destroy();
 
-    const {pluginName, i18n: t} = options;
+    const {pluginName, i18n: t, ownerDocument} = options;
+    // 提示与错误报告都落在窗口所在的文档：面板开在独立设置窗口时，主窗口里的 toast 用户看不见
+    const toast = (text: string, timeout?: number, type?: "info" | "error"): void =>
+        showMessageInDocument(ownerDocument, text, timeout, type);
+    const fail = (scope: string, error: unknown, notifyUser = true): void =>
+        reportError(scope, error, notifyUser, ownerDocument);
     let dialog: Dialog | undefined;
     let offUnload: (() => void) | undefined;
     let packages: InstalledPackage[] = [];
@@ -326,7 +336,7 @@ export const openIconManager = (options: IconManagerOptions): void => {
             const [nextPackages] = await Promise.all([fetchPackages(), reloadIcons()]);
             packages = nextPackages;
         } catch (error) {
-            reportError("bazaar-custom-icon.list", error);
+            fail("bazaar-custom-icon.list", error);
             packages = [];
             failed = true;
         } finally {
@@ -353,12 +363,12 @@ export const openIconManager = (options: IconManagerOptions): void => {
             }
             notifyChanged();
             logInfo("bazaar-custom-icon", `saved the icon for ${owner}/${name}`);
-            showMessage(
+            toast(
                 t(enabledNow ? "feature.bazaarCustomIcon.savedAndEnabled" : "feature.bazaarCustomIcon.saved"),
                 3000,
             );
         } catch (error) {
-            reportError("bazaar-custom-icon.save", error);
+            fail("bazaar-custom-icon.save", error);
         }
     };
 
@@ -372,9 +382,9 @@ export const openIconManager = (options: IconManagerOptions): void => {
             render();
             notifyChanged();
             logInfo("bazaar-custom-icon", `restored the default icon for ${owner}/${name}`);
-            showMessage(t("feature.bazaarCustomIcon.removed"), 2000);
+            toast(t("feature.bazaarCustomIcon.removed"), 2000);
         } catch (error) {
-            reportError("bazaar-custom-icon.reset", error);
+            fail("bazaar-custom-icon.reset", error);
         }
     };
 
@@ -401,7 +411,7 @@ export const openIconManager = (options: IconManagerOptions): void => {
             destroyCallback: () => {
                 nested = undefined;
             },
-        });
+        }, ownerDocument);
         preheatDialogLayer(nested);
         const element = nested.element;
         element.querySelector<HTMLButtonElement>("[data-cancel]")?.addEventListener("click", () => nested?.destroy());
@@ -412,8 +422,8 @@ export const openIconManager = (options: IconManagerOptions): void => {
                 nested?.destroy();
                 void save(owner, name, image);
             } catch (error) {
-                reportError("bazaar-custom-icon.base64", error, false);
-                showMessage(t("feature.bazaarCustomIcon.invalid"), 5000, "error");
+                fail("bazaar-custom-icon.base64", error, false);
+                toast(t("feature.bazaarCustomIcon.invalid"), 5000, "error");
             }
         });
         // 移动端不聚焦输入框：软键盘在入场动画期间弹起会让视口缩小、弹窗重新居中，
@@ -423,7 +433,7 @@ export const openIconManager = (options: IconManagerOptions): void => {
         }
     };
 
-    const input = document.createElement("input");
+    const input = (ownerDocument ?? document).createElement("input");
     input.type = "file";
     input.accept = "image/*,.svg";
     input.className = "fn__none";
@@ -436,8 +446,8 @@ export const openIconManager = (options: IconManagerOptions): void => {
             return;
         }
         void imageFromFile(file).then((image) => save(target.owner, target.name, image)).catch((error: unknown) => {
-            reportError("bazaar-custom-icon.pick", error, false);
-            showMessage(t("feature.bazaarCustomIcon.invalid"), 5000, "error");
+            fail("bazaar-custom-icon.pick", error, false);
+            toast(t("feature.bazaarCustomIcon.invalid"), 5000, "error");
         });
     });
 
@@ -463,7 +473,7 @@ export const openIconManager = (options: IconManagerOptions): void => {
             openDialog = undefined;
             input.remove();
         },
-    });
+    }, ownerDocument);
     preheatDialogLayer(dialog);
     openDialog = dialog;
     offUnload = options.onUnload(() => dialog?.destroy());

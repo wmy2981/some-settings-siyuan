@@ -191,10 +191,10 @@ describe("normalizeConfig", () => {
         );
         expect(config).toEqual({enabled: false, label: "hi", size: 12, mode: "auto"});
         expect(warnings).toHaveLength(4);
-        expect(warnings[0]).toBe('"enabled" should be boolean, got "yes", falling back to the default');
-        expect(warnings[1]).toBe('"label" should be string, got 5, falling back to the default');
-        expect(warnings[2]).toBe('"size" should be number, got "12", falling back to the default');
-        expect(warnings[3]).toBe('"mode" should be one of auto/manual, got "nope", falling back to the default');
+        expect(warnings[0]).toBe('"enabled" should be boolean, got "yes", falling back to default');
+        expect(warnings[1]).toBe('"label" should be string, got 5, falling back to default');
+        expect(warnings[2]).toBe('"size" should be number, got "12", falling back to default');
+        expect(warnings[3]).toBe('"mode" should be one of auto/manual, got "nope", falling back to default');
     });
 
     it("numbers are clamped to min / max", () => {
@@ -244,7 +244,7 @@ describe("normalizeConfig", () => {
             optionsProvider: () => [{value: "a", label: "A"}],
         }];
         normalizeConfig(fields, {notebook: 3}, (message) => warnings.push(message));
-        expect(warnings[0]).toBe(String.raw`"notebook" should be one of , got 3, falling back to the default`);
+        expect(warnings[0]).toBe(String.raw`"notebook" should be one of , got 3, falling back to default`);
     });
 
     it("an empty string is valid text", () => {
@@ -257,7 +257,7 @@ describe("normalizeConfig", () => {
         expect(normalizeConfig(fields, {authors: ""}).authors).toBe("");
         const warnings: string[] = [];
         expect(normalizeConfig(fields, {authors: 3}, (message) => warnings.push(message)).authors).toBe("");
-        expect(warnings[0]).toBe('"authors" should be string, got 3, falling back to the default');
+        expect(warnings[0]).toBe('"authors" should be string, got 3, falling back to default');
     });
 });
 
@@ -327,7 +327,9 @@ describe("ConfigStore.register / get / definitionOf", () => {
         const config = await store.register(definitionOf("alpha"));
         expect(config.enabled).toBe(false);
         expect(config.size).toBe(24);
-        expect(vi.mocked(console.warn).mock.calls.some((call) => String(call[0]).includes("field problem"))).toBe(true);
+        expect(vi.mocked(console.warn).mock.calls.some((call) => String(call[0]).includes("should be boolean"))).toBe(
+            true,
+        );
     });
 
     it("an unregistered id returns an empty object", () => {
@@ -457,7 +459,7 @@ describe("ConfigStore.patch", () => {
         host.corruptWrites = true;
         const error = await store.patch("alpha", {enabled: true}).catch((reason: unknown) => reason);
         expect(error).toMatchObject({
-            problems: ['feature-alpha：enabled: wrote true / read back "corrupted"'],
+            problems: ['feature-alpha: enabled: wrote true / read back "corrupted"'],
         });
         expect(store.get("alpha").enabled).toBe(false);
     });
@@ -871,7 +873,7 @@ describe("ConfigStore.importMany", () => {
         await expect(store.importMany({alpha: {label: "a-new"}, beta: {label: "b-new"}})).rejects.toMatchObject({
             problems: [
                 "feature-beta: code 1: readonly",
-                "feature-beta: cannot restore the previous content (code 1: readonly)",
+                "feature-beta: cannot restore (code 1: readonly)",
             ],
         });
         expect(host.files.get("feature-alpha")).toMatchObject({label: "a-old"});

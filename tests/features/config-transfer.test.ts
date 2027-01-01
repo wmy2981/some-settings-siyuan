@@ -99,6 +99,26 @@ afterEach(() => {
 });
 
 describe("plugin config import and export", () => {
+    it("opens the import box in the standalone settings window and still reads its textarea", async () => {
+        // 面板开在独立设置窗口时弹窗要落在那个窗口；另一份文档里的 <textarea> 不是本窗口
+        // HTMLTextAreaElement 的实例，填充与读取都不能靠 instanceof 判类型
+        const timers = captureTimeouts();
+        const winDoc = document.implementation.createHTMLDocument("Some Settings");
+        const {context, calls} = action({ownerDocument: winDoc});
+
+        importConfigs(context);
+
+        expect(document.querySelector(".b3-dialog")).toBeNull();
+        const field = winDoc.querySelector<HTMLTextAreaElement>(".b3-dialog textarea")!;
+        expect(field).not.toBeNull();
+        field.value = '{"alpha":{"enabled":true}}';
+        winDoc.querySelector<HTMLButtonElement>("[data-ss-run]")!.click();
+        await flush();
+
+        expect(calls.import).toEqual([{alpha: {enabled: true}}]);
+        expect(timers.map((timer) => timer.delay)).toEqual([600]);
+    });
+
     describe("parseImport (pure function)", () => {
         it("a full export document: takes the features field", () => {
             const parsed = parseImport(JSON.stringify({
@@ -262,9 +282,13 @@ describe("plugin config import and export", () => {
             const {context} = action({exportConfigs: async () => ({})});
             await exportConfigs(context);
 
-            expect(dialogElement()!.querySelector(".b3-dialog__container")!.classList.contains("some-settings-layer"))
+            expect(
+                dialogElement()!.querySelector(".b3-dialog__container")!.classList.contains(
+                    "siyuan-settings-panel-layer",
+                ),
+            )
                 .toBe(true);
-            expect(document.getElementById("some-settings-layer-local-css")).not.toBeNull();
+            expect(document.getElementById("siyuan-settings-panel-layer-local-css")).not.toBeNull();
         });
 
         it("copy succeeds: a copied toast with a 3 second timeout, dialog stays open", async () => {

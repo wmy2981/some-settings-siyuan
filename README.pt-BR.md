@@ -16,7 +16,7 @@ de configurações.
 * Saldo do DeepSeek no painel do agente
 * Enviar a mensagem do agente com Enter
 * Ocultar os prompts sugeridos do agente
-* Fixar o cabeçalho de raciocínio do agente
+* Fixar o cabeçalho de raciocínio do agente (SiYuan ≤ 3.8.10-alpha.1; incorporado nas versões posteriores)
 * Detalhes das chamadas de ferramentas do agente
 * Traduzir o raciocínio do agente
 
@@ -34,12 +34,12 @@ de configurações.
 
 ### Árvore de documentos
 
-* Ícone inicial fixo do documento
+* Ícone fixo para o primeiro documento adicionado
 * Ir para a última posição quando um marcador abre uma nota
 * Destaque para a nota aberta
 * Largura do recuo da árvore de documentos (opcional: zerar ao passar o ponteiro)
-* Markdown em linha nos títulos da árvore de documentos
-* Markdown em linha nos títulos das abas
+* Markdown em linha nos títulos da árvore de documentos (SiYuan ≤ 3.8.10-alpha.1; incorporado nas versões posteriores)
+* Markdown em linha nos títulos das abas (SiYuan ≤ 3.8.10-alpha.1; incorporado nas versões posteriores)
 * Fechar abas inativas
 * Limite de nível de título no esboço
 * Tamanho do título da árvore de documentos do celular de volta à 3.8.9
@@ -57,7 +57,7 @@ de configurações.
 * Painel de candidatos mais alto no celular
 * Altura da gaveta do celular conforme o conteúdo
 * Sempre mostrar Sincronizar no celular
-* Estilo nativo do SiYuan nos menus suspensos do celular
+* Estilo nativo do SiYuan nos menus suspensos do celular (SiYuan ≤ 3.8.7-alpha.1; incorporado nas versões posteriores)
 * Rótulos no menu de toque longo do celular
 * Manter o ícone do bloco visível no celular
 * Ocultar o botão Sair no celular
@@ -88,6 +88,7 @@ de configurações.
 * Mostrar configurações indisponíveis
 * Pesquisa no painel de configurações
 * Layout do painel de configurações no desktop (abas ou lista plana)
+* Nova interação de abas no celular
 * Recolhimento de configurações (estado padrão para novos recursos, recolher / expandir tudo)
 * Como o painel de configurações abre (seguir o SiYuan, janela separada ou caixa de diálogo)
 * Limpar a configuração deste plugin
@@ -112,7 +113,8 @@ Abra **Configurações → Mercado → Baixado → Algumas configurações → C
 não adiciona botão na barra superior, item na barra de status nem item de encaixe. Por padrão, o painel segue a sua própria
 configuração **Abrir configurações em uma janela independente**: uma janela independente quando ela está ativada, a
 caixa de diálogo habitual quando está desativada. Em **Este plugin → Como o painel de configurações abre**, você também
-pode fixá-lo em uma janela separada ou na caixa de diálogo, independentemente dessa opção.
+pode fixá-lo em uma janela separada ou na caixa de diálogo, independentemente dessa opção. Uma janela separada exige o
+aplicativo desktop — no celular e no navegador o painel é sempre uma caixa de diálogo.
 
 ## Caixas de diálogo no celular
 

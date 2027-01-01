@@ -180,6 +180,30 @@ describe("clear this plugin's config", () => {
         expect(calls.clear).toBe(1);
     });
 
+    it("asks in the standalone settings window when the panel lives there", async () => {
+        // 面板开在独立设置窗口时，确认框必须落在那个窗口：用户看着设置窗口点「清除」，
+        // 主窗口却在背后冒出一个确认框，看起来就像按钮没反应
+        const winDoc = document.implementation.createHTMLDocument("Some Settings");
+        const {context, calls} = createActionContext({featureId: "clear-config", i18n: t, ownerDocument: winDoc});
+        const hostConfirmsBefore = confirmArgs.length;
+
+        clearAllConfigs(context);
+
+        // 主窗口既没有多出确认框，也没经过宿主的 confirm 入口
+        expect(mockState.confirms).toEqual([]);
+        expect(confirmArgs).toHaveLength(hostConfirmsBefore);
+        expect(document.querySelector(".b3-dialog--open")).toBeNull();
+        const dialog = winDoc.querySelector<HTMLElement>(".b3-dialog--open")!;
+        expect(dialog).not.toBeNull();
+        // 删除型按钮的聚焦态样式补在设置窗口里那个弹窗上
+        expect(dialog.querySelector("style")?.textContent)
+            .toBe("#confirmDialogConfirmBtn:focus:not(:hover):not(:active) { background-color: transparent; }");
+
+        winDoc.querySelector<HTMLButtonElement>("#confirmDialogConfirmBtn")!.click();
+        await flush();
+        expect(calls.clear).toBe(1);
+    });
+
     it("declared as an action button that never mounts", async () => {
         const {default: definition} = await import("../../src/features/clear-config/index");
         expect(definition.mount).toBeUndefined();

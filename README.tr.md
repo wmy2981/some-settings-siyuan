@@ -15,7 +15,7 @@ Kategoriler, her ayarın etkilediği yerel SiYuan özelliğine göre belirlenir 
 * Aracı panelinde DeepSeek bakiyesi
 * Aracı iletisini Enter ile gönder
 * Aracının önerdiği istemleri gizle
-* Aracı düşünme başlığını sabitle
+* Aracı düşünme başlığını sabitle (SiYuan ≤ 3.8.10-alpha.1; sonrasında yerleşik)
 * Aracının araç çağrılarında ayrıntı
 * Aracı düşüncesini çevir
 
@@ -37,8 +37,8 @@ Kategoriler, her ayarın etkilediği yerel SiYuan özelliğine göre belirlenir 
 * Yer imi bir nota açtığında son konuma git
 * Açık nota vurgu
 * Belge ağacı girinti genişliği (isteğe bağlı: imleç üzerindeyken sola çek)
-* Belge ağacı başlıklarında satır içi Markdown
-* Sekme başlıklarında satır içi Markdown
+* Belge ağacı başlıklarında satır içi Markdown (SiYuan ≤ 3.8.10-alpha.1; sonrasında yerleşik)
+* Sekme başlıklarında satır içi Markdown (SiYuan ≤ 3.8.10-alpha.1; sonrasında yerleşik)
 * Boşta kalan sekmeleri kapat
 * Anahat başlık düzeyi sınırı
 * Mobil belge ağacı başlık boyutu 3.8.9'a geri
@@ -56,7 +56,7 @@ Kategoriler, her ayarın etkilediği yerel SiYuan özelliğine göre belirlenir 
 * Daha yüksek mobil aday paneli
 * Mobil çekmece yüksekliği içeriğine uyar
 * Mobilde Senkronize et'i her zaman göster
-* Mobil açılır listeler için yerel SiYuan görünümü
+* Mobil açılır listeler için yerel SiYuan görünümü (SiYuan ≤ 3.8.7-alpha.1; sonrasında yerleşik)
 * Mobil uzun basma menüsünde etiketler
 * Blok simgesini mobilde görünür tut
 * Mobil Çık düğmesini gizle
@@ -87,6 +87,7 @@ Kategoriler, her ayarın etkilediği yerel SiYuan özelliğine göre belirlenir 
 * Kullanılamayan ayarları göster
 * Ayarlar panelinde arama
 * Masaüstünde ayarlar paneli düzeni (sekmeler veya düz liste)
+* Mobilde yeni sekme etkileşimi
 * Ayar öğelerini daraltma (yeni özellikler için varsayılan durum, tümünü daralt / genişlet)
 * Ayarlar panelinin açılma biçimi (SiYuan ayarını izle, ayrı pencere veya iletişim kutusu)
 * Bu eklentinin yapılandırmasını temizle
@@ -110,7 +111,8 @@ Kategoriler, her ayarın etkilediği yerel SiYuan özelliğine göre belirlenir 
 eklenti üst çubuk düğmesi, durum çubuğu öğesi ve dock öğesi eklemez. Varsayılan olarak panel, kendi
 **Ayarları ayrı bir pencerede aç** ayarınızı izler: açıksa ayrı bir pencerede, kapalıysa her zamanki iletişim kutusunda açılır.
 **Bu eklenti → Ayarlar panelinin açılma biçimi** altından, bu ayardan bağımsız olarak ayrı pencereye veya iletişim kutusuna da
-sabitleyebilirsiniz.
+sabitleyebilirsiniz. Ayrı bir pencere masaüstü uygulamasını gerektirir; mobilde ve tarayıcıda panel her zaman bir
+iletişim kutusu olarak açılır.
 
 ## Mobilde iletişim kutuları
 

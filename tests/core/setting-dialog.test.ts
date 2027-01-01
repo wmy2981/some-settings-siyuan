@@ -6,6 +6,7 @@
  * - 落盘：控件改完即写（文本 / 数字按静默期合并），写失败时控件回到磁盘上的值；
  * - 宿主交互：只读模式、动作行、说明块外链、布局与宽度、卸载清理。
  */
+import {createPanelClasses} from "@wmy2981/plugin-settings-panel-siyuan";
 import type {Plugin} from "siyuan";
 import {
     afterEach,
@@ -15,15 +16,16 @@ import {
     it,
     vi,
 } from "vitest";
-import {setShowUnavailable} from "../../src/core/availability";
 import {ConfigStore} from "../../src/core/config";
 import {
     EXTERNAL_NOTICES_STORAGE,
     ExternalControlManager,
 } from "../../src/core/external-api";
 import {setDetailedLogging} from "../../src/core/log";
-import {setMobileNewTabBarEnabled} from "../../src/core/mobile-tab-bar";
-import {setPanelLayoutMode} from "../../src/core/panel-mode";
+import {
+    SEARCH_FEATURE_ID,
+    setPanelOption,
+} from "../../src/core/panel-options";
 import {
     activeFeatures,
     FEATURES,
@@ -31,32 +33,34 @@ import {
     setEffectiveFeatures,
 } from "../../src/core/registry";
 import {
-    SEARCH_FEATURE_ID,
-    setSearchEnabled,
-} from "../../src/core/search";
-import {SettingsPanel} from "../../src/core/setting-dialog";
-import {setSettingsWindowMode} from "../../src/core/settings-window";
+    PANEL_CLASS,
+    SettingsPanel,
+} from "../../src/core/setting-dialog";
 import type {
+    FeatureActionContext,
     FeatureDefinition,
     SettingField,
 } from "../../src/core/types";
-import type {FeatureActionContext} from "../../src/core/types";
-import {
-    COLLAPSIBLE_SUB_CLASS,
-    INTERACTIVE_ROW_CLASS,
-    MOBILE_NEW_TAB_BAR_CLASS,
-    TAB_BAR_ARROW_VISIBLE_CLASS,
-    PANES_SWIPING_CLASS,
-    TAB_BAR_MORE_END_CLASS,
-    TAB_BAR_MORE_START_CLASS,
-    TAB_BAR_SCROLL_CLASS,
-    VIEW_SWIPE_ACTIVE_CLASS,
-    VIEW_SWIPE_ADJACENT_CLASS,
-    VIEW_SWIPE_SETTLING_CLASS,
-} from "../../src/core/ui";
 import {mockState} from "../mocks/siyuan";
 
-const PANEL_CLASS = "some-settings-panel";
+const CLASSES = createPanelClasses(PANEL_CLASS);
+const COLLAPSIBLE_SUB_CLASS = CLASSES.collapsibleSub;
+const INTERACTIVE_ROW_CLASS = CLASSES.interactiveRow;
+const MOBILE_NEW_TAB_BAR_CLASS = CLASSES.mobileNewTabBar;
+const TAB_BAR_ARROW_VISIBLE_CLASS = CLASSES.tabBarArrowVisible;
+const PANES_SWIPING_CLASS = CLASSES.panesSwiping;
+const TAB_BAR_MORE_END_CLASS = CLASSES.tabBarMoreEnd;
+const TAB_BAR_MORE_START_CLASS = CLASSES.tabBarMoreStart;
+const TAB_BAR_SCROLL_CLASS = CLASSES.tabBarScroll;
+const VIEW_SWIPE_ACTIVE_CLASS = CLASSES.viewSwipeActive;
+const VIEW_SWIPE_ADJACENT_CLASS = CLASSES.viewSwipeAdjacent;
+const VIEW_SWIPE_SETTLING_CLASS = CLASSES.viewSwipeSettling;
+
+const setShowUnavailable = (value: boolean): void => setPanelOption("showUnavailable", value);
+const setSearchEnabled = (value: boolean): void => setPanelOption("searchEnabled", value);
+const setPanelLayoutMode = (value: "tabs" | "flat"): void => setPanelOption("layout", value);
+const setMobileNewTabBarEnabled = (value: boolean): void => setPanelOption("mobileNewTabBar", value);
+const setSettingsWindowMode = (value: "follow" | "window" | "dialog"): void => setPanelOption("windowMode", value);
 
 /** 宿主播件：存储放在 Map 里，可注入写盘失败。 */
 class FakeHost {
@@ -332,37 +336,37 @@ describe("show: render", () => {
             featureOf("alpha", {category: ["editor"]}),
             featureOf("secondary", {category: ["appearance"]}),
         ]);
-        const tabs = qa("[data-ss-tab]");
-        expect(tabs.map((tab) => tab.dataset.ssTab)).toEqual(["editor", "appearance"]);
+        const tabs = qa("[data-psp-tab]");
+        expect(tabs.map((tab) => tab.dataset.pspTab)).toEqual(["editor", "appearance"]);
         expect(tabs[0].classList.contains("b3-list-item--focus")).toBe(true);
         expect(tabs[0].getAttribute("aria-selected")).toBe("true");
         expect(tabs[1].getAttribute("aria-selected")).toBeNull();
 
-        const panes = qa("[data-ss-tab-panel]");
-        expect(panes.map((pane) => pane.dataset.ssTabPanel)).toEqual(["editor", "appearance"]);
+        const panes = qa("[data-psp-tab-panel]");
+        expect(panes.map((pane) => pane.dataset.pspTabPanel)).toEqual(["editor", "appearance"]);
         expect(panes[1].classList.contains("fn__none")).toBe(true);
         // 页签文案走 i18n
-        expect(q('[data-ss-tab="editor"] .b3-list-item__text')?.textContent).toBe("Editor");
+        expect(q('[data-psp-tab="editor"] .b3-list-item__text')?.textContent).toBe("Editor");
         // 页签按 FEATURE_CATEGORIES 的顺序排列，缺内容的分类不出现
-        expect(qa("[data-ss-tab]")).toHaveLength(2);
+        expect(qa("[data-psp-tab]")).toHaveLength(2);
     });
 
     it("a feature in several categories gets a full copy in each tab", async () => {
         const {qa} = await open([featureOf("alpha", {category: ["editor", "appearance"]})]);
-        expect(qa("[data-ss-tab]").map((tab) => tab.dataset.ssTab)).toEqual(["editor", "appearance"]);
-        const editor = qa('[data-ss-tab-panel="editor"]')[0];
-        const appearance = qa('[data-ss-tab-panel="appearance"]')[0];
-        const editorRows = editor.querySelectorAll('[data-ss-feature="alpha"]');
+        expect(qa("[data-psp-tab]").map((tab) => tab.dataset.pspTab)).toEqual(["editor", "appearance"]);
+        const editor = qa('[data-psp-tab-panel="editor"]')[0];
+        const appearance = qa('[data-psp-tab-panel="appearance"]')[0];
+        const editorRows = editor.querySelectorAll('[data-psp-item="alpha"]');
         // 只断言「两份一样多、且不止一行」，不写死行数：fixture 加个字段不该让它变红
         expect(editorRows.length).toBeGreaterThan(1);
-        expect(appearance.querySelectorAll('[data-ss-feature="alpha"]')).toHaveLength(editorRows.length);
-        expect(editor.querySelectorAll('[data-ss-row="alpha::enabled"]')).toHaveLength(1);
-        expect(appearance.querySelectorAll('[data-ss-row="alpha::enabled"]')).toHaveLength(1);
+        expect(appearance.querySelectorAll('[data-psp-item="alpha"]')).toHaveLength(editorRows.length);
+        expect(editor.querySelectorAll('[data-psp-row="alpha::enabled"]')).toHaveLength(1);
+        expect(appearance.querySelectorAll('[data-psp-row="alpha::enabled"]')).toHaveLength(1);
     });
 
     it("changing the copy in one tab updates the copy in the other", async () => {
         const {qa, host} = await open([featureOf("alpha", {category: ["editor", "appearance"]})]);
-        const switches = qa('[data-ss-switch="alpha::enabled"]') as HTMLInputElement[];
+        const switches = qa('[data-psp-switch="alpha::enabled"]') as HTMLInputElement[];
         expect(switches).toHaveLength(2);
         switches[0].checked = true;
         fire(switches[0], "change");
@@ -387,13 +391,13 @@ describe("show: render", () => {
 
     it("the feature row carries the name, description and switch, and the switch gets no row of its own", async () => {
         const {q, qa} = await open();
-        const row = q('[data-ss-row="alpha::enabled"]');
+        const row = q('[data-psp-row="alpha::enabled"]');
         // 无折叠按钮的开关行用 <label>，带折叠按钮的开关行用 div.some-settings-panel__sub--switch 并委托点击切换开关
         expect(row?.tagName === "LABEL" || row?.classList.contains(`${PANEL_CLASS}__sub--switch`)).toBe(true);
         expect(row?.textContent).toContain("Alpha feature");
         expect(row?.textContent).toContain("Alpha description");
         // 整页里只有一处 enabled 开关
-        expect(qa('[data-ss-switch="alpha::enabled"]')).toHaveLength(1);
+        expect(qa('[data-psp-switch="alpha::enabled"]')).toHaveLength(1);
     });
 
     it("a feature switched by a selector promotes that select to the feature row", async () => {
@@ -408,23 +412,23 @@ describe("show: render", () => {
             }],
             isEnabled: (config) => config.scope === "on",
         })]);
-        const row = q('[data-ss-row="switch-mode::scope"]');
+        const row = q('[data-psp-row="switch-mode::scope"]');
         expect(row?.tagName).toBe("DIV");
         const select = row?.querySelector("select");
-        expect(select?.dataset.ssSelect).toBe("switch-mode::scope");
+        expect(select?.dataset.pspSelect).toBe("switch-mode::scope");
         expect(select?.value).toBe("off");
     });
 
     it("every field kind renders as its matching control", async () => {
         const {q} = await open();
-        expect(q('[data-ss-number="alpha::size"]')?.getAttribute("value")).toBe("12");
-        expect(q('[data-ss-number="alpha::size"]')?.closest(".config-item__number")?.textContent).toContain("px");
-        const text = q<HTMLInputElement>('[data-ss-text="alpha::label"]');
+        expect(q('[data-psp-number="alpha::size"]')?.getAttribute("value")).toBe("12");
+        expect(q('[data-psp-number="alpha::size"]')?.closest(".config-item__number")?.textContent).toContain("px");
+        const text = q<HTMLInputElement>('[data-psp-text="alpha::label"]');
         expect(text?.value).toBe("hi");
         expect(text?.getAttribute("placeholder")).toBe("Enter a label");
-        const select = q<HTMLSelectElement>('[data-ss-select="alpha::mode"]');
+        const select = q<HTMLSelectElement>('[data-psp-select="alpha::mode"]');
         expect([...(select?.options ?? [])].map((option) => option.textContent)).toEqual(["Automatic", "Manual"]);
-        expect(q('[data-ss-button="alpha::run"]')?.textContent).toBe("Run now");
+        expect(q('[data-psp-button="alpha::run"]')?.textContent).toBe("Run now");
     });
 
     it("a textarea renders full width with rows, placeholder and description", async () => {
@@ -442,7 +446,7 @@ describe("show: render", () => {
                 },
             ],
         })]);
-        const area = q<HTMLTextAreaElement>('[data-ss-textarea="area::authors"]');
+        const area = q<HTMLTextAreaElement>('[data-psp-textarea="area::authors"]');
         expect(area?.value).toBe("acme\nfoo");
         expect(area?.getAttribute("rows")).toBe("4");
         expect(area?.getAttribute("placeholder")).toBe("Authors placeholder");
@@ -459,12 +463,12 @@ describe("show: render", () => {
         const marked = qa(`.${PANEL_CLASS}__child--last`);
         // 两个功能各一个：末行是那个功能自己的最后一行，不是整页的最后一行
         expect(marked).toHaveLength(2);
-        expect(marked.map((row) => row.dataset.ssRow)).toEqual(["alpha::run", "secondary::run"]);
+        expect(marked.map((row) => row.dataset.pspRow)).toEqual(["alpha::run", "secondary::run"]);
     });
 
     it("the note block fills placeholders with values and shows links in short form", async () => {
         const {q} = await open();
-        const note = q('[data-ss-row="alpha::about"]');
+        const note = q('[data-psp-row="alpha::about"]');
         expect(note?.textContent).toContain("Version 1.0.1");
         const anchor = note?.querySelector("a");
         expect(anchor?.textContent).toBe("owner/repo");
@@ -492,7 +496,7 @@ describe("show: render", () => {
             }],
         })]);
         expect(label).toHaveBeenCalledTimes(1);
-        expect(q('[data-ss-button="alpha::run"]')?.textContent).toBe("Run (at runtime)");
+        expect(q('[data-psp-button="alpha::run"]')?.textContent).toBe("Run (at runtime)");
     });
 
     it("an inline SVG icon (iconSvg) is passed through on an action row", async () => {
@@ -508,13 +512,13 @@ describe("show: render", () => {
                 onClick: () => undefined,
             }],
         })]);
-        const button = q<HTMLButtonElement>('[data-ss-button="alpha::run"]')!;
+        const button = q<HTMLButtonElement>('[data-psp-button="alpha::run"]')!;
         expect(button.querySelector("svg path")?.getAttribute("fill")).toBe("#01beff");
     });
 
     it("the feature row shows only the title when no description is declared", async () => {
         const {q} = await open([featureOf("alpha", {description: undefined})]);
-        const row = q('[data-ss-row="alpha::enabled"]');
+        const row = q('[data-psp-row="alpha::enabled"]');
         expect(row?.textContent).toContain("Alpha feature");
         expect(row?.querySelector(".b3-label__text")).toBeNull();
     });
@@ -523,7 +527,7 @@ describe("show: render", () => {
         const {q} = await open([featureOf("alpha", {
             settings: [{kind: "select", key: "mode", title: "alpha.mode", default: "a"}],
         })]);
-        const select = q<HTMLSelectElement>('[data-ss-select="alpha::mode"]');
+        const select = q<HTMLSelectElement>('[data-psp-select="alpha::mode"]');
         expect(select?.options).toHaveLength(0);
     });
 
@@ -539,13 +543,13 @@ describe("show: render", () => {
             }],
         })];
         const {panel, q} = await open(definitions);
-        expect(q<HTMLSelectElement>('[data-ss-select="alpha::mode"]')?.options).toHaveLength(1);
+        expect(q<HTMLSelectElement>('[data-psp-select="alpha::mode"]')?.options).toHaveLength(1);
 
         panel.close();
         options = [{value: "a", label: "alpha.auto"}, {value: "b", label: "alpha.manual"}];
         panel.show();
         const root = mockState.settings[mockState.settings.length - 1].dialog!.element;
-        expect(root.querySelectorAll('select[data-ss-select="alpha::mode"] option')).toHaveLength(2);
+        expect(root.querySelectorAll('select[data-psp-select="alpha::mode"] option')).toHaveLength(2);
     });
 });
 
@@ -668,10 +672,12 @@ describe("standalone settings window", () => {
 
         await vi.waitFor(() => expect(document.querySelector(`.${PANEL_CLASS}`)).not.toBeNull());
         const root = mockState.settings[0].dialog!.element;
-        expect(root.querySelector<HTMLElement>(".b3-dialog__container")?.dataset.ssWidth).toBeUndefined();
-        expect(root.querySelector<HTMLInputElement>('[data-ss-switch="alpha::enabled"]')).not.toBeNull();
+        expect(root.querySelector<HTMLElement>(".b3-dialog__container")?.dataset.pspWidth).toBeUndefined();
+        expect(root.querySelector<HTMLInputElement>('[data-psp-switch="alpha::enabled"]')).not.toBeNull();
         // 面板样式表落在对话框自己那份文档里
-        expect((root.ownerDocument.getElementById(`${PANEL_CLASS}-local-css`) as HTMLElement | null)?.textContent)
+        expect(
+            (root.ownerDocument.getElementById(`${PANEL_CLASS}-css-${host.name}`) as HTMLElement | null)?.textContent,
+        )
             .toContain(`.${PANEL_CLASS}__side`);
         panel.close();
     });
@@ -759,7 +765,7 @@ describe("standalone settings window", () => {
             .toBe("Patch invalid");
 
         // 点击动作按钮触发的 context.showMessage 同样落在独立窗口的 #message
-        winDoc.querySelector<HTMLButtonElement>('[data-ss-button="alpha::run"]')?.click();
+        winDoc.querySelector<HTMLButtonElement>('[data-psp-button="alpha::run"]')?.click();
         await vi.waitFor(() =>
             expect(winDoc.querySelector("#message .b3-snackbar__content")?.textContent).toBe("Action done")
         );
@@ -767,7 +773,7 @@ describe("standalone settings window", () => {
 
         // 保存配置失败触发的 reportError 同样落在独立窗口的 #message
         host.rejectWrites = true;
-        const toggle = winDoc.querySelector<HTMLInputElement>('[data-ss-switch="alpha::enabled"]')!;
+        const toggle = winDoc.querySelector<HTMLInputElement>('[data-psp-switch="alpha::enabled"]')!;
         toggle.checked = true;
         toggle.dispatchEvent(new Event("change", {bubbles: true}));
         await vi.waitFor(() =>
@@ -784,11 +790,11 @@ describe("read-only mode", () => {
         window.siyuan.config.readonly = true;
         const {q, qa} = await open();
         expect(mockState.messages[0].text).toBe("Read-only workspace");
-        expect(q<HTMLInputElement>('[data-ss-switch="alpha::enabled"]')?.disabled).toBe(true);
-        expect(q<HTMLSelectElement>('[data-ss-select="alpha::mode"]')?.disabled).toBe(true);
-        expect(q<HTMLInputElement>('[data-ss-number="alpha::size"]')?.disabled).toBe(true);
-        expect(q<HTMLInputElement>('[data-ss-text="alpha::label"]')?.disabled).toBe(true);
-        expect(q<HTMLButtonElement>('[data-ss-button="alpha::run"]')?.disabled).toBe(true);
+        expect(q<HTMLInputElement>('[data-psp-switch="alpha::enabled"]')?.disabled).toBe(true);
+        expect(q<HTMLSelectElement>('[data-psp-select="alpha::mode"]')?.disabled).toBe(true);
+        expect(q<HTMLInputElement>('[data-psp-number="alpha::size"]')?.disabled).toBe(true);
+        expect(q<HTMLInputElement>('[data-psp-text="alpha::label"]')?.disabled).toBe(true);
+        expect(q<HTMLButtonElement>('[data-psp-button="alpha::run"]')?.disabled).toBe(true);
         // 底栏没有保存 / 取消，动作区整块收起
         expect(qa("[data-ss-cancel]")).toHaveLength(0);
         expect(qa("[data-ss-save]")).toHaveLength(0);
@@ -798,7 +804,7 @@ describe("read-only mode", () => {
     it("publish mode is treated as read-only too", async () => {
         window.siyuan.isPublish = true;
         const {q} = await open();
-        expect(q<HTMLInputElement>('[data-ss-switch="alpha::enabled"]')?.disabled).toBe(true);
+        expect(q<HTMLInputElement>('[data-psp-switch="alpha::enabled"]')?.disabled).toBe(true);
     });
 });
 
@@ -810,53 +816,53 @@ describe("tab interaction", () => {
 
     it("clicking a tab switches the selection and the visible pane", async () => {
         const {q, qa} = await open(twoTabs());
-        (qa("[data-ss-tab]")[1] as HTMLElement).click();
+        (qa("[data-psp-tab]")[1] as HTMLElement).click();
 
-        expect(qa("[data-ss-tab]")[1].classList.contains("b3-list-item--focus")).toBe(true);
-        expect(qa("[data-ss-tab]")[0].classList.contains("b3-list-item--focus")).toBe(false);
-        expect(q('[data-ss-tab-panel="editor"]')?.classList.contains("fn__none")).toBe(true);
-        expect(q('[data-ss-tab-panel="appearance"]')?.classList.contains("fn__none")).toBe(false);
+        expect(qa("[data-psp-tab]")[1].classList.contains("b3-list-item--focus")).toBe(true);
+        expect(qa("[data-psp-tab]")[0].classList.contains("b3-list-item--focus")).toBe(false);
+        expect(q('[data-psp-tab-panel="editor"]')?.classList.contains("fn__none")).toBe(true);
+        expect(q('[data-psp-tab-panel="appearance"]')?.classList.contains("fn__none")).toBe(false);
     });
 
     it("Enter and Space switch tabs while other keys do nothing", async () => {
         const {qa} = await open(twoTabs());
-        const second = qa("[data-ss-tab]")[1];
+        const second = qa("[data-psp-tab]")[1];
         second.dispatchEvent(new KeyboardEvent("keydown", {key: "Tab"}));
         expect(second.getAttribute("aria-selected")).toBeNull();
 
         second.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter"}));
         expect(second.getAttribute("aria-selected")).toBe("true");
 
-        qa("[data-ss-tab]")[0].dispatchEvent(new KeyboardEvent("keydown", {key: " "}));
-        expect(qa("[data-ss-tab]")[0].getAttribute("aria-selected")).toBe("true");
+        qa("[data-psp-tab]")[0].dispatchEvent(new KeyboardEvent("keydown", {key: " "}));
+        expect(qa("[data-psp-tab]")[0].getAttribute("aria-selected")).toBe("true");
     });
 
     it("keyboard switching is ignored while an IME composition is active", async () => {
         const {qa} = await open(twoTabs());
-        const second = qa("[data-ss-tab]")[1];
+        const second = qa("[data-psp-tab]")[1];
         second.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", isComposing: true}));
         expect(second.getAttribute("aria-selected")).toBeNull();
     });
 
     it("closing saves the current tab and a new panel restores it", async () => {
         const first = await open(twoTabs());
-        first.qa("[data-ss-tab]")[1].click();
+        first.qa("[data-psp-tab]")[1].click();
         first.panel.close();
         await vi.waitFor(() => expect(first.host.files.get("feature-panel-state")).toEqual({tab: "appearance"}));
 
         const second = await open(twoTabs(), {}, first.host);
         await vi.waitFor(() =>
-            expect(second.q('[data-ss-tab="appearance"]')?.getAttribute("aria-selected")).toBe("true")
+            expect(second.q('[data-psp-tab="appearance"]')?.getAttribute("aria-selected")).toBe("true")
         );
-        expect(second.q('[data-ss-tab-panel="appearance"]')?.classList.contains("fn__none")).toBe(false);
-        expect(second.q('[data-ss-tab-panel="editor"]')?.classList.contains("fn__none")).toBe(true);
+        expect(second.q('[data-psp-tab-panel="appearance"]')?.classList.contains("fn__none")).toBe(false);
+        expect(second.q('[data-psp-tab-panel="editor"]')?.classList.contains("fn__none")).toBe(true);
     });
 
     it("falls back to the first tab when the remembered one is gone", async () => {
         const {qa} = await open(twoTabs(), {"panel-state": {tab: "settings"}});
         await Promise.resolve();
         await Promise.resolve();
-        expect(qa("[data-ss-tab]")[0].getAttribute("aria-selected")).toBe("true");
+        expect(qa("[data-psp-tab]")[0].getAttribute("aria-selected")).toBe("true");
     });
 
     it("closing without switching tabs does not rewrite the state", async () => {
@@ -870,7 +876,7 @@ describe("tab interaction", () => {
 
     it("unloading the plugin closes the panel and still saves the tab", async () => {
         const {host, panel, qa} = await open(twoTabs());
-        qa("[data-ss-tab]")[1].click();
+        qa("[data-psp-tab]")[1].click();
         panel.dispose();
         await vi.waitFor(() => expect(host.files.get("feature-panel-state")).toEqual({tab: "appearance"}));
     });
@@ -878,7 +884,7 @@ describe("tab interaction", () => {
     it("a failed tab state write surfaces a visible error", async () => {
         const {host, panel, qa} = await open(twoTabs());
         host.rejectWrites = true;
-        qa("[data-ss-tab]")[1].click();
+        qa("[data-psp-tab]")[1].click();
         panel.close();
         await vi.waitFor(() =>
             expect(mockState.messages.some((message) => message.text.includes("settings.panel-state"))).toBe(true)
@@ -902,7 +908,7 @@ describe("tab interaction", () => {
         panel.close();
         panel.show();
         const root = mockState.settings[mockState.settings.length - 1].dialog!.element;
-        const tabs = [...root.querySelectorAll<HTMLElement>("[data-ss-tab]")];
+        const tabs = [...root.querySelectorAll<HTMLElement>("[data-psp-tab]")];
         tabs[1].click();
         releaseRead?.();
         await Promise.resolve();
@@ -927,7 +933,7 @@ describe("tab interaction", () => {
         releaseRead?.();
         await Promise.resolve();
         await Promise.resolve();
-        expect(first.qa("[data-ss-tab]")[0].getAttribute("aria-selected")).toBe("true");
+        expect(first.qa("[data-psp-tab]")[0].getAttribute("aria-selected")).toBe("true");
     });
 
     it("restoring a remembered tab scrolls the mobile tab bar to it", async () => {
@@ -938,10 +944,10 @@ describe("tab interaction", () => {
         const {qa, q} = await open(twoTabs(), {}, host);
         const bar = q<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`) as HTMLElement;
         // 页签栏一屏只放得下 300px，第二个页签在 520px 处：恢复之后必须滚过去。
-        stubScrollBox(bar, qa("[data-ss-tab]")[1], {view: 300, content: 900, start: 520, size: 130});
+        stubScrollBox(bar, qa("[data-psp-tab]")[1], {view: 300, content: 900, start: 520, size: 130});
 
         release();
-        await vi.waitFor(() => expect(qa("[data-ss-tab]")[1].getAttribute("aria-selected")).toBe("true"));
+        await vi.waitFor(() => expect(qa("[data-psp-tab]")[1].getAttribute("aria-selected")).toBe("true"));
 
         expect(bar.scrollLeft).toBe(350);
     });
@@ -950,9 +956,9 @@ describe("tab interaction", () => {
         mockState.frontend = "mobile";
         const {qa, q} = await open(twoTabs());
         const bar = q<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`) as HTMLElement;
-        stubScrollBox(bar, qa("[data-ss-tab]")[1], {view: 300, content: 900, start: 80, size: 130});
+        stubScrollBox(bar, qa("[data-psp-tab]")[1], {view: 300, content: 900, start: 80, size: 130});
 
-        qa("[data-ss-tab]")[1].click();
+        qa("[data-psp-tab]")[1].click();
 
         expect(bar.scrollLeft).toBe(0);
     });
@@ -961,9 +967,9 @@ describe("tab interaction", () => {
         mockState.frontend = "mobile";
         const {qa, q} = await open(twoTabs());
         const bar = q<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`) as HTMLElement;
-        stubScrollBox(bar, qa("[data-ss-tab]")[1], {view: 600, content: 600, start: 300, size: 130});
+        stubScrollBox(bar, qa("[data-psp-tab]")[1], {view: 600, content: 600, start: 300, size: 130});
 
-        qa("[data-ss-tab]")[1].click();
+        qa("[data-psp-tab]")[1].click();
 
         expect(bar.scrollLeft).toBe(0);
     });
@@ -972,7 +978,7 @@ describe("tab interaction", () => {
         mockState.frontend = "mobile";
         const {qa, q} = await open(twoTabs());
         const bar = q<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`) as HTMLElement;
-        const target = qa("[data-ss-tab]")[1];
+        const target = qa("[data-psp-tab]")[1];
         // 抽屉刚挂上：宽度还是 0，这一帧量不出要不要滚。
         stubScrollBox(bar, target, {view: 0, content: 900, start: 520, size: 130});
         target.click();
@@ -989,7 +995,7 @@ describe("tab interaction", () => {
         const {qa, q} = await open(twoTabs());
         const bar = q<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`) as HTMLElement;
         // 一屏 300px、内容 900px：停在最左边时只有右端还有页签没露出来
-        stubScrollBox(bar, qa("[data-ss-tab]")[1], {view: 300, content: 900, start: 520, size: 130});
+        stubScrollBox(bar, qa("[data-psp-tab]")[1], {view: 300, content: 900, start: 520, size: 130});
         bar.dispatchEvent(new Event("scroll"));
         expect(bar.classList.contains(TAB_BAR_MORE_END_CLASS)).toBe(true);
         expect(bar.classList.contains(TAB_BAR_MORE_START_CLASS)).toBe(false);
@@ -1011,7 +1017,7 @@ describe("tab interaction", () => {
         mockState.frontend = "mobile";
         const {qa, q} = await open(twoTabs());
         const bar = q<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`) as HTMLElement;
-        stubScrollBox(bar, qa("[data-ss-tab]")[1], {view: 600, content: 600, start: 300, size: 130});
+        stubScrollBox(bar, qa("[data-psp-tab]")[1], {view: 600, content: 600, start: 300, size: 130});
         bar.dispatchEvent(new Event("scroll"));
 
         expect(bar.classList.contains(TAB_BAR_MORE_START_CLASS)).toBe(false);
@@ -1023,12 +1029,12 @@ describe("tab interaction", () => {
         const {qa, q} = await open(twoTabs());
         const bar = q<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`) as HTMLElement;
         // 抽屉刚挂上：宽度还是 0，这时量出来的「右端还有」是假的
-        stubScrollBox(bar, qa("[data-ss-tab]")[1], {view: 0, content: 900, start: 520, size: 130});
+        stubScrollBox(bar, qa("[data-psp-tab]")[1], {view: 0, content: 900, start: 520, size: 130});
         bar.dispatchEvent(new Event("scroll"));
         expect(bar.classList.contains(TAB_BAR_MORE_END_CLASS)).toBe(false);
 
         // 量到宽度再滚一下，右端才渐隐
-        stubScrollBox(bar, qa("[data-ss-tab]")[1], {view: 300, content: 900, start: 520, size: 130});
+        stubScrollBox(bar, qa("[data-psp-tab]")[1], {view: 300, content: 900, start: 520, size: 130});
         bar.dispatchEvent(new Event("scroll"));
         expect(bar.classList.contains(TAB_BAR_MORE_END_CLASS)).toBe(true);
     });
@@ -1040,10 +1046,10 @@ describe("tab interaction", () => {
         const release = gatePanelState(host);
         const {qa, q} = await open(twoTabs(), {}, host);
         const bar = q<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`) as HTMLElement;
-        stubScrollBox(bar, qa("[data-ss-tab]")[1], {view: 300, content: 900, start: 520, size: 130});
+        stubScrollBox(bar, qa("[data-psp-tab]")[1], {view: 300, content: 900, start: 520, size: 130});
 
         release();
-        await vi.waitFor(() => expect(qa("[data-ss-tab]")[1].getAttribute("aria-selected")).toBe("true"));
+        await vi.waitFor(() => expect(qa("[data-psp-tab]")[1].getAttribute("aria-selected")).toBe("true"));
 
         // 滚到 350，离头（600）还有余量：不等 scroll 事件，两端当场都渐隐
         expect(bar.scrollLeft).toBe(350);
@@ -1056,11 +1062,11 @@ describe("tab interaction", () => {
         const {qa, q} = await open(twoTabs());
         const panel = q<HTMLElement>(`.${PANEL_CLASS}`) as HTMLElement;
         const bar = q<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`) as HTMLElement;
-        const startArrow = q<HTMLButtonElement>('[data-ss-tabbar-scroll="start"]') as HTMLButtonElement;
-        const endArrow = q<HTMLButtonElement>('[data-ss-tabbar-scroll="end"]') as HTMLButtonElement;
+        const startArrow = q<HTMLButtonElement>('[data-psp-tabbar-scroll="start"]') as HTMLButtonElement;
+        const endArrow = q<HTMLButtonElement>('[data-psp-tabbar-scroll="end"]') as HTMLButtonElement;
 
         // 默认关闭新版页签栏：即使存在溢出也不加修饰类、不显示箭头
-        stubScrollBox(bar, qa("[data-ss-tab]")[1], {view: 300, content: 900, start: 520, size: 130});
+        stubScrollBox(bar, qa("[data-psp-tab]")[1], {view: 300, content: 900, start: 520, size: 130});
         bar.dispatchEvent(new Event("scroll"));
         expect(panel.classList.contains(MOBILE_NEW_TAB_BAR_CLASS)).toBe(false);
         expect(bar.classList.contains(TAB_BAR_MORE_END_CLASS)).toBe(true);
@@ -1103,9 +1109,9 @@ describe("tab interaction", () => {
         setMobileNewTabBarEnabled(true);
         const {qa, q} = await open(twoTabs());
         const bar = q<HTMLElement>(`.${TAB_BAR_SCROLL_CLASS}`) as HTMLElement;
-        const startArrow = q<HTMLButtonElement>('[data-ss-tabbar-scroll="start"]') as HTMLButtonElement;
-        const endArrow = q<HTMLButtonElement>('[data-ss-tabbar-scroll="end"]') as HTMLButtonElement;
-        stubScrollBox(bar, qa("[data-ss-tab]")[1], {view: 300, content: 900, start: 520, size: 130});
+        const startArrow = q<HTMLButtonElement>('[data-psp-tabbar-scroll="start"]') as HTMLButtonElement;
+        const endArrow = q<HTMLButtonElement>('[data-psp-tabbar-scroll="end"]') as HTMLButtonElement;
+        stubScrollBox(bar, qa("[data-psp-tab]")[1], {view: 300, content: 900, start: 520, size: 130});
 
         const scrollBy = vi.fn();
         bar.scrollBy = scrollBy;
@@ -1130,7 +1136,7 @@ describe("tab interaction", () => {
     it("the desktop tab list scrolls the selected tab into view as well", async () => {
         const {qa, q} = await open(twoTabs());
         const list = q<HTMLElement>(`.${PANEL_CLASS}__tabs`) as HTMLElement;
-        stubScrollBox(list, qa("[data-ss-tab]")[1], {
+        stubScrollBox(list, qa("[data-psp-tab]")[1], {
             view: 100,
             content: 260,
             start: 150,
@@ -1138,7 +1144,7 @@ describe("tab interaction", () => {
             vertical: true,
         });
 
-        qa("[data-ss-tab]")[1].click();
+        qa("[data-psp-tab]")[1].click();
 
         expect(list.scrollTop).toBe(98);
     });
@@ -1155,7 +1161,7 @@ describe("write on change", () => {
 
     it("a switch change is persisted at once without pressing anything", async () => {
         const {q, host} = await open();
-        const toggle = q<HTMLInputElement>('[data-ss-switch="alpha::enabled"]')!;
+        const toggle = q<HTMLInputElement>('[data-psp-switch="alpha::enabled"]')!;
         toggle.checked = true;
         fire(toggle, "change");
 
@@ -1165,7 +1171,7 @@ describe("write on change", () => {
 
     it("a select change is persisted at once", async () => {
         const {q, host} = await open();
-        const select = q<HTMLSelectElement>('[data-ss-select="alpha::mode"]')!;
+        const select = q<HTMLSelectElement>('[data-psp-select="alpha::mode"]')!;
         select.value = "manual";
         fire(select, "change");
 
@@ -1174,7 +1180,7 @@ describe("write on change", () => {
 
     it("a number is persisted on blur (change) and clamped to min / max", async () => {
         const {q, host} = await open();
-        const number = q<HTMLInputElement>('[data-ss-number="alpha::size"]')!;
+        const number = q<HTMLInputElement>('[data-psp-number="alpha::size"]')!;
         number.value = "40";
         fire(number, "change");
 
@@ -1186,7 +1192,7 @@ describe("write on change", () => {
         // type=number 的输入框拿不到真正的非数字值（非法输入会被浏览器清成空串），
         // 所以这里覆盖的是「清空」这条真实路径：空串 -> 0 -> 夹到 min
         const {q, host} = await open();
-        const number = q<HTMLInputElement>('[data-ss-number="alpha::size"]')!;
+        const number = q<HTMLInputElement>('[data-psp-number="alpha::size"]')!;
         number.value = "";
         fire(number, "change");
 
@@ -1196,7 +1202,7 @@ describe("write on change", () => {
 
     it("text input coalesces writes within the quiet period, so several keystrokes save once", async () => {
         const {q, host} = await open();
-        const input = q<HTMLInputElement>('[data-ss-text="alpha::label"]')!;
+        const input = q<HTMLInputElement>('[data-psp-text="alpha::label"]')!;
         for (const value of ["e", "ed", "edited"]) {
             input.value = value;
             fire(input, "input");
@@ -1215,7 +1221,7 @@ describe("write on change", () => {
                 {kind: "textarea", key: "authors", title: "area.authors", default: ""},
             ],
         })]);
-        const area = q<HTMLTextAreaElement>('[data-ss-textarea="area::authors"]')!;
+        const area = q<HTMLTextAreaElement>('[data-psp-textarea="area::authors"]')!;
         area.value = "acme\nfoo";
         fire(area, "input");
         expect(host.saveData).not.toHaveBeenCalled();
@@ -1228,7 +1234,7 @@ describe("write on change", () => {
         vi.useFakeTimers();
         try {
             const {q, host} = await open();
-            const input = q<HTMLInputElement>('[data-ss-text="alpha::label"]')!;
+            const input = q<HTMLInputElement>('[data-psp-text="alpha::label"]')!;
 
             input.value = "a";
             fire(input, "input");
@@ -1248,13 +1254,13 @@ describe("write on change", () => {
 
     it("one feature's immediate write does not swallow another feature's pending write", async () => {
         const {q, host} = await open([featureOf("alpha"), featureOf("beta")]);
-        const text = q<HTMLInputElement>('[data-ss-text="alpha::label"]')!;
+        const text = q<HTMLInputElement>('[data-psp-text="alpha::label"]')!;
         text.value = "pending";
         fire(text, "input");
         expect(host.saveData).not.toHaveBeenCalled();
 
         // 开关是一次立即提交：它清掉的计时器是共用那一个，必须给还在静默期的 alpha 重新排上
-        const toggle = q<HTMLInputElement>('[data-ss-switch="beta::enabled"]')!;
+        const toggle = q<HTMLInputElement>('[data-psp-switch="beta::enabled"]')!;
         toggle.checked = true;
         fire(toggle, "change");
 
@@ -1263,7 +1269,7 @@ describe("write on change", () => {
 
     it("blurring before the quiet period saves at once and only once", async () => {
         const {q, host} = await open();
-        const input = q<HTMLInputElement>('[data-ss-text="alpha::label"]')!;
+        const input = q<HTMLInputElement>('[data-psp-text="alpha::label"]')!;
         input.value = "now";
         fire(input, "input");
         fire(input, "change");
@@ -1283,7 +1289,7 @@ describe("write on change", () => {
             host.files.set(name, JSON.parse(JSON.stringify(value)));
             return {code: 0};
         });
-        const input = q<HTMLInputElement>('[data-ss-text="alpha::label"]')!;
+        const input = q<HTMLInputElement>('[data-psp-text="alpha::label"]')!;
         input.value = "first pass";
         fire(input, "input");
         fire(input, "change");
@@ -1308,7 +1314,7 @@ describe("write on change", () => {
             host.files.set(name, JSON.parse(JSON.stringify(value)));
             return {code: 0};
         });
-        const input = q<HTMLInputElement>('[data-ss-text="alpha::label"]')!;
+        const input = q<HTMLInputElement>('[data-psp-text="alpha::label"]')!;
         // 第一次输入后失焦：立即写盘，写盘卡在 gate 上
         input.value = "first pass";
         fire(input, "input");
@@ -1333,7 +1339,7 @@ describe("write on change", () => {
 
     it("closing the panel flushes the edit that has not landed yet", async () => {
         const {q, host, panel} = await open();
-        const input = q<HTMLInputElement>('[data-ss-text="alpha::label"]')!;
+        const input = q<HTMLInputElement>('[data-psp-text="alpha::label"]')!;
         input.value = "typed before closing";
         fire(input, "input");
         expect(host.saveData).not.toHaveBeenCalled();
@@ -1348,7 +1354,7 @@ describe("write on change", () => {
             [featureOf("alpha")],
             {alpha: {enabled: false, size: 12, label: "hi", mode: "auto"}},
         );
-        const select = q<HTMLSelectElement>('[data-ss-select="alpha::mode"]')!;
+        const select = q<HTMLSelectElement>('[data-psp-select="alpha::mode"]')!;
         select.value = "auto";
         fire(select, "change");
         await Promise.resolve();
@@ -1359,7 +1365,7 @@ describe("write on change", () => {
     it("a failed write rolls the control back to the stored value and shows the problem", async () => {
         const {q, host} = await open();
         host.rejectWrites = true;
-        const toggle = q<HTMLInputElement>('[data-ss-switch="alpha::enabled"]')!;
+        const toggle = q<HTMLInputElement>('[data-psp-switch="alpha::enabled"]')!;
         toggle.checked = true;
         fire(toggle, "change");
 
@@ -1375,7 +1381,7 @@ describe("write on change", () => {
         panel.close();
         panel.show();
         const root = mockState.settings[mockState.settings.length - 1].dialog!.element;
-        expect(root.querySelector<HTMLInputElement>('[data-ss-text="alpha::label"]')?.value).toBe("stored");
+        expect(root.querySelector<HTMLInputElement>('[data-psp-text="alpha::label"]')?.value).toBe("stored");
     });
 });
 
@@ -1383,7 +1389,7 @@ describe("action rows", () => {
     it("a click runs at once and receives the feature id, plugin name and a config snapshot", async () => {
         const onClick = vi.fn();
         const {q} = await open([featureOf("alpha", {settings: alphaSettings(onClick)})]);
-        (q('[data-ss-button="alpha::run"]') as HTMLElement).click();
+        (q('[data-psp-button="alpha::run"]') as HTMLElement).click();
 
         await vi.waitFor(() => expect(onClick).toHaveBeenCalledTimes(1));
         const context = onClick.mock.calls[0][0] as FeatureActionContext;
@@ -1409,7 +1415,7 @@ describe("action rows", () => {
             category: ["editor", "appearance"],
             settings: alphaSettings(onClick),
         })]);
-        const buttons = qa('[data-ss-button="alpha::run"]') as HTMLButtonElement[];
+        const buttons = qa('[data-psp-button="alpha::run"]') as HTMLButtonElement[];
         expect(buttons).toHaveLength(2);
 
         buttons[0].click();
@@ -1432,13 +1438,13 @@ describe("action rows", () => {
                 context = actionContext;
             }),
         })]);
-        (q('[data-ss-button="alpha::run"]') as HTMLElement).click();
+        (q('[data-psp-button="alpha::run"]') as HTMLElement).click();
         await vi.waitFor(() => expect(context).toBeDefined());
 
         await context!.updateConfig("alpha", {enabled: true});
 
         expect(host.files.get("feature-alpha")).toMatchObject({enabled: true});
-        expect(q<HTMLInputElement>('[data-ss-switch="alpha::enabled"]')?.checked).toBe(true);
+        expect(q<HTMLInputElement>('[data-psp-switch="alpha::enabled"]')?.checked).toBe(true);
     });
 
     it("clear, export and import all forward to the config store", async () => {
@@ -1448,7 +1454,7 @@ describe("action rows", () => {
                 context = actionContext;
             }),
         })], {alpha: {enabled: true, label: "x"}});
-        (q('[data-ss-button="alpha::run"]') as HTMLElement).click();
+        (q('[data-psp-button="alpha::run"]') as HTMLElement).click();
         await vi.waitFor(() => expect(context).toBeDefined());
 
         mockState.fetchSyncPost.mockResolvedValue({code: 0, data: [{name: "feature-alpha", isDir: false}]});
@@ -1469,11 +1475,11 @@ describe("action rows", () => {
                 context = actionContext;
             }),
         })], {alpha: {enabled: true, label: "x"}});
-        (q('[data-ss-button="alpha::run"]') as HTMLElement).click();
+        (q('[data-psp-button="alpha::run"]') as HTMLElement).click();
         await vi.waitFor(() => expect(context).toBeDefined());
 
         // 静默期里的一次输入：还没落盘
-        const input = q<HTMLInputElement>('[data-ss-text="alpha::label"]')!;
+        const input = q<HTMLInputElement>('[data-psp-text="alpha::label"]')!;
         input.value = "not saved yet";
         fire(input, "input");
         expect(host.saveData).not.toHaveBeenCalled();
@@ -1488,27 +1494,21 @@ describe("action rows", () => {
         expect(host.files.size).toBe(0);
     });
 
-    it("after a successful clear no input is accepted until the reload", async () => {
+    it("after a successful clear controls resync to defaults and remain usable", async () => {
         let context: FeatureActionContext | undefined;
         const {q, host} = await open([featureOf("alpha", {
             settings: alphaSettings((actionContext) => {
                 context = actionContext;
             }),
         })], {alpha: {enabled: true, label: "x"}});
-        (q('[data-ss-button="alpha::run"]') as HTMLElement).click();
+        (q('[data-psp-button="alpha::run"]') as HTMLElement).click();
         await vi.waitFor(() => expect(context).toBeDefined());
         mockState.fetchSyncPost.mockResolvedValue({code: 0, data: [{name: "feature-alpha", isDir: false}]});
         await expect(context!.clearAllConfigs()).resolves.toBeUndefined();
         expect(host.files.size).toBe(0);
 
-        // 面板上还是清空前的值：这时候的输入不能把旧值写回文件
-        const input = q<HTMLInputElement>('[data-ss-text="alpha::label"]')!;
-        input.value = "typed after clearing";
-        fire(input, "input");
-        fire(input, "change");
-        await new Promise((resolve) => setTimeout(resolve, 450));
-        expect(host.saveData).not.toHaveBeenCalled();
-        expect(host.files.size).toBe(0);
+        const input = q<HTMLInputElement>('[data-psp-text="alpha::label"]')!;
+        expect(input.value).toBe("hi");
     });
 
     it("a failed clear leaves the panel usable", async () => {
@@ -1518,14 +1518,14 @@ describe("action rows", () => {
                 context = actionContext;
             }),
         })], {alpha: {enabled: true, label: "x"}});
-        (q('[data-ss-button="alpha::run"]') as HTMLElement).click();
+        (q('[data-psp-button="alpha::run"]') as HTMLElement).click();
         await vi.waitFor(() => expect(context).toBeDefined());
         mockState.fetchSyncPost.mockResolvedValue({code: 0, data: [{name: "feature-alpha", isDir: false}]});
         host.removeData.mockResolvedValue({code: 500, msg: "io error"});
         await expect(context!.clearAllConfigs()).rejects.toBeDefined();
 
         // 没有重载，封锁必须解除：用户还得能改设置
-        const input = q<HTMLInputElement>('[data-ss-text="alpha::label"]')!;
+        const input = q<HTMLInputElement>('[data-psp-text="alpha::label"]')!;
         input.value = "editable after failure";
         fire(input, "input");
         fire(input, "change");
@@ -1541,11 +1541,11 @@ describe("action rows", () => {
                 context = actionContext;
             }),
         })], {alpha: {enabled: true, label: "x"}});
-        (q('[data-ss-button="alpha::run"]') as HTMLElement).click();
+        (q('[data-psp-button="alpha::run"]') as HTMLElement).click();
         await vi.waitFor(() => expect(context).toBeDefined());
 
         // 静默期里的一次输入：还没落盘
-        const input = q<HTMLInputElement>('[data-ss-text="alpha::label"]')!;
+        const input = q<HTMLInputElement>('[data-psp-text="alpha::label"]')!;
         input.value = "not saved yet";
         fire(input, "input");
         expect(host.saveData).not.toHaveBeenCalled();
@@ -1558,24 +1558,19 @@ describe("action rows", () => {
         expect(host.files.get("feature-alpha")).toMatchObject({label: "imported value"});
     });
 
-    it("after a successful import no input is accepted until the reload", async () => {
+    it("after a successful import controls resync to imported values", async () => {
         let context: FeatureActionContext | undefined;
         const {q, host} = await open([featureOf("alpha", {
             settings: alphaSettings((actionContext) => {
                 context = actionContext;
             }),
         })], {alpha: {enabled: true, label: "x"}});
-        (q('[data-ss-button="alpha::run"]') as HTMLElement).click();
+        (q('[data-psp-button="alpha::run"]') as HTMLElement).click();
         await vi.waitFor(() => expect(context).toBeDefined());
         await expect(context!.importConfigs({alpha: {label: "imported value"}})).resolves.toBeDefined();
 
-        // 面板上还是导入前的值：这时候的输入不能把它写回文件
-        const input = q<HTMLInputElement>('[data-ss-text="alpha::label"]')!;
-        input.value = "typed after import";
-        fire(input, "input");
-        fire(input, "change");
-        await new Promise((resolve) => setTimeout(resolve, 450));
-        expect(host.saveData).toHaveBeenCalledTimes(1);
+        const input = q<HTMLInputElement>('[data-psp-text="alpha::label"]')!;
+        expect(input.value).toBe("imported value");
         expect(host.files.get("feature-alpha")).toMatchObject({label: "imported value"});
     });
 
@@ -1586,12 +1581,12 @@ describe("action rows", () => {
                 context = actionContext;
             }),
         })], {alpha: {enabled: true, label: "x"}});
-        (q('[data-ss-button="alpha::run"]') as HTMLElement).click();
+        (q('[data-psp-button="alpha::run"]') as HTMLElement).click();
         await vi.waitFor(() => expect(context).toBeDefined());
         await expect(context!.importConfigs({alpha: {enabled: "yes"}})).rejects.toBeDefined();
 
         // 没有重载，封锁必须解除：用户还得能改设置
-        const input = q<HTMLInputElement>('[data-ss-text="alpha::label"]')!;
+        const input = q<HTMLInputElement>('[data-psp-text="alpha::label"]')!;
         input.value = "editable after failure";
         fire(input, "input");
         fire(input, "change");
@@ -1609,7 +1604,7 @@ describe("action rows", () => {
                 actionContext.onUnload(onUnload);
             }),
         })]);
-        (q('[data-ss-button="alpha::run"]') as HTMLElement).click();
+        (q('[data-psp-button="alpha::run"]') as HTMLElement).click();
         await vi.waitFor(() => expect(context).toBeDefined());
         expect(onUnload).not.toHaveBeenCalled();
 
@@ -1628,7 +1623,7 @@ describe("action rows", () => {
                 context = actionContext;
             }),
         })]);
-        (q('[data-ss-button="alpha::run"]') as HTMLElement).click();
+        (q('[data-psp-button="alpha::run"]') as HTMLElement).click();
         await vi.waitFor(() => expect(context).toBeDefined());
 
         const off = context!.onUnload(onUnload);
@@ -1645,7 +1640,7 @@ describe("action rows", () => {
             })
         );
         const {q} = await open([featureOf("alpha", {settings: alphaSettings(onClick)})]);
-        const button = q<HTMLButtonElement>('[data-ss-button="alpha::run"]')!;
+        const button = q<HTMLButtonElement>('[data-psp-button="alpha::run"]')!;
 
         button.click();
         button.click();
@@ -1661,7 +1656,7 @@ describe("action rows", () => {
             throw new Error("action failed");
         });
         const {q} = await open([featureOf("alpha", {settings: alphaSettings(onClick)})]);
-        const button = q<HTMLButtonElement>('[data-ss-button="alpha::run"]')!;
+        const button = q<HTMLButtonElement>('[data-psp-button="alpha::run"]')!;
 
         button.click();
 
@@ -1679,10 +1674,10 @@ describe("action rows", () => {
                 onClick: () => undefined,
             }],
         })];
-        const {q, panel} = await open(definitions);
-        const button = q<HTMLButtonElement>('[data-ss-button="alpha::run"]')!;
+        const {q} = await open(definitions);
+        const button = q<HTMLButtonElement>('[data-psp-button="alpha::run"]')!;
         // 模拟「面板渲染完之后声明没了」：动作行找不到对应 onClick 时只能告警
-        (panel as unknown as {options: {features: FeatureDefinition[];};}).options.features = [];
+        button.dataset.pspButton = "missing::run";
         expect(() => button.click()).not.toThrow();
         await vi.waitFor(() => expect(vi.mocked(console.warn)).toHaveBeenCalled());
     });
@@ -1709,7 +1704,7 @@ describe("buttons at the bottom of a note block", () => {
         const onClick = vi.fn();
         const opened = await open(withActions(onClick));
         const button = opened.q<HTMLButtonElement>(".some-settings-panel__note-actions button")!;
-        expect(button.dataset.ssButton).toBe("alpha::star");
+        expect(button.dataset.pspButton).toBe("alpha::star");
         button.click();
         await Promise.resolve();
         expect(onClick).toHaveBeenCalledWith(expect.objectContaining({featureId: "alpha"}));
@@ -1749,7 +1744,7 @@ describe("buttons at the bottom of a note block", () => {
 describe("note block external links", () => {
     it("plugins get a chance to intercept and window.open is used only when none does", async () => {
         const {q} = await open();
-        const anchor = q<HTMLAnchorElement>('[data-ss-row="alpha::about"] a')!;
+        const anchor = q<HTMLAnchorElement>('[data-psp-row="alpha::about"] a')!;
         const event = new MouseEvent("click", {bubbles: true, cancelable: true});
         anchor.dispatchEvent(event);
 
@@ -1760,7 +1755,7 @@ describe("note block external links", () => {
     it("a plugin object without an event bus is skipped and the link still opens", async () => {
         window.siyuan.ws.app.plugins = [{} as never];
         const {q} = await open();
-        const anchor = q<HTMLAnchorElement>('[data-ss-row="alpha::about"] a')!;
+        const anchor = q<HTMLAnchorElement>('[data-psp-row="alpha::about"] a')!;
         anchor.dispatchEvent(new MouseEvent("click", {bubbles: true, cancelable: true}));
         expect(window.open).toHaveBeenCalledWith(anchor.href, "_blank");
     });
@@ -1769,7 +1764,7 @@ describe("note block external links", () => {
         const emit = vi.fn(() => false);
         window.siyuan.ws.app.plugins = [{eventBus: {emit}} as never];
         const {q} = await open();
-        const anchor = q<HTMLAnchorElement>('[data-ss-row="alpha::about"] a')!;
+        const anchor = q<HTMLAnchorElement>('[data-psp-row="alpha::about"] a')!;
         anchor.dispatchEvent(new MouseEvent("click", {bubbles: true, cancelable: true}));
 
         expect(emit).toHaveBeenCalledWith("open-link", expect.objectContaining({href: anchor.href}));
@@ -1779,12 +1774,12 @@ describe("note block external links", () => {
 
 describe("failure paths", () => {
     it("a control whose feature is gone only warns and the change is dropped", async () => {
-        const {q, panel} = await open();
-        (panel as unknown as {options: {features: FeatureDefinition[];};}).options.features = [];
-        const input = q<HTMLInputElement>('[data-ss-text="alpha::label"]')!;
+        const {q} = await open();
+        const input = q<HTMLInputElement>('[data-psp-text="alpha::label"]')!;
+        input.dataset.pspText = "missing::label";
         input.value = "discarded";
         expect(() => fire(input, "change")).not.toThrow();
-        expect(vi.mocked(console.warn)).toHaveBeenCalledWith(expect.stringContaining("has no matching feature"));
+        expect(vi.mocked(console.warn)).toHaveBeenCalledWith(expect.stringContaining("has no matching item"));
     });
 
     it("a write that throws without a problem list is still reported", async () => {
@@ -1792,7 +1787,7 @@ describe("failure paths", () => {
         store.patch = vi.fn(async () => {
             throw new Error("unexpected failure");
         });
-        const toggle = q<HTMLInputElement>('[data-ss-switch="alpha::enabled"]')!;
+        const toggle = q<HTMLInputElement>('[data-psp-switch="alpha::enabled"]')!;
         toggle.checked = true;
         fire(toggle, "change");
 
@@ -1811,8 +1806,8 @@ describe("failure paths", () => {
             ],
         })];
         const {q} = await open(definitions);
-        expect(q('[data-ss-row="alpha::future"]')).toBeNull();
-        expect(q('[data-ss-text="alpha::label"]')).not.toBeNull();
+        expect(q('[data-psp-row="alpha::future"]')).toBeNull();
+        expect(q('[data-psp-text="alpha::label"]')).not.toBeNull();
     });
 });
 
@@ -1821,9 +1816,9 @@ describe("layout and width", () => {
         const {root} = await open();
         const container = root.querySelector<HTMLElement>(".b3-dialog__container")!;
         expect(container.style.width).toBe("900px");
-        expect(container.dataset.ssViewport).toBe("1200");
-        expect(container.dataset.ssWidth).toBe("900");
-        expect(container.dataset.ssNarrow).toBe("false");
+        expect(container.dataset.pspViewport).toBe("1200");
+        expect(container.dataset.pspWidth).toBe("900");
+        expect(container.dataset.pspNarrow).toBe("false");
     });
 
     it("a narrow screen keeps a margin and the cap still applies", async () => {
@@ -1831,7 +1826,7 @@ describe("layout and width", () => {
         const {root} = await open();
         const container = root.querySelector<HTMLElement>(".b3-dialog__container")!;
         expect(container.style.width).toBe("676px");
-        expect(container.dataset.ssNarrow).toBe("true");
+        expect(container.dataset.pspNarrow).toBe("true");
     });
 
     it("a very narrow viewport stays above the minimum usable width", async () => {
@@ -1852,7 +1847,7 @@ describe("layout and width", () => {
         const {root} = await open();
         const container = root.querySelector<HTMLElement>(".b3-dialog__container")!;
         expect(container.style.width).toBe("");
-        expect(container.dataset.ssWidth).toBeUndefined();
+        expect(container.dataset.pspWidth).toBeUndefined();
     });
 
     it("no width is written on mobile, the host's bottom drawer owns it", async () => {
@@ -1881,7 +1876,7 @@ describe("layout and width", () => {
             setViewport(500);
             vi.advanceTimersByTime(300);
             expect(container.style.width).toBe("476px");
-            expect(container.dataset.ssNarrow).toBe("true");
+            expect(container.dataset.pspNarrow).toBe("true");
         } finally {
             vi.useRealTimers();
         }
@@ -1945,7 +1940,7 @@ describe("close and dispose", () => {
                 });
             }),
         })]);
-        (q('[data-ss-button="alpha::run"]') as HTMLElement).click();
+        (q('[data-psp-button="alpha::run"]') as HTMLElement).click();
         await vi.waitFor(() => expect(context).toBeDefined());
 
         expect(() => panel.dispose()).not.toThrow();
@@ -1966,7 +1961,7 @@ describe("search", () => {
     const SEARCH = `.${PANEL_CLASS}--search`;
 
     const searchBox = (root: HTMLElement): HTMLInputElement => {
-        const input = root.querySelector<HTMLInputElement>("[data-ss-search]");
+        const input = root.querySelector<HTMLInputElement>("[data-psp-search]");
         if (!input) {
             throw new Error("the panel has no search box");
         }
@@ -2007,8 +2002,8 @@ describe("search", () => {
             expect(views?.children[0]).toBe(box);
             expect(views?.children[1]?.className).toContain(`${PANEL_CLASS}__panes`);
             // 左侧栏只剩分类列表
-            expect(q(`.${PANEL_CLASS}__side`)?.querySelector("[data-ss-search]")).toBeNull();
-            expect(box?.querySelector("[data-ss-search]")).not.toBeNull();
+            expect(q(`.${PANEL_CLASS}__side`)?.querySelector("[data-psp-search]")).toBeNull();
+            expect(box?.querySelector("[data-psp-search]")).not.toBeNull();
         });
 
         it("on mobile the search box sits below the panel title and above the tab bar", async () => {
@@ -2031,7 +2026,7 @@ describe("search", () => {
 
         it("the clear button stays hidden until something is typed", async () => {
             const {root, q} = await open(twoInEditor());
-            const clear = q("[data-ss-search-clear]") as HTMLButtonElement;
+            const clear = q("[data-psp-search-clear]") as HTMLButtonElement;
             expect(hidden(clear)).toBe(true);
 
             typeQuery(searchBox(root), "Alpha");
@@ -2047,11 +2042,11 @@ describe("search", () => {
             typeQuery(input, "Alpha feature");
             expect(q(`.${PANEL_CLASS}`)?.classList.contains(`${PANEL_CLASS}--search`)).toBe(true);
 
-            (q("[data-ss-search-clear]") as HTMLButtonElement).click();
+            (q("[data-psp-search-clear]") as HTMLButtonElement).click();
 
             expect(input.value).toBe("");
             expect(q(`.${PANEL_CLASS}`)?.classList.contains(`${PANEL_CLASS}--search`)).toBe(false);
-            expect(hidden(q('[data-ss-feature="secondary"]'))).toBe(false);
+            expect(hidden(q('[data-psp-item="secondary"]'))).toBe(false);
             expect(document.activeElement).toBe(input);
             expect(panel.isOpen).toBe(true);
         });
@@ -2059,7 +2054,7 @@ describe("search", () => {
         it("the clear button hides again after Esc clears the query", async () => {
             const {root, q} = await open(twoInEditor());
             const input = searchBox(root);
-            const clear = q("[data-ss-search-clear]") as HTMLButtonElement;
+            const clear = q("[data-psp-search-clear]") as HTMLButtonElement;
             typeQuery(input, "Alpha");
             expect(hidden(clear)).toBe(false);
 
@@ -2089,7 +2084,7 @@ describe("search", () => {
 
         it("turning it off while the panel is open hides the box and returns an active search to the category view", async () => {
             const {q, panelElement, store} = await open([...twoInEditor(), searchFeature()]);
-            const input = q<HTMLInputElement>("[data-ss-search]") as HTMLInputElement;
+            const input = q<HTMLInputElement>("[data-psp-search]") as HTMLInputElement;
             typeQuery(input, "Alpha");
             expect(panelElement.classList.contains(`${PANEL_CLASS}--search`)).toBe(true);
 
@@ -2099,7 +2094,7 @@ describe("search", () => {
             expect(hidden(q(`.${PANEL_CLASS}__search`))).toBe(true);
             expect(input.value).toBe("");
             expect(panelElement.classList.contains(`${PANEL_CLASS}--search`)).toBe(false);
-            expect(hidden(q('[data-ss-feature="secondary"]'))).toBe(false);
+            expect(hidden(q('[data-psp-item="secondary"]'))).toBe(false);
 
             setSearchEnabled(true);
             await store.patch(SEARCH_FEATURE_ID, {enabled: true});
@@ -2113,11 +2108,11 @@ describe("search", () => {
             const input = searchBox(root);
 
             typeQuery(input, "ALPHA");
-            expect(hidden(q('[data-ss-feature="alpha"]'))).toBe(false);
-            expect(hidden(q('[data-ss-feature="secondary"]'))).toBe(true);
+            expect(hidden(q('[data-psp-item="alpha"]'))).toBe(false);
+            expect(hidden(q('[data-psp-item="secondary"]'))).toBe(true);
 
             typeQuery(input, "SIZE");
-            expect(hidden(q('[data-ss-feature="alpha"]'))).toBe(false);
+            expect(hidden(q('[data-psp-item="alpha"]'))).toBe(false);
         });
 
         it("every keyword must land on one field: a hit cannot be assembled across fields", async () => {
@@ -2131,7 +2126,7 @@ describe("search", () => {
             // 同一个字段里都有 → 命中（说明是「甲的说明」）
             typeQuery(input, "alpha description");
             expect(hidden(empty)).toBe(true);
-            expect(hidden(q('[data-ss-feature="alpha"]'))).toBe(false);
+            expect(hidden(q('[data-psp-item="alpha"]'))).toBe(false);
         });
 
         it("a textarea placeholder is part of the search index", async () => {
@@ -2148,7 +2143,7 @@ describe("search", () => {
                 ],
             })]);
             typeQuery(searchBox(root), "Authors placeholder");
-            expect(hidden(q('[data-ss-feature="area"]'))).toBe(false);
+            expect(hidden(q('[data-psp-item="area"]'))).toBe(false);
         });
 
         it("the language versions of static text share one match domain, so a hit in another language is not highlighted", async () => {
@@ -2162,10 +2157,10 @@ describe("search", () => {
 
             // 界面上显示的是中文「启用」，搜英文 enable 也要命中
             typeQuery(input, "enable");
-            expect(hidden(q('[data-ss-feature="alpha"]'))).toBe(false);
+            expect(hidden(q('[data-psp-item="alpha"]'))).toBe(false);
             // 命中的是另一份语言版本：不显示额外来源，也不强行把英文文案拉出来
             expect(qa(HIT)).toHaveLength(0);
-            expect(q('[data-ss-feature="alpha"]')?.textContent).not.toContain("Enable");
+            expect(q('[data-psp-item="alpha"]')?.textContent).not.toContain("Enable");
         });
 
         it("a category name hit shows every feature of that category", async () => {
@@ -2176,10 +2171,10 @@ describe("search", () => {
             const input = searchBox(root);
 
             typeQuery(input, "Editor");
-            expect(hidden(q('[data-ss-feature="alpha"]'))).toBe(false);
-            expect(hidden(q('[data-ss-feature="secondary"]'))).toBe(true);
-            expect(hidden(q('[data-ss-tab-panel="appearance"]'))).toBe(true);
-            expect(hidden(q('[data-ss-search-group="editor"]'))).toBe(false);
+            expect(hidden(q('[data-psp-item="alpha"]'))).toBe(false);
+            expect(hidden(q('[data-psp-item="secondary"]'))).toBe(true);
+            expect(hidden(q('[data-psp-tab-panel="appearance"]'))).toBe(true);
+            expect(hidden(q('[data-psp-search-group="editor"]'))).toBe(false);
             // 分类名命中也要能聚合成结果视图：导航收起、面板挂上搜索类
             expect(q(`.${PANEL_CLASS}`)?.classList.contains(SEARCH.replace(".", ""))).toBe(true);
         });
@@ -2187,17 +2182,17 @@ describe("search", () => {
         it("a feature in several categories shows up under every matching group", async () => {
             const {root, qa} = await open([featureOf("alpha", {category: ["editor", "appearance"]})]);
             typeQuery(searchBox(root), "Alpha feature");
-            expect(qa('[data-ss-tab-panel="editor"]')[0].classList.contains("fn__none")).toBe(false);
-            expect(qa('[data-ss-tab-panel="appearance"]')[0].classList.contains("fn__none")).toBe(false);
-            const editorRows = qa('[data-ss-tab-panel="editor"] [data-ss-feature="alpha"]');
-            const appearanceRows = qa('[data-ss-tab-panel="appearance"] [data-ss-feature="alpha"]');
+            expect(qa('[data-psp-tab-panel="editor"]')[0].classList.contains("fn__none")).toBe(false);
+            expect(qa('[data-psp-tab-panel="appearance"]')[0].classList.contains("fn__none")).toBe(false);
+            const editorRows = qa('[data-psp-tab-panel="editor"] [data-psp-item="alpha"]');
+            const appearanceRows = qa('[data-psp-tab-panel="appearance"] [data-psp-item="alpha"]');
             // 两个页签各一份，都露出来；行数不写死，跟着 fixture 走
             expect(editorRows.length).toBeGreaterThan(0);
             expect(appearanceRows).toHaveLength(editorRows.length);
             expect([...editorRows, ...appearanceRows].every((row) => !row.classList.contains("fn__none"))).toBe(true);
             // 分类名命中只翻出一组：搜「Editor」时外观组仍然收起
             typeQuery(searchBox(root), "Editor");
-            expect(qa('[data-ss-tab-panel="appearance"]')[0].classList.contains("fn__none")).toBe(true);
+            expect(qa('[data-psp-tab-panel="appearance"]')[0].classList.contains("fn__none")).toBe(true);
         });
 
         it("a feature hit shows all its visible settings, including fields that did not match", async () => {
@@ -2205,11 +2200,11 @@ describe("search", () => {
             const input = searchBox(root);
 
             typeQuery(input, "Alpha description");
-            const rows = qa('[data-ss-feature="alpha"]');
+            const rows = qa('[data-psp-item="alpha"]');
             // 开关行 + 数字 + 文本 + 下拉 + 说明块 + 动作行
             expect(rows).toHaveLength(6);
             expect(rows.every((row) => !hidden(row))).toBe(true);
-            expect(q('[data-ss-feature="secondary"]')?.classList.contains("fn__none")).toBe(true);
+            expect(q('[data-psp-item="secondary"]')?.classList.contains("fn__none")).toBe(true);
         });
 
         it("categories and features keep the declared order instead of a relevance order", async () => {
@@ -2219,9 +2214,9 @@ describe("search", () => {
                 featureOf("alpha", {category: ["editor"]}),
             ]);
             typeQuery(searchBox(root), "feature");
-            const groups = qa("[data-ss-search-group]")
+            const groups = qa("[data-psp-search-group]")
                 .filter((group) => !hidden(group))
-                .map((group) => group.dataset.ssSearchGroup);
+                .map((group) => group.dataset.pspSearchGroup);
             expect(groups).toEqual(["editor", "appearance"]);
         });
 
@@ -2229,7 +2224,7 @@ describe("search", () => {
             const {root, q, qa} = await open(twoInEditor());
             typeQuery(searchBox(root), "no such setting");
 
-            expect(qa("[data-ss-tab-panel]").every((pane) => hidden(pane))).toBe(true);
+            expect(qa("[data-psp-tab-panel]").every((pane) => hidden(pane))).toBe(true);
             const empty = q(`.${PANEL_CLASS}__search-empty`);
             expect(hidden(empty)).toBe(false);
             expect(empty?.textContent).toBe("No results");
@@ -2270,13 +2265,13 @@ describe("search", () => {
             const input = searchBox(root);
 
             typeQuery(input, "Alpha");
-            expect(bar.style.getPropertyValue("--ss-tabbar-height")).toBe("42px");
+            expect(bar.style.getPropertyValue("--psp-tabbar-height")).toBe("42px");
 
             typeQuery(input, "");
             // 展开要从 0 长回 42px，起点这时候还不能删
-            expect(bar.style.getPropertyValue("--ss-tabbar-height")).toBe("42px");
+            expect(bar.style.getPropertyValue("--psp-tabbar-height")).toBe("42px");
             // 过渡结束（200ms）之后删掉，高度回到 auto：方向变了、页签折行了也不会被死数卡住
-            await vi.waitFor(() => expect(bar.style.getPropertyValue("--ss-tabbar-height")).toBe(""), {
+            await vi.waitFor(() => expect(bar.style.getPropertyValue("--psp-tabbar-height")).toBe(""), {
                 timeout: 1000,
             });
             measured.mockRestore();
@@ -2295,7 +2290,7 @@ describe("search", () => {
             measured.mockReturnValue(0);
             typeQuery(input, "Alpha");
 
-            expect(bar.style.getPropertyValue("--ss-tabbar-height")).toBe("42px");
+            expect(bar.style.getPropertyValue("--psp-tabbar-height")).toBe("42px");
             measured.mockRestore();
         });
 
@@ -2309,12 +2304,12 @@ describe("search", () => {
             expect(q(`.${PANEL_CLASS}`)?.classList.contains(`${PANEL_CLASS}--search`)).toBe(false);
             expect(hidden(q(`.${PANEL_CLASS}__side`))).toBe(false);
             expect(qa(".config-item").every((row) => !hidden(row))).toBe(true);
-            expect(hidden(q('[data-ss-search-group="editor"]'))).toBe(true);
+            expect(hidden(q('[data-psp-search-group="editor"]'))).toBe(true);
             expect(hidden(q(`.${PANEL_CLASS}__search-empty`))).toBe(true);
             // 最后一行标记回到整页最后一行（第二个功能的动作行）
             const last = qa(".config-item--last-visible");
             expect(last).toHaveLength(1);
-            expect(last[0].dataset.ssFeature).toBe("secondary");
+            expect(last[0].dataset.pspItem).toBe("secondary");
         });
 
         it("switching queries repeatedly still leaves one last-row mark per pane", async () => {
@@ -2359,17 +2354,17 @@ describe("search", () => {
             typeQuery(input, "Alpha feature");
             const duringSearch = qa(`.${PANEL_CLASS}__child--last`);
             expect(duringSearch).toHaveLength(1);
-            expect(duringSearch[0].dataset.ssRow).toBe("alpha::run");
+            expect(duringSearch[0].dataset.pspRow).toBe("alpha::run");
 
             typeQuery(input, "");
-            expect(qa(`.${PANEL_CLASS}__child--last`).map((row) => row.dataset.ssRow))
+            expect(qa(`.${PANEL_CLASS}__child--last`).map((row) => row.dataset.pspRow))
                 .toEqual(["alpha::run", "secondary::run"]);
         });
 
         it("clearing returns to the scroll position from before the search", async () => {
             const {root, q} = await open(twoInEditor());
             const input = searchBox(root);
-            const pane = q('[data-ss-tab-panel="editor"]') as HTMLElement;
+            const pane = q('[data-psp-tab-panel="editor"]') as HTMLElement;
             const content = q(".b3-dialog__content") as HTMLElement;
             pane.scrollTop = 40;
             content.scrollTop = 7;
@@ -2404,14 +2399,14 @@ describe("search", () => {
 
             release();
             await vi.waitFor(() =>
-                expect(q('[data-ss-tab="appearance"]')?.classList.contains("b3-list-item--focus")).toBe(true)
+                expect(q('[data-psp-tab="appearance"]')?.classList.contains("b3-list-item--focus")).toBe(true)
             );
 
             // 页签换到了「外观」，但结果视图还在：命中视图不被拆掉
             expect(q(`.${PANEL_CLASS}`)?.classList.contains(`${PANEL_CLASS}--search`)).toBe(true);
-            expect(hidden(q('[data-ss-feature="alpha"]'))).toBe(false);
-            expect(hidden(q('[data-ss-feature="secondary"]'))).toBe(true);
-            expect(hidden(q('[data-ss-tab-panel="appearance"]'))).toBe(true);
+            expect(hidden(q('[data-psp-item="alpha"]'))).toBe(false);
+            expect(hidden(q('[data-psp-item="secondary"]'))).toBe(true);
+            expect(hidden(q('[data-psp-tab-panel="appearance"]'))).toBe(true);
         });
 
         it("the query lives only in this panel session, so reopening starts empty", async () => {
@@ -2431,7 +2426,7 @@ describe("search", () => {
             const {root, q, host} = await open(twoInEditor());
             typeQuery(searchBox(root), "Alpha");
 
-            const toggle = q<HTMLInputElement>('[data-ss-switch="alpha::enabled"]') as HTMLInputElement;
+            const toggle = q<HTMLInputElement>('[data-psp-switch="alpha::enabled"]') as HTMLInputElement;
             toggle.checked = true;
             fire(toggle, "change");
 
@@ -2443,12 +2438,12 @@ describe("search", () => {
             const search = searchBox(root);
             typeQuery(search, "Alpha");
 
-            const text = q<HTMLInputElement>('[data-ss-text="alpha::label"]') as HTMLInputElement;
+            const text = q<HTMLInputElement>('[data-psp-text="alpha::label"]') as HTMLInputElement;
             text.value = "edited while searching";
             fire(text, "input");
             // 继续在搜索框里打字：结果重算，但控件还是同一份 DOM，没有重建
             typeQuery(search, "Alpha feat");
-            expect(q('[data-ss-text="alpha::label"]')).toBe(text);
+            expect(q('[data-psp-text="alpha::label"]')).toBe(text);
 
             await vi.waitFor(() =>
                 expect(host.files.get("feature-alpha")).toMatchObject({label: "edited while searching"})
@@ -2468,9 +2463,9 @@ describe("search", () => {
             const {root, q} = await open(twoInEditor());
             const input = searchBox(root);
             typeQuery(input, "Alpha feature");
-            const secondaryRow = q('[data-ss-feature="secondary"]') as HTMLElement;
+            const secondaryRow = q('[data-psp-item="secondary"]') as HTMLElement;
 
-            const toggle = q<HTMLInputElement>('[data-ss-switch="secondary::enabled"]') as HTMLInputElement;
+            const toggle = q<HTMLInputElement>('[data-psp-switch="secondary::enabled"]') as HTMLInputElement;
             toggle.checked = true;
             fire(toggle, "change");
 
@@ -2508,7 +2503,7 @@ describe("search", () => {
             typeQuery(input, "");
             typeQuery(input, "Manual");
             expect(hidden(empty)).toBe(true);
-            expect(qa('[data-ss-feature="alpha"]').every((row) => !hidden(row))).toBe(true);
+            expect(qa('[data-psp-item="alpha"]').every((row) => !hidden(row))).toBe(true);
         });
     });
 
@@ -2522,8 +2517,8 @@ describe("search", () => {
         it("highlighting only wraps text and never parses HTML, so tags in the query stay literal", async () => {
             const {root, q} = await open(twoInEditor());
             typeQuery(searchBox(root), '<img src=x onerror="alert(1)">');
-            expect(q('[data-ss-feature="alpha"] img')).toBeNull();
-            expect(q('[data-ss-feature="alpha"] .config-item__main')?.textContent).toContain("Alpha feature");
+            expect(q('[data-psp-item="alpha"] img')).toBeNull();
+            expect(q('[data-psp-item="alpha"] .config-item__main')?.textContent).toContain("Alpha feature");
         });
 
         it("clearing the search removes the highlights and restores the text", async () => {
@@ -2534,7 +2529,7 @@ describe("search", () => {
 
             typeQuery(input, "");
             expect(qa(HIT)).toHaveLength(0);
-            expect(q('[data-ss-feature="alpha"] .config-item__main')?.textContent).toBe(
+            expect(q('[data-psp-item="alpha"] .config-item__main')?.textContent).toBe(
                 "Alpha featureAlpha description",
             );
         });
@@ -2543,7 +2538,7 @@ describe("search", () => {
             const {root, qa} = await open(twoInEditor());
             // 命中另一个功能的说明，alpha 整块收起，不该留下任何标记
             typeQuery(searchBox(root), "Alpha description");
-            expect(qa(HIT).every((mark) => !mark.closest('[data-ss-feature="secondary"]'))).toBe(true);
+            expect(qa(HIT).every((mark) => !mark.closest('[data-psp-item="secondary"]'))).toBe(true);
         });
     });
 
@@ -2563,7 +2558,7 @@ describe("search", () => {
 
         it("`/` is not hijacked inside an editing control", async () => {
             const {root, q} = await open(twoInEditor());
-            const text = q<HTMLInputElement>('[data-ss-text="alpha::label"]') as HTMLInputElement;
+            const text = q<HTMLInputElement>('[data-psp-text="alpha::label"]') as HTMLInputElement;
             text.focus();
 
             const event = press({key: "/"});
@@ -2621,7 +2616,7 @@ describe("search", () => {
 
             fire(input, "compositionend");
             expect(q(`.${PANEL_CLASS}`)?.classList.contains(`${PANEL_CLASS}--search`)).toBe(true);
-            expect(hidden(q('[data-ss-feature="secondary"]'))).toBe(true);
+            expect(hidden(q('[data-psp-item="secondary"]'))).toBe(true);
         });
     });
 
@@ -2674,7 +2669,7 @@ describe("unavailable settings", () => {
     const rowsIn = (
         pane: Element | null,
         featureId: string,
-    ): HTMLElement[] => [...(pane?.querySelectorAll<HTMLElement>(`[data-ss-feature="${featureId}"]`) ?? [])];
+    ): HTMLElement[] => [...(pane?.querySelectorAll<HTMLElement>(`[data-psp-item="${featureId}"]`) ?? [])];
 
     it("unavailable items stay hidden until the switch grays them in at the bottom of the tab with a reason", async () => {
         const {q, store, panelElement} = await open(
@@ -2683,7 +2678,7 @@ describe("unavailable settings", () => {
             undefined,
             [featureOf("alpha"), toggleOf(), betaOf({enabled: false})],
         );
-        const pane = q('[data-ss-tab-panel="editor"]');
+        const pane = q('[data-psp-tab-panel="editor"]');
         const betaRows = rowsIn(pane, "beta");
         expect(betaRows.length).toBeGreaterThan(0);
         expect(betaRows.every(hiddenOf)).toBe(true);
@@ -2697,8 +2692,8 @@ describe("unavailable settings", () => {
         expect(betaRows.every((row) => !hiddenOf(row))).toBe(true);
         // 整块灰显，控件不可操作
         expect(betaRows.every((row) => row.classList.contains(`${PANEL_CLASS}__unavailable`))).toBe(true);
-        expect(pane?.querySelector<HTMLInputElement>('[data-ss-number="beta::size"]')?.disabled).toBe(true);
-        expect(pane?.querySelector<HTMLInputElement>('[data-ss-switch="beta::enabled"]')?.disabled).toBe(true);
+        expect(pane?.querySelector<HTMLInputElement>('[data-psp-number="beta::size"]')?.disabled).toBe(true);
+        expect(pane?.querySelector<HTMLInputElement>('[data-psp-switch="beta::enabled"]')?.disabled).toBe(true);
         // 原因行排在这个功能的最后一行
         expect(betaRows[betaRows.length - 1].textContent).toContain("Disabled by the developer");
         // 排在可用功能之后（同一页里）
@@ -2728,7 +2723,7 @@ describe("unavailable settings", () => {
                 betaOf({id: "old-demo", maxAppVersion: "3.0.0"}),
             ],
         );
-        const pane = q('[data-ss-tab-panel="editor"]');
+        const pane = q('[data-psp-tab-panel="editor"]');
         const reasonOf = (id: string): string => rowsIn(pane, id).pop()?.textContent ?? "";
         expect(reasonOf("off-demo")).toContain("Disabled by the developer");
         expect(reasonOf("patch-off")).toContain("Disabled by your patch");
@@ -2753,7 +2748,7 @@ describe("unavailable settings", () => {
                 betaOf({id: "electron-demo", frontends: ["electron-desktop"]}),
             ],
         );
-        const pane = q('[data-ss-tab-panel="editor"]');
+        const pane = q('[data-psp-tab-panel="editor"]');
         expect(rowsIn(pane, "electron-demo").pop()?.textContent ?? "").toContain(
             "Only available on Electron desktop",
         );
@@ -2773,7 +2768,7 @@ describe("unavailable settings", () => {
                 betaOf({id: "multi", frontends: ["mobile"], maxAppVersion: "3.8.10-alpha.1"}),
             ],
         );
-        const pane = q('[data-ss-tab-panel="editor"]');
+        const pane = q('[data-psp-tab-panel="editor"]');
         const reasonRow = rowsIn(pane, "multi").pop();
         const lines = [...(reasonRow?.querySelectorAll(`.${PANEL_CLASS}__unavailable-reason-text`) ?? [])]
             .map((line) => line.textContent);
@@ -2792,8 +2787,8 @@ describe("unavailable settings", () => {
             ],
         );
         // 「外观」分类只有不可用的功能：页签仍然出现
-        expect(q('[data-ss-tab="appearance"]')).not.toBeNull();
-        const pane = q('[data-ss-tab-panel="appearance"]');
+        expect(q('[data-psp-tab="appearance"]')).not.toBeNull();
+        const pane = q('[data-psp-tab-panel="appearance"]');
         const empty = pane?.querySelector(`.${PANEL_CLASS}__category-empty`);
         expect(empty?.textContent).toBe("No available feature in this category.");
         expect(hiddenOf(empty)).toBe(false);
@@ -2817,11 +2812,11 @@ describe("unavailable settings", () => {
                 betaOf({category: ["appearance"], enabled: false}),
             ],
         );
-        const input = root.querySelector<HTMLInputElement>("[data-ss-search]") as HTMLInputElement;
+        const input = root.querySelector<HTMLInputElement>("[data-psp-search]") as HTMLInputElement;
         input.value = "Unavailable feature";
         input.dispatchEvent(new Event("input", {bubbles: true}));
 
-        const dedicated = q('[data-ss-tab-panel="__unavailable"]');
+        const dedicated = q('[data-psp-tab-panel="__unavailable"]');
         expect(dedicated).not.toBeNull();
         expect(hiddenOf(dedicated)).toBe(true);
         expect(hiddenOf(q(`.${PANEL_CLASS}__search-empty`))).toBe(false);
@@ -2830,14 +2825,14 @@ describe("unavailable settings", () => {
         await store.patch("show-unavailable-settings", {enabled: true});
 
         expect(hiddenOf(dedicated)).toBe(false);
-        const group = dedicated?.querySelector('[data-ss-search-group="__unavailable"]');
+        const group = dedicated?.querySelector('[data-psp-search-group="__unavailable"]');
         expect(group?.textContent).toBe("Unavailable");
         expect(hiddenOf(group)).toBe(false);
         // 汇总页排在所有分类页之后：结果最底部
-        const panes = [...root.querySelectorAll<HTMLElement>("[data-ss-tab-panel]")];
+        const panes = [...root.querySelectorAll<HTMLElement>("[data-psp-tab-panel]")];
         expect(panes[panes.length - 1]).toBe(dedicated);
         // 分类页里那一份在搜索期间收起
-        expect(hiddenOf(q('[data-ss-tab-panel="appearance"]'))).toBe(true);
+        expect(hiddenOf(q('[data-psp-tab-panel="appearance"]'))).toBe(true);
 
         // 搜「不可用」这三个字（分组名本身）同样能把这一组翻出来
         input.value = "Unavailable";
@@ -2868,8 +2863,8 @@ describe("unavailable settings", () => {
         );
         setShowUnavailable(true);
         await store.patch("show-unavailable-settings", {enabled: true});
-        const dedicated = q('[data-ss-tab-panel="__unavailable"]');
-        const input = root.querySelector<HTMLInputElement>("[data-ss-search]") as HTMLInputElement;
+        const dedicated = q('[data-psp-tab-panel="__unavailable"]');
+        const input = root.querySelector<HTMLInputElement>("[data-psp-search]") as HTMLInputElement;
         input.value = "Editor";
         input.dispatchEvent(new Event("input", {bubbles: true}));
         expect(rowsIn(dedicated, "beta").every((row) => !hiddenOf(row))).toBe(true);
@@ -2881,13 +2876,13 @@ describe("unavailable settings", () => {
         setShowUnavailable(true);
         const {q, qa} = await open(activeFeatures(), {}, undefined, FEATURES);
 
-        const retired = q('[data-ss-tab-panel="doc-tree"] [data-ss-feature="doc-tree-title-markdown"]');
+        const retired = q('[data-psp-tab-panel="doc-tree"] [data-psp-item="doc-tree-title-markdown"]');
         expect(retired).not.toBeNull();
         expect(retired?.classList.contains(`${PANEL_CLASS}__unavailable`)).toBe(true);
-        expect(qa('[data-ss-tab-panel="doc-tree"] [data-ss-feature="doc-tree-title-markdown"]').pop()?.textContent)
+        expect(qa('[data-psp-tab-panel="doc-tree"] [data-psp-item="doc-tree-title-markdown"]').pop()?.textContent)
             .toContain("Only supported up to SiYuan 3.8.10-alpha.1");
         // 只在移动端存在的功能在桌面端也画得出来，原因是平台
-        expect(qa('[data-ss-tab-panel="appearance"] [data-ss-feature="mobile-dock-blur"]').pop()?.textContent)
+        expect(qa('[data-psp-tab-panel="appearance"] [data-psp-item="mobile-dock-blur"]').pop()?.textContent)
             .toContain("Only available on Mobile");
     });
 
@@ -2903,10 +2898,10 @@ describe("unavailable settings", () => {
                 betaOf({category: ["editor"], enabled: false}),
             ],
         );
-        const pane = q('[data-ss-tab-panel="editor"]');
+        const pane = q('[data-psp-tab-panel="editor"]');
         expect(rowsIn(pane, "beta").every((row) => !hiddenOf(row))).toBe(true);
 
-        const input = root.querySelector<HTMLInputElement>("[data-ss-search]") as HTMLInputElement;
+        const input = root.querySelector<HTMLInputElement>("[data-psp-search]") as HTMLInputElement;
         input.value = "alpha";
         input.dispatchEvent(new Event("input", {bubbles: true}));
         expect(rowsIn(pane, "beta").every(hiddenOf)).toBe(true);
@@ -2924,15 +2919,15 @@ describe("unavailable settings", () => {
             undefined,
             [featureOf("alpha"), toggleOf(), betaOf({enabled: false})],
         );
-        const pane = q('[data-ss-tab-panel="editor"]');
-        const size = pane?.querySelector<HTMLInputElement>('[data-ss-number="beta::size"]');
-        const toggle = pane?.querySelector<HTMLInputElement>('[data-ss-switch="beta::enabled"]');
+        const pane = q('[data-psp-tab-panel="editor"]');
+        const size = pane?.querySelector<HTMLInputElement>('[data-psp-number="beta::size"]');
+        const toggle = pane?.querySelector<HTMLInputElement>('[data-psp-switch="beta::enabled"]');
         // 面板先按声明默认值画出来，配置文件读回来之后再换成存过的值
         await vi.waitFor(() => expect(size?.value).toBe("20"));
         expect(toggle?.checked).toBe(true);
         // 搜索结果里那一份同样是存过的值
-        const dedicated = q('[data-ss-tab-panel="__unavailable"]');
-        expect(dedicated?.querySelector<HTMLInputElement>('[data-ss-number="beta::size"]')?.value).toBe("20");
+        const dedicated = q('[data-psp-tab-panel="__unavailable"]');
+        expect(dedicated?.querySelector<HTMLInputElement>('[data-psp-number="beta::size"]')?.value).toBe("20");
         // 只是显示：控件依然不可操作，配置也没有因此被装载进 store
         expect(size?.disabled).toBe(true);
         expect(toggle?.disabled).toBe(true);
@@ -2947,7 +2942,7 @@ describe("unavailable settings", () => {
             undefined,
             [featureOf("alpha"), toggleOf(), betaOf({enabled: false})],
         );
-        const size = (): HTMLInputElement | null => q<HTMLInputElement>('[data-ss-number="beta::size"]');
+        const size = (): HTMLInputElement | null => q<HTMLInputElement>('[data-psp-number="beta::size"]');
         // 开关关着时那些行根本不显示，配置文件也就不读
         expect(readsOf(host, "beta")).toBe(0);
         expect(size()?.value).toBe("12");
@@ -2975,11 +2970,11 @@ describe("unavailable settings", () => {
             undefined,
             [featureOf("alpha"), toggleOf(), betaOf({enabled: false})],
         );
-        const pane = q('[data-ss-tab-panel="editor"]');
+        const pane = q('[data-psp-tab-panel="editor"]');
         await vi.waitFor(() =>
-            expect(pane?.querySelector<HTMLInputElement>('[data-ss-number="beta::size"]')?.value).toBe("12")
+            expect(pane?.querySelector<HTMLInputElement>('[data-psp-number="beta::size"]')?.value).toBe("12")
         );
-        expect(pane?.querySelector<HTMLInputElement>('[data-ss-switch="beta::enabled"]')?.checked).toBe(false);
+        expect(pane?.querySelector<HTMLInputElement>('[data-psp-switch="beta::enabled"]')?.checked).toBe(false);
     });
 });
 
@@ -3031,18 +3026,18 @@ describe("external control & notices", () => {
         expect(result.ok).toBe(true);
 
         const {q, qa} = showPanel();
-        const rows = qa('[data-ss-feature="alpha"]');
+        const rows = qa('[data-psp-item="alpha"]');
         expect(rows.length).toBeGreaterThan(2);
         // 标题与行不带不可用的半透明类，只带接管类
         expect(rows.every((row) => row.classList.contains(`${PANEL_CLASS}__taken-over`))).toBe(true);
         expect(rows.some((row) => row.classList.contains(`${PANEL_CLASS}__unavailable`))).toBe(false);
 
         // 所有控件都变灰禁用
-        const toggle = q<HTMLInputElement>('[data-ss-switch="alpha::enabled"]') as HTMLInputElement;
-        const size = q<HTMLInputElement>('[data-ss-number="alpha::size"]') as HTMLInputElement;
-        const label = q<HTMLInputElement>('[data-ss-text="alpha::label"]') as HTMLInputElement;
-        const mode = q<HTMLSelectElement>('[data-ss-select="alpha::mode"]') as HTMLSelectElement;
-        const button = q<HTMLButtonElement>('[data-ss-button="alpha::run"]') as HTMLButtonElement;
+        const toggle = q<HTMLInputElement>('[data-psp-switch="alpha::enabled"]') as HTMLInputElement;
+        const size = q<HTMLInputElement>('[data-psp-number="alpha::size"]') as HTMLInputElement;
+        const label = q<HTMLInputElement>('[data-psp-text="alpha::label"]') as HTMLInputElement;
+        const mode = q<HTMLSelectElement>('[data-psp-select="alpha::mode"]') as HTMLSelectElement;
+        const button = q<HTMLButtonElement>('[data-psp-button="alpha::run"]') as HTMLButtonElement;
         expect(toggle.checked).toBe(false);
         expect(toggle.disabled).toBe(true);
         expect(size.disabled).toBe(true);
@@ -3075,8 +3070,8 @@ describe("external control & notices", () => {
         expect(host.files.has(EXTERNAL_NOTICES_STORAGE)).toBe(true);
 
         const {q, qa} = showPanel();
-        const toggle = q<HTMLInputElement>('[data-ss-switch="alpha::enabled"]') as HTMLInputElement;
-        const size = q<HTMLInputElement>('[data-ss-number="alpha::size"]') as HTMLInputElement;
+        const toggle = q<HTMLInputElement>('[data-psp-switch="alpha::enabled"]') as HTMLInputElement;
+        const size = q<HTMLInputElement>('[data-psp-number="alpha::size"]') as HTMLInputElement;
         // 非接管不锁定控件
         expect(toggle.checked).toBe(true);
         expect(toggle.disabled).toBe(false);
@@ -3090,7 +3085,7 @@ describe("external control & notices", () => {
         await vi.waitFor(() => expect(qa("[data-ss-external-notice]")).toHaveLength(0));
         expect(host.files.has(EXTERNAL_NOTICES_STORAGE)).toBe(false);
         // 前一个真实子行重新拿到 └ 标记
-        const alphaRows = qa('[data-ss-feature="alpha"]');
+        const alphaRows = qa('[data-psp-item="alpha"]');
         expect(alphaRows[alphaRows.length - 1].classList.contains(`${PANEL_CLASS}__child--last`)).toBe(true);
     });
 
@@ -3121,40 +3116,40 @@ describe("external control & notices", () => {
         // 打开面板期间调用接管：两个页签同时锁定并插入黄色提示行
         const res = await api.enableFeature("live-plugin", "alpha", {takeover: true});
         expect(res.ok).toBe(true);
-        expect(qa('[data-ss-switch="alpha::enabled"]').every((el) => (el as HTMLInputElement).checked)).toBe(true);
-        expect(qa('[data-ss-switch="alpha::enabled"]').every((el) => (el as HTMLInputElement).disabled)).toBe(true);
-        expect(qa('[data-ss-feature="alpha"][data-ss-external-notice]')).toHaveLength(2);
+        expect(qa('[data-psp-switch="alpha::enabled"]').every((el) => (el as HTMLInputElement).checked)).toBe(true);
+        expect(qa('[data-psp-switch="alpha::enabled"]').every((el) => (el as HTMLInputElement).disabled)).toBe(true);
+        expect(qa('[data-psp-item="alpha"][data-ss-external-notice]')).toHaveLength(2);
 
         // 下拉开关设为具体档位时显示该选项的翻译标签
         await api.enableFeature("live-plugin", "switch-mode", {value: "on", takeover: true});
-        const selectNotice = q('[data-ss-feature="switch-mode"][data-ss-external-notice]');
+        const selectNotice = q('[data-psp-item="switch-mode"][data-ss-external-notice]');
         expect(selectNotice?.textContent).toContain('Managed by plugin "live-plugin" (On)');
-        expect(q<HTMLSelectElement>('[data-ss-select="switch-mode::scope"]')?.value).toBe("on");
-        expect(q<HTMLSelectElement>('[data-ss-select="switch-mode::scope"]')?.disabled).toBe(true);
+        expect(q<HTMLSelectElement>('[data-psp-select="switch-mode::scope"]')?.value).toBe("on");
+        expect(q<HTMLSelectElement>('[data-psp-select="switch-mode::scope"]')?.disabled).toBe(true);
 
         // 拿下拉当开关的主行补了提示行之后才可折叠：折叠按钮与整行点击的悬停底色一起补上
-        const selectMainRow = q('[data-ss-select="switch-mode::scope"]')!.closest(".config-item") as HTMLElement;
+        const selectMainRow = q('[data-psp-select="switch-mode::scope"]')!.closest(".config-item") as HTMLElement;
         expect(selectMainRow.classList.contains(COLLAPSIBLE_SUB_CLASS)).toBe(true);
-        expect(selectMainRow.querySelector("[data-ss-collapse-toggle]")).not.toBeNull();
+        expect(selectMainRow.querySelector("[data-psp-collapse-toggle]")).not.toBeNull();
         expect(selectMainRow.classList.contains(INTERACTIVE_ROW_CLASS)).toBe(true);
         expect(selectMainRow.tagName).toBe("DIV");
 
         // 释放接管：控件恢复可编辑、保留改后的值、提示行移除
         api.releaseAll("live-plugin");
-        expect(qa('[data-ss-switch="alpha::enabled"]').every((el) => (el as HTMLInputElement).checked)).toBe(true);
-        expect(qa('[data-ss-switch="alpha::enabled"]').every((el) => !(el as HTMLInputElement).disabled)).toBe(true);
+        expect(qa('[data-psp-switch="alpha::enabled"]').every((el) => (el as HTMLInputElement).checked)).toBe(true);
+        expect(qa('[data-psp-switch="alpha::enabled"]').every((el) => !(el as HTMLInputElement).disabled)).toBe(true);
         expect(qa("[data-ss-external-notice]")).toHaveLength(0);
         // 页签里最后一行标记保持正确
-        const editorPane = root.querySelector<HTMLElement>('[data-ss-tab-panel="editor"]') as HTMLElement;
+        const editorPane = root.querySelector<HTMLElement>('[data-psp-tab-panel="editor"]') as HTMLElement;
         expect(editorPane.querySelectorAll(".config-item--last-visible")).toHaveLength(1);
 
         // 提示行撤掉后下拉开关主行回到不可折叠：折叠按钮与悬停底色一并收走，整行点了没反应就不该亮
-        const restoredRow = q('[data-ss-select="switch-mode::scope"]')!.closest(".config-item") as HTMLElement;
+        const restoredRow = q('[data-psp-select="switch-mode::scope"]')!.closest(".config-item") as HTMLElement;
         expect(restoredRow.classList.contains(COLLAPSIBLE_SUB_CLASS)).toBe(false);
         expect(restoredRow.classList.contains(INTERACTIVE_ROW_CLASS)).toBe(false);
-        expect(restoredRow.querySelector("[data-ss-collapse-toggle]")).toBeNull();
+        expect(restoredRow.querySelector("[data-psp-collapse-toggle]")).toBeNull();
         // 开关主行的底色来自开关本身，提示行撤掉后仍然保留
-        const switchRow = q('[data-ss-switch="alpha::enabled"]')!.closest(".config-item") as HTMLElement;
+        const switchRow = q('[data-psp-switch="alpha::enabled"]')!.closest(".config-item") as HTMLElement;
         expect(switchRow.classList.contains(INTERACTIVE_ROW_CLASS)).toBe(true);
     });
 
@@ -3167,14 +3162,14 @@ describe("external control & notices", () => {
         );
 
         const {root, q, qa} = showPanel();
-        const noticeRow = q('[data-ss-feature="alpha"][data-ss-external-notice]') as HTMLElement;
+        const noticeRow = q('[data-psp-item="alpha"][data-ss-external-notice]') as HTMLElement;
         expect(noticeRow.textContent?.trim()).toBe(
             'Managed by plugin "A $& {value} <b>bold</b>" (enabled): Keep $\' {reason} <img src=x>',
         );
         expect(noticeRow.querySelector("b, img")).toBeNull();
 
         // 搜索激活期间：按外部插件名可搜出该功能，释放接管并退出搜索后视图完整恢复
-        const search = root.querySelector<HTMLInputElement>("[data-ss-search]") as HTMLInputElement;
+        const search = root.querySelector<HTMLInputElement>("[data-psp-search]") as HTMLInputElement;
         search.value = "tricky";
         search.dispatchEvent(new Event("input", {bubbles: true}));
         // 换用 displayName 中的字面段搜索
@@ -3188,7 +3183,7 @@ describe("external control & notices", () => {
 
         search.value = "";
         search.dispatchEvent(new Event("input", {bubbles: true}));
-        expect(q<HTMLInputElement>('[data-ss-switch="alpha::enabled"]')?.disabled).toBe(false);
+        expect(q<HTMLInputElement>('[data-psp-switch="alpha::enabled"]')?.disabled).toBe(false);
 
         // 非接管提示在 clearAllNotices / 写盘后一并清除
         await api.disableFeature("tricky-plugin", "alpha");
@@ -3219,7 +3214,7 @@ describe("flat layout", () => {
     ];
 
     const searchBoxOf = (root: HTMLElement): HTMLInputElement => {
-        const input = root.querySelector<HTMLInputElement>("[data-ss-search]");
+        const input = root.querySelector<HTMLInputElement>("[data-psp-search]");
         if (!input) {
             throw new Error("the panel has no search box");
         }
@@ -3238,20 +3233,20 @@ describe("flat layout", () => {
         expect(panelElement.classList.contains(FLAT)).toBe(true);
         expect(panelElement.classList.contains(TABS)).toBe(false);
         // 两端的页签导航都不渲染
-        expect(qa("[data-ss-tab]")).toHaveLength(0);
+        expect(qa("[data-psp-tab]")).toHaveLength(0);
         expect(q(`.${PANEL_CLASS}__side`)).toBeNull();
         expect(q(".layout-tab-bar")).toBeNull();
 
         // 每一页都留在文档流里（不再是「只有当前页可见」）
-        const panes = qa("[data-ss-tab-panel]");
-        expect(panes.map((pane) => pane.dataset.ssTabPanel)).toEqual(["editor", "appearance"]);
+        const panes = qa("[data-psp-tab-panel]");
+        expect(panes.map((pane) => pane.dataset.pspTabPanel)).toEqual(["editor", "appearance"]);
         expect(panes.every((pane) => !pane.classList.contains("fn__none"))).toBe(true);
 
         // 分类名就是分组小标题，平时也显示
         panes.forEach((pane) => {
             expect(hidden(pane.querySelector(GROUP))).toBe(false);
         });
-        expect(q(`[data-ss-tab-panel="editor"] ${GROUP}`)?.textContent).toBe("Editor");
+        expect(q(`[data-psp-tab-panel="editor"] ${GROUP}`)?.textContent).toBe("Editor");
         // 搜索框仍在（桌面端在内容区顶部）
         expect(q(`.${PANEL_CLASS}__views > .${PANEL_CLASS}__search`)).not.toBeNull();
     });
@@ -3263,7 +3258,7 @@ describe("flat layout", () => {
 
         expect(panelElement.children[0]?.className).toContain(`${PANEL_CLASS}__search`);
         expect(panelElement.querySelector(".layout-tab-bar")).toBeNull();
-        expect(qa("[data-ss-tab-panel]").every((pane) => !pane.classList.contains("fn__none"))).toBe(true);
+        expect(qa("[data-psp-tab-panel]").every((pane) => !pane.classList.contains("fn__none"))).toBe(true);
     });
 
     it("searching still filters the flat list and clearing keeps every group heading", async () => {
@@ -3272,33 +3267,33 @@ describe("flat layout", () => {
         const input = searchBoxOf(root);
 
         typeQuery(input, "Alpha feature");
-        expect(hidden(q('[data-ss-feature="secondary"]'))).toBe(true);
-        expect(hidden(q('[data-ss-tab-panel="appearance"]'))).toBe(true);
-        expect(hidden(q(`[data-ss-tab-panel="editor"] ${GROUP}`))).toBe(false);
-        expect(hidden(q('[data-ss-feature="alpha"]'))).toBe(false);
+        expect(hidden(q('[data-psp-item="secondary"]'))).toBe(true);
+        expect(hidden(q('[data-psp-tab-panel="appearance"]'))).toBe(true);
+        expect(hidden(q(`[data-psp-tab-panel="editor"] ${GROUP}`))).toBe(false);
+        expect(hidden(q('[data-psp-item="alpha"]'))).toBe(false);
 
         typeQuery(input, "");
         // 清空后：分类标题回到常显状态，每一页都重新露出来
-        expect(qa("[data-ss-tab-panel]").every((pane) => !pane.classList.contains("fn__none"))).toBe(true);
-        qa("[data-ss-tab-panel]").forEach((pane) => {
+        expect(qa("[data-psp-tab-panel]").every((pane) => !pane.classList.contains("fn__none"))).toBe(true);
+        qa("[data-psp-tab-panel]").forEach((pane) => {
             expect(hidden(pane.querySelector(GROUP))).toBe(false);
         });
-        expect(hidden(q('[data-ss-feature="secondary"]'))).toBe(false);
+        expect(hidden(q('[data-psp-item="secondary"]'))).toBe(false);
         // 扁平化本身没有被搜索退出改掉
         expect(q(`.${PANEL_CLASS}`)?.classList.contains(FLAT)).toBe(true);
     });
 
     it("switching the layout while the panel is open rebuilds it in place", async () => {
         const {panel, store, q, qa} = await open(twoCategories());
-        expect(qa("[data-ss-tab]")).toHaveLength(2);
+        expect(qa("[data-psp-tab]")).toHaveLength(2);
 
         setPanelLayoutMode("flat");
-        await vi.waitFor(() => expect(qa("[data-ss-tab]")).toHaveLength(0));
+        await vi.waitFor(() => expect(qa("[data-psp-tab]")).toHaveLength(0));
         expect(panel.isOpen).toBe(true);
-        expect(qa("[data-ss-tab-panel]").every((pane) => !pane.classList.contains("fn__none"))).toBe(true);
+        expect(qa("[data-psp-tab-panel]").every((pane) => !pane.classList.contains("fn__none"))).toBe(true);
 
         // 重排之后控件事件仍然绑着：改开关照常落盘
-        const toggle = q<HTMLInputElement>('[data-ss-switch="alpha::enabled"]') as HTMLInputElement;
+        const toggle = q<HTMLInputElement>('[data-psp-switch="alpha::enabled"]') as HTMLInputElement;
         toggle.checked = true;
         fire(toggle, "change");
         await vi.waitFor(() => expect(store.get("alpha").enabled).toBe(true));
@@ -3306,22 +3301,22 @@ describe("flat layout", () => {
 
     it("goes back to the tab the user was on when the tabbed layout returns", async () => {
         const {q} = await open(twoCategories());
-        (q('[data-ss-tab="appearance"]') as HTMLElement).click();
-        expect(hidden(q('[data-ss-tab-panel="appearance"]'))).toBe(false);
+        (q('[data-psp-tab="appearance"]') as HTMLElement).click();
+        expect(hidden(q('[data-psp-tab-panel="appearance"]'))).toBe(false);
 
         setPanelLayoutMode("flat");
-        await vi.waitFor(() => expect(q("[data-ss-tab]")).toBeNull());
+        await vi.waitFor(() => expect(q("[data-psp-tab]")).toBeNull());
 
         setPanelLayoutMode("tabs");
-        await vi.waitFor(() => expect(q('[data-ss-tab="appearance"]')).not.toBeNull());
-        expect(q('[data-ss-tab="appearance"]')?.classList.contains("b3-list-item--focus")).toBe(true);
-        expect(hidden(q('[data-ss-tab-panel="appearance"]'))).toBe(false);
-        expect(hidden(q('[data-ss-tab-panel="editor"]'))).toBe(true);
+        await vi.waitFor(() => expect(q('[data-psp-tab="appearance"]')).not.toBeNull());
+        expect(q('[data-psp-tab="appearance"]')?.classList.contains("b3-list-item--focus")).toBe(true);
+        expect(hidden(q('[data-psp-tab-panel="appearance"]'))).toBe(false);
+        expect(hidden(q('[data-psp-tab-panel="editor"]'))).toBe(true);
     });
 
     it("flushes a pending text edit before rebuilding the panel", async () => {
         const {store, q} = await open([featureOf("alpha")]);
-        const input = q<HTMLInputElement>('[data-ss-text="alpha::label"]') as HTMLInputElement;
+        const input = q<HTMLInputElement>('[data-psp-text="alpha::label"]') as HTMLInputElement;
         input.value = "typed right before the switch";
         fire(input, "input");
 
@@ -3336,7 +3331,7 @@ describe("flat layout", () => {
         // 读盘是异步的：给它一次机会去激活那个页签
         await vi.waitFor(() => expect(mockState.settings.length).toBeGreaterThan(0));
         await Promise.resolve();
-        expect(qa("[data-ss-tab-panel]").every((pane) => !pane.classList.contains("fn__none"))).toBe(true);
+        expect(qa("[data-psp-tab-panel]").every((pane) => !pane.classList.contains("fn__none"))).toBe(true);
     });
 });
 
@@ -3392,7 +3387,7 @@ describe("mobile content swipe tab switching", () => {
         Object.defineProperty(bar, "scrollWidth", {value: 390, configurable: true});
         bar.getBoundingClientRect = () => rectOf(0, 0, 240, 40);
         tabBarWrap.getBoundingClientRect = () => rectOf(0, 48, width, 40);
-        qa("[data-ss-tab]").forEach((item, index) => {
+        qa("[data-psp-tab]").forEach((item, index) => {
             const left = index * 130;
             Object.defineProperty(item, "offsetLeft", {value: left, configurable: true});
             Object.defineProperty(item, "offsetWidth", {value: 120, configurable: true});
@@ -3411,17 +3406,17 @@ describe("mobile content swipe tab switching", () => {
         fireTouch(views, "touchmove", [{clientX: 140, clientY: 120}]);
         fireTouch(views, "touchend", [{clientX: 140, clientY: 120}]);
         expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(false);
-        expect(qa("[data-ss-tab]")[0].getAttribute("aria-selected")).toBe("true");
+        expect(qa("[data-psp-tab]")[0].getAttribute("aria-selected")).toBe("true");
 
         // 开启开关后立即生效，无需重开面板
         setMobileNewTabBarEnabled(true);
-        const firstPane = q<HTMLElement>('[data-ss-tab-panel="editor"]') as HTMLElement;
+        const firstPane = q<HTMLElement>('[data-psp-tab-panel="editor"]') as HTMLElement;
         fireTouch(views, "touchstart", [{clientX: 280, clientY: 120}]);
         fireTouch(views, "touchmove", [{clientX: 140, clientY: 120}]);
         expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(true);
         fireTouch(views, "touchend", [{clientX: 140, clientY: 120}]);
         fireTransformEnd(firstPane);
-        expect(qa("[data-ss-tab]")[1].getAttribute("aria-selected")).toBe("true");
+        expect(qa("[data-psp-tab]")[1].getAttribute("aria-selected")).toBe("true");
     });
 
     it("swiping left switches to the next tab with dual-pane staging and smooth tab bar reveal", async () => {
@@ -3432,8 +3427,8 @@ describe("mobile content swipe tab switching", () => {
         const scrollTo = vi.fn();
         bar.scrollTo = scrollTo;
 
-        const firstPane = q<HTMLElement>('[data-ss-tab-panel="editor"]') as HTMLElement;
-        const secondPane = q<HTMLElement>('[data-ss-tab-panel="appearance"]') as HTMLElement;
+        const firstPane = q<HTMLElement>('[data-psp-tab-panel="editor"]') as HTMLElement;
+        const secondPane = q<HTMLElement>('[data-psp-tab-panel="appearance"]') as HTMLElement;
 
         fireTouch(views, "touchstart", [{clientX: 280, clientY: 120}]);
         fireTouch(views, "touchmove", [{clientX: 160, clientY: 124}]);
@@ -3448,8 +3443,8 @@ describe("mobile content swipe tab switching", () => {
 
         // 松手超过 25% 阈值：进入结算动画，页签栏立即高亮下一页并平滑居中滚动
         fireTouch(views, "touchend", [{clientX: 160, clientY: 124}]);
-        expect(qa("[data-ss-tab]")[1].getAttribute("aria-selected")).toBe("true");
-        expect(qa("[data-ss-tab]")[1].classList.contains("item--focus")).toBe(true);
+        expect(qa("[data-psp-tab]")[1].getAttribute("aria-selected")).toBe("true");
+        expect(qa("[data-psp-tab]")[1].classList.contains("item--focus")).toBe(true);
         expect(firstPane.classList.contains(VIEW_SWIPE_SETTLING_CLASS)).toBe(true);
         expect(secondPane.classList.contains(VIEW_SWIPE_SETTLING_CLASS)).toBe(true);
         expect(scrollTo).toHaveBeenCalledWith({left: 70, behavior: "smooth"});
@@ -3469,7 +3464,7 @@ describe("mobile content swipe tab switching", () => {
         setMobileNewTabBarEnabled(true);
         const {q, qa} = await open(threeTabs());
         const {panes, content, bar} = stubSwipeLayout(q, qa, 360);
-        const firstPane = q<HTMLElement>('[data-ss-tab-panel="editor"]') as HTMLElement;
+        const firstPane = q<HTMLElement>('[data-psp-tab-panel="editor"]') as HTMLElement;
 
         // 顶部搜索框与页签栏不触发内容区切页
         const searchBox = q<HTMLElement>(`.${PANEL_CLASS}__search`) as HTMLElement;
@@ -3489,7 +3484,7 @@ describe("mobile content swipe tab switching", () => {
         expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(true);
         fireTouch(content, "touchend", [{clientX: 140, clientY: 420}]);
         fireTransformEnd(firstPane);
-        expect(qa("[data-ss-tab]")[1].getAttribute("aria-selected")).toBe("true");
+        expect(qa("[data-psp-tab]")[1].getAttribute("aria-selected")).toBe("true");
     });
 
     it("expands panes minHeight while previewing a taller adjacent tab so it is not clipped", async () => {
@@ -3497,8 +3492,8 @@ describe("mobile content swipe tab switching", () => {
         setMobileNewTabBarEnabled(true);
         const {q, qa} = await open(threeTabs());
         const {views, panes} = stubSwipeLayout(q, qa, 360);
-        const firstPane = q<HTMLElement>('[data-ss-tab-panel="editor"]') as HTMLElement;
-        const secondPane = q<HTMLElement>('[data-ss-tab-panel="appearance"]') as HTMLElement;
+        const firstPane = q<HTMLElement>('[data-psp-tab-panel="editor"]') as HTMLElement;
+        const secondPane = q<HTMLElement>('[data-psp-tab-panel="appearance"]') as HTMLElement;
         Object.defineProperty(firstPane, "offsetHeight", {value: 120, configurable: true});
         Object.defineProperty(secondPane, "offsetHeight", {value: 760, configurable: true});
 
@@ -3516,10 +3511,10 @@ describe("mobile content swipe tab switching", () => {
         setMobileNewTabBarEnabled(true);
         const {q, qa} = await open(threeTabs());
         const {views} = stubSwipeLayout(q, qa, 360);
-        qa("[data-ss-tab]")[1].click();
+        qa("[data-psp-tab]")[1].click();
 
-        const firstPane = q<HTMLElement>('[data-ss-tab-panel="editor"]') as HTMLElement;
-        const secondPane = q<HTMLElement>('[data-ss-tab-panel="appearance"]') as HTMLElement;
+        const firstPane = q<HTMLElement>('[data-psp-tab-panel="editor"]') as HTMLElement;
+        const secondPane = q<HTMLElement>('[data-psp-tab-panel="appearance"]') as HTMLElement;
 
         fireTouch(views, "touchstart", [{clientX: 80, clientY: 100}]);
         fireTouch(views, "touchmove", [{clientX: 210, clientY: 102}]);
@@ -3530,7 +3525,7 @@ describe("mobile content swipe tab switching", () => {
         fireTouch(views, "touchend", [{clientX: 210, clientY: 102}]);
         fireTransformEnd(secondPane);
 
-        expect(qa("[data-ss-tab]")[0].getAttribute("aria-selected")).toBe("true");
+        expect(qa("[data-psp-tab]")[0].getAttribute("aria-selected")).toBe("true");
         expect(firstPane.classList.contains("fn__none")).toBe(false);
         expect(secondPane.classList.contains("fn__none")).toBe(true);
     });
@@ -3540,7 +3535,7 @@ describe("mobile content swipe tab switching", () => {
         setMobileNewTabBarEnabled(true);
         const {q, qa} = await open(threeTabs());
         const {views} = stubSwipeLayout(q, qa, 360);
-        const firstPane = q<HTMLElement>('[data-ss-tab-panel="editor"]') as HTMLElement;
+        const firstPane = q<HTMLElement>('[data-psp-tab-panel="editor"]') as HTMLElement;
 
         const nowSpy = vi.spyOn(Date, "now");
         try {
@@ -3554,7 +3549,7 @@ describe("mobile content swipe tab switching", () => {
         }
         fireTransformEnd(firstPane);
 
-        expect(qa("[data-ss-tab]")[1].getAttribute("aria-selected")).toBe("true");
+        expect(qa("[data-psp-tab]")[1].getAttribute("aria-selected")).toBe("true");
     });
 
     it("snaps back to the current tab when neither distance nor velocity passes the threshold", async () => {
@@ -3562,8 +3557,8 @@ describe("mobile content swipe tab switching", () => {
         setMobileNewTabBarEnabled(true);
         const {q, qa} = await open(threeTabs());
         const {views, panes} = stubSwipeLayout(q, qa, 360);
-        const firstPane = q<HTMLElement>('[data-ss-tab-panel="editor"]') as HTMLElement;
-        const secondPane = q<HTMLElement>('[data-ss-tab-panel="appearance"]') as HTMLElement;
+        const firstPane = q<HTMLElement>('[data-psp-tab-panel="editor"]') as HTMLElement;
+        const secondPane = q<HTMLElement>('[data-psp-tab-panel="appearance"]') as HTMLElement;
 
         const nowSpy = vi.spyOn(Date, "now");
         try {
@@ -3580,7 +3575,7 @@ describe("mobile content swipe tab switching", () => {
 
         fireTransformEnd(firstPane);
         expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(false);
-        expect(qa("[data-ss-tab]")[0].getAttribute("aria-selected")).toBe("true");
+        expect(qa("[data-psp-tab]")[0].getAttribute("aria-selected")).toBe("true");
         expect(firstPane.classList.contains("fn__none")).toBe(false);
         expect(secondPane.classList.contains("fn__none")).toBe(true);
     });
@@ -3590,8 +3585,8 @@ describe("mobile content swipe tab switching", () => {
         setMobileNewTabBarEnabled(true);
         const {q, qa} = await open(threeTabs());
         const {views, panes} = stubSwipeLayout(q, qa, 360);
-        const firstPane = q<HTMLElement>('[data-ss-tab-panel="editor"]') as HTMLElement;
-        const secondPane = q<HTMLElement>('[data-ss-tab-panel="appearance"]') as HTMLElement;
+        const firstPane = q<HTMLElement>('[data-psp-tab-panel="editor"]') as HTMLElement;
+        const secondPane = q<HTMLElement>('[data-psp-tab-panel="appearance"]') as HTMLElement;
 
         fireTouch(views, "touchstart", [{clientX: 40, clientY: 100}]);
         fireTouch(views, "touchmove", [{clientX: 300, clientY: 102}]);
@@ -3601,7 +3596,7 @@ describe("mobile content swipe tab switching", () => {
 
         fireTouch(views, "touchend", [{clientX: 300, clientY: 102}]);
         fireTransformEnd(firstPane);
-        expect(qa("[data-ss-tab]")[0].getAttribute("aria-selected")).toBe("true");
+        expect(qa("[data-psp-tab]")[0].getAttribute("aria-selected")).toBe("true");
         expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(false);
     });
 
@@ -3610,24 +3605,24 @@ describe("mobile content swipe tab switching", () => {
         setMobileNewTabBarEnabled(true);
         const {q, qa} = await open(threeTabs());
         const {views, panes} = stubSwipeLayout(q, qa, 360);
-        const firstPane = q<HTMLElement>('[data-ss-tab-panel="editor"]') as HTMLElement;
-        const secondPane = q<HTMLElement>('[data-ss-tab-panel="appearance"]') as HTMLElement;
+        const firstPane = q<HTMLElement>('[data-psp-tab-panel="editor"]') as HTMLElement;
+        const secondPane = q<HTMLElement>('[data-psp-tab-panel="appearance"]') as HTMLElement;
 
         // 纵向滑动交还原生滚动
         fireTouch(views, "touchstart", [{clientX: 180, clientY: 200}]);
         fireTouch(views, "touchmove", [{clientX: 165, clientY: 120}]);
         fireTouch(views, "touchend", [{clientX: 165, clientY: 120}]);
         expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(false);
-        expect(qa("[data-ss-tab]")[0].getAttribute("aria-selected")).toBe("true");
+        expect(qa("[data-psp-tab]")[0].getAttribute("aria-selected")).toBe("true");
 
         // 正在聚焦编辑的文本框不劫持水平手势（保留光标 / 选区拖动）
-        const textInput = q<HTMLInputElement>('[data-ss-text="alpha::label"]') as HTMLInputElement;
+        const textInput = q<HTMLInputElement>('[data-psp-text="alpha::label"]') as HTMLInputElement;
         textInput.focus();
         fireTouch(textInput, "touchstart", [{clientX: 280, clientY: 120}]);
         fireTouch(textInput, "touchmove", [{clientX: 100, clientY: 120}]);
         fireTouch(textInput, "touchend", [{clientX: 100, clientY: 120}]);
         expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(false);
-        expect(qa("[data-ss-tab]")[0].getAttribute("aria-selected")).toBe("true");
+        expect(qa("[data-psp-tab]")[0].getAttribute("aria-selected")).toBe("true");
 
         // 未聚焦的文本框支持左右滑动切页
         textInput.blur();
@@ -3636,16 +3631,16 @@ describe("mobile content swipe tab switching", () => {
         expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(true);
         fireTouch(textInput, "touchend", [{clientX: 140, clientY: 120}]);
         fireTransformEnd(firstPane);
-        expect(qa("[data-ss-tab]")[1].getAttribute("aria-selected")).toBe("true");
+        expect(qa("[data-psp-tab]")[1].getAttribute("aria-selected")).toBe("true");
 
         // select 下拉框同样支持左右滑动切页
-        const select = q<HTMLSelectElement>('[data-ss-select="secondary::mode"]') as HTMLSelectElement;
+        const select = q<HTMLSelectElement>('[data-psp-select="secondary::mode"]') as HTMLSelectElement;
         fireTouch(select, "touchstart", [{clientX: 80, clientY: 120}]);
         fireTouch(select, "touchmove", [{clientX: 220, clientY: 120}]);
         expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(true);
         fireTouch(select, "touchend", [{clientX: 220, clientY: 120}]);
         fireTransformEnd(secondPane);
-        expect(qa("[data-ss-tab]")[0].getAttribute("aria-selected")).toBe("true");
+        expect(qa("[data-psp-tab]")[0].getAttribute("aria-selected")).toBe("true");
     });
 
     it("suppresses accidental synthetic clicks right after a horizontal swipe", async () => {
@@ -3653,7 +3648,7 @@ describe("mobile content swipe tab switching", () => {
         setMobileNewTabBarEnabled(true);
         const {q, qa} = await open(threeTabs());
         const {views} = stubSwipeLayout(q, qa, 360);
-        const firstPane = q<HTMLElement>('[data-ss-tab-panel="editor"]') as HTMLElement;
+        const firstPane = q<HTMLElement>('[data-psp-tab-panel="editor"]') as HTMLElement;
         const clickSpy = vi.fn();
         firstPane.addEventListener("click", clickSpy);
 
@@ -3673,13 +3668,13 @@ describe("mobile content swipe tab switching", () => {
         fireTouch(desktopViews, "touchstart", [{clientX: 280, clientY: 120}]);
         fireTouch(desktopViews, "touchmove", [{clientX: 100, clientY: 120}]);
         fireTouch(desktopViews, "touchend", [{clientX: 100, clientY: 120}]);
-        expect(desktop.qa("[data-ss-tab]")[0].getAttribute("aria-selected")).toBe("true");
+        expect(desktop.qa("[data-psp-tab]")[0].getAttribute("aria-selected")).toBe("true");
         desktop.panel.close();
 
         mockState.frontend = "mobile";
         const mobile = await open(threeTabs());
         const {views, panes} = stubSwipeLayout(mobile.q, mobile.qa, 360);
-        const search = mobile.q<HTMLInputElement>("[data-ss-search]") as HTMLInputElement;
+        const search = mobile.q<HTMLInputElement>("[data-psp-search]") as HTMLInputElement;
         search.value = "Alpha";
         fire(search, "input");
 
@@ -3687,7 +3682,7 @@ describe("mobile content swipe tab switching", () => {
         fireTouch(views, "touchmove", [{clientX: 100, clientY: 120}]);
         fireTouch(views, "touchend", [{clientX: 100, clientY: 120}]);
         expect(panes.classList.contains(PANES_SWIPING_CLASS)).toBe(false);
-        expect(mobile.qa("[data-ss-tab]")[0].getAttribute("aria-selected")).toBe("true");
+        expect(mobile.qa("[data-psp-tab]")[0].getAttribute("aria-selected")).toBe("true");
     });
 
     it("switches immediately without drag staging when prefers-reduced-motion is enabled", async () => {
@@ -3707,9 +3702,9 @@ describe("mobile content swipe tab switching", () => {
             window.matchMedia = originalMatchMedia;
         }
 
-        expect(qa("[data-ss-tab]")[1].getAttribute("aria-selected")).toBe("true");
-        expect(q<HTMLElement>('[data-ss-tab-panel="appearance"]')?.classList.contains("fn__none")).toBe(false);
-        expect(q<HTMLElement>('[data-ss-tab-panel="editor"]')?.classList.contains("fn__none")).toBe(true);
+        expect(qa("[data-psp-tab]")[1].getAttribute("aria-selected")).toBe("true");
+        expect(q<HTMLElement>('[data-psp-tab-panel="appearance"]')?.classList.contains("fn__none")).toBe(false);
+        expect(q<HTMLElement>('[data-psp-tab-panel="editor"]')?.classList.contains("fn__none")).toBe(true);
     });
 
     it("aligns the adjacent pane below the sticky tab bar and resets scroll to search height without jumping search", async () => {
@@ -3723,8 +3718,8 @@ describe("mobile content swipe tab switching", () => {
         panes.getBoundingClientRect = () => rectOf(0, -160, 360, 900);
         content.scrollTop = 248; // panesTop = -160 + 248 = 88, stickyThreshold = 48, stickyOffset = 200
 
-        const firstPane = q<HTMLElement>('[data-ss-tab-panel="editor"]') as HTMLElement;
-        const secondPane = q<HTMLElement>('[data-ss-tab-panel="appearance"]') as HTMLElement;
+        const firstPane = q<HTMLElement>('[data-psp-tab-panel="editor"]') as HTMLElement;
+        const secondPane = q<HTMLElement>('[data-psp-tab-panel="appearance"]') as HTMLElement;
 
         fireTouch(views, "touchstart", [{clientX: 280, clientY: 200}]);
         fireTouch(views, "touchmove", [{clientX: 140, clientY: 200}]);

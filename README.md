@@ -15,7 +15,7 @@ Categories follow the native SiYuan feature each setting affects, and match the 
 * DeepSeek balance in the agent panel
 * Send the agent message with Enter
 * Hide the agent's suggested prompts
-* Pin the agent thinking header
+* Pin the agent thinking header (SiYuan ≤ 3.8.10-alpha.1; built in afterwards)
 * Details for the agent's tool calls
 * Translate agent thinking
 
@@ -37,8 +37,8 @@ Categories follow the native SiYuan feature each setting affects, and match the 
 * Jump to the last position when a bookmark opens a note
 * Accent for the opened note
 * Document tree indent width (optional flatten on hover)
-* Inline Markdown in document tree titles
-* Inline Markdown in tab titles
+* Inline Markdown in document tree titles (SiYuan ≤ 3.8.10-alpha.1; built in afterwards)
+* Inline Markdown in tab titles (SiYuan ≤ 3.8.10-alpha.1; built in afterwards)
 * Close idle tabs
 * Outline heading level limit
 * Mobile document tree title size back to 3.8.9
@@ -56,7 +56,7 @@ Categories follow the native SiYuan feature each setting affects, and match the 
 * Taller mobile candidate panel
 * Mobile drawers fit their content
 * Always show Sync on mobile
-* Native SiYuan style for mobile dropdowns
+* Native SiYuan style for mobile dropdowns (SiYuan ≤ 3.8.7-alpha.1; built in afterwards)
 * Labels in the mobile long-press menu
 * Keep the block icon visible on mobile
 * Hide the mobile Quit button
@@ -87,6 +87,7 @@ Categories follow the native SiYuan feature each setting affects, and match the 
 * Show unavailable settings
 * Settings panel search
 * Settings panel layout on desktop (tabs or one flat list)
+* New tab interaction on mobile
 * Setting item folding (default state for new features, collapse/expand all)
 * How the settings panel opens (follow SiYuan, separate window or dialog)
 * Clear this plugin's configuration
@@ -110,7 +111,8 @@ Open **Settings → Marketplace → Downloaded → Some Settings → Settings**.
 plugin adds no top bar button, no status bar item and no dock item. By default the panel follows your own
 **Open settings in a separate window** setting: a separate window when it is on, the usual dialog when it
 is off. Under **This plugin → How the settings panel opens** you can also pin it to a separate window or
-to the dialog regardless of that setting.
+to the dialog regardless of that setting. A separate window needs the desktop app — on mobile and in the
+browser the panel is always a dialog.
 
 ## Dialogs on mobile
 

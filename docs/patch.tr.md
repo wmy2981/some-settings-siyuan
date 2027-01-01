@@ -65,7 +65,7 @@ features:
     minAppVersion: "3.8.7"
     maxAppVersion: "3.9.0"
 
-  # Kaynaktaki iki kısıtlamayı da kaldır; ön yüz kısıtlaması dahil
+  # Kaynaktaki ön yüz kısıtlamasını kaldır ve sürüm üst sınırı olmadığını açıkça belirt
   mobile-console-log:
     frontends: null
     maxAppVersion: null
@@ -166,8 +166,9 @@ Bu durumda:
 
 * eklenti her zamanki gibi başlar: ayarlar girişi, ayarlar paneli ve diğer tüm özellikler çalışmayı sürdürür.
   bozuk bir yama hiçbir şeyi engellemez.
-* ayrıntılı günlük açıksa konsolda nedeni belirten tek bir `WARN` görünür (dosya içeriği hiçbir zaman
-  yansıtılmaz).
+* eklenti yüklenirken "Ayrıntılı günlük çıktısı" zaten açıksa konsolda nedeni belirten tek bir `WARN` görünür
+  (dosya içeriği hiçbir zaman yansıtılmaz); ayrıntılı günlüğü sonra açarsanız, bunu görmek için eklentiyi
+  yeniden yükleyin.
 * eklentinin ayarlar paneli her başarılı açılışından sonra, yamanın geçersiz olduğunu bildiren engelleyici
   olmayan bir ileti gösterilir. Yamanın panelde satırı yoktur; bu ileti olmasaydı hatayı ancak konsolu okuyarak
   fark ederdiniz.
@@ -176,9 +177,11 @@ Bu durumda:
 
 ## Bakım sınırları
 
-* "Yapılandırmayı dışa aktar", "Yapılandırmayı içe aktar" ve "Bu eklentinin yapılandırmasını temizle" yalnızca
-  dizindeki `feature-*` yapılandırma dosyalarına ve eklentinin dahili durum dosyalarına (`collapse-state`,
-  `external-notices`) dokunur; `.patch.yml` dosyasını **kapsamaz** ve onu hiçbir zaman değiştirmez.
+* "Yapılandırmayı dışa aktar" yalnızca `feature-*` yapılandırma dosyalarını dışa aktarır; "Yapılandırmayı
+  içe aktar" yalnızca `feature-*` dosyalarını yazar ve diğer eklentilerin bıraktığı değişiklik bildirimlerini
+  (`external-notices`) temizler; "Bu eklentinin yapılandırmasını temizle" ise `feature-*` dosyalarını, panel
+  daraltma durumunu (`collapse-state`) ve `external-notices` dosyasını siler. Hiçbiri `.patch.yml` dosyasını
+  kapsamaz ve onu hiçbir zaman değiştirmez.
 * Eklentiyi kaldırmak eklentinin veri dizinindeki hiçbir dosyayı silmez: `.patch.yml` ve her özelliğin
   yapılandırması yerinde kalır, yeniden kurulumdan sonra yine geçerli olur.
 * Panel ve panel araması yamanın kendisini hiçbir zaman göstermez: satır, kontrol, yol, içerik veya durum

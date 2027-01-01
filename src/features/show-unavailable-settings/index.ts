@@ -8,7 +8,7 @@
  * 它没有自己的界面逻辑：开关就是功能自己的 `enabled`，挂载即打开、卸载即关闭，
  * 设置面板读 `core/availability.ts` 里的那个标记 —— 与「详细日志输出」同一套做法。
  */
-import {setShowUnavailable} from "../../core/availability";
+import {setPanelOption} from "../../core/panel-options";
 import {defineFeature} from "../../core/types";
 
 export default defineFeature({
@@ -27,11 +27,11 @@ export default defineFeature({
         },
     ],
     mount: (host) => {
-        setShowUnavailable(true);
+        setPanelOption("showUnavailable", true);
         host.log.info("unavailable settings are shown in the panel");
         return {
             destroy: () => {
-                setShowUnavailable(false);
+                setPanelOption("showUnavailable", false);
                 host.log.info("unavailable settings are hidden in the panel");
             },
         };

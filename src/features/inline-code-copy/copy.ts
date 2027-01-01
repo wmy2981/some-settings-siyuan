@@ -12,8 +12,8 @@
  * 移动端没有 hover，"悬浮显示"改成"把光标放进这段行内代码即显示"：
  * 手指点在行内代码上会落下光标，`selectionchange` 就是它的信号。
  */
+import {isMobileFrontend as isMobile} from "@wmy2981/plugin-settings-panel-siyuan";
 import {copyText} from "../../core/clipboard";
-import {isMobile} from "../../core/frontend";
 import type {
     FeatureHost,
     FeatureInstance,

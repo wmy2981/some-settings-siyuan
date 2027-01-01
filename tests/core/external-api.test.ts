@@ -461,8 +461,8 @@ describe("ExternalControlManager", () => {
     it("returns write-failed if ConfigStore drops the patch during a bulk clear", async () => {
         const host = new FakeHost();
         const {store, manager, api} = await setup(host);
-        // 模拟清空独占锁正在运行
-        (store as unknown as {exclusive?: Promise<void>;}).exclusive = Promise.resolve();
+        // 模拟批量清空期间 ConfigStore 丢弃该次 patch（不修改内存态也不抛错）
+        vi.spyOn(store, "patch").mockResolvedValueOnce(undefined);
 
         const res = await api.enableFeature("plugin-a", "modal-blur", {takeover: true});
         expect(res).toMatchObject({ok: false, code: "write-failed"});
