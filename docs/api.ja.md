@@ -16,7 +16,6 @@ import type {Plugin} from "siyuan";
 
 const TARGET = "some-settings-siyuan";
 const READY_EVENT = "some-settings-siyuan:ready";
-const UNLOAD_EVENT = "some-settings-siyuan:unload";
 
 interface SomeSettingsApi {
     readonly version: number;
@@ -69,7 +68,7 @@ export default class MyPlugin extends Plugin {
     };
 
     onload() {
-        window.addEventListener("some-settings-siyuan:ready", this.onReady);
+        window.addEventListener(READY_EVENT, this.onReady);
         // some-settings-siyuan が onload 処理中でも plugin.api はすでに存在し、
         // 非同期メソッドは初期化完了を自動的に待機します。
         const api = getSomeSettingsApi(this);
@@ -89,7 +88,7 @@ export default class MyPlugin extends Plugin {
     }
 
     onunload() {
-        window.removeEventListener("some-settings-siyuan:ready", this.onReady);
+        window.removeEventListener(READY_EVENT, this.onReady);
         getSomeSettingsApi(this)?.releaseAll(this);
     }
 }
@@ -107,7 +106,7 @@ export default class MyPlugin extends Plugin {
 ### 1. 引き継ぎモード（`takeover: true`）
 
 * 対象機能の設定ファイルを書き換え、即座に反映（マウント／アンマウント）します。
-* 設定画面ではタイトル・説明・黄色の通知テキストをはっきり表示したまま、その機能の**すべての操作コントロールを無効化してグレーアウト**します。
+* 設定画面ではタイトル・説明・黄色の通知テキストをはっきり表示したまま、その機能の**すべての操作コントロール（折りたたみ矢印を除く）を無効化してグレーアウト**します。
 * 元の設定値が変わったかどうかに関わらず、機能の末尾子行として黄色の通知行を常時表示します。
 * **引き継ぎ状態は実行中のメモリ上にのみ保持されます**：呼び出し元プラグインは毎回起動時に引き継ぎを宣言し、`onunload()` で
   `release()` / `releaseAll()` を呼んでください。呼び出し元が無効化・アンインストールされた場合や再起動後に再宣言しなかった場合は自動的にロックが解除され、設定が永久にロックされることはありません。
@@ -130,13 +129,13 @@ export default class MyPlugin extends Plugin {
 
 リクエスト引数：
 
-| フィールド  | 型                                                 | 必須   | 説明                                                                                            |
-| ----------- | -------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------- |
-| `caller`    | `string \| { name: string; displayName?: string }` | はい   | 呼び出し元プラグイン名、または SiYuan の `Plugin` インスタンス（現在の `displayName` を優先）   |
-| `featureId` | `string`                                           | はい   | 対象機能 ID（`src/features/<id>` のフォルダ名、例：`"modal-blur"`）                             |
-| `enabled`   | `boolean \| string`                                | はい   | 真偽値スイッチは `true` / `false`；セレクト型スイッチは `false`（無効）または有効な選択肢文字列 |
-| `takeover`  | `boolean`                                          | いいえ | 引き継ぎロックを行うか（既定 `false`）                                                          |
-| `reason`    | `string \| Partial<Record<string, string>>`        | いいえ | 任意の補足理由。文字列または言語コードをキーにしたオブジェクト                                  |
+| フィールド  | 型                                                 | 必須   | 説明                                                                                                                                                                                        |
+| ----------- | -------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `caller`    | `string \| { name: string; displayName?: string }` | はい   | 呼び出し元プラグイン名、または SiYuan の `Plugin` インスタンス（設定画面の表示時はホスト上の現在の `displayName` を優先し、次に渡された `displayName`、最後にプラグイン名へフォールバック） |
+| `featureId` | `string`                                           | はい   | 対象機能 ID（`src/features/<id>` のフォルダ名、例：`"modal-blur"`）                                                                                                                         |
+| `enabled`   | `boolean \| string`                                | はい   | 真偽値スイッチは `true` / `false`；セレクト型スイッチは `false`（無効）、`true`（有効な選択肢が 1 つだけの場合のみ）または有効な選択肢文字列                                                |
+| `takeover`  | `boolean`                                          | いいえ | 引き継ぎロックを行うか（既定 `false`）                                                                                                                                                      |
+| `reason`    | `string \| Partial<Record<string, string>>`        | いいえ | 任意の補足理由。文字列または言語コードをキーにしたオブジェクト                                                                                                                              |
 
 成功時の戻り値：
 
@@ -167,7 +166,7 @@ export default class MyPlugin extends Plugin {
         | "invalid-value"   // 型違いまたは無効な選択肢
         | "readonly"        // 読み取り専用または公開モード
         | "conflict"        // 他プラグインの引き継ぎと競合
-        | "write-failed"    // 書き込みまたは読み戻し検証に失敗
+        | "write-failed"    // 書き込みまたは読み戻し検証に失敗、または実行中の一括消去／インポートにより変更が破棄された
         | "disposed",       // 本プラグインがアンロード済み
     message: string,
     holders?: string[],     // code が "conflict" のとき、現在引き継ぎ中のプラグイン名一覧

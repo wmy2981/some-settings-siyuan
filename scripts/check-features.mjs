@@ -71,7 +71,7 @@ const readJson = (file) => {
 };
 
 // ---------------------------------------------------------------- 版本号比较
-// 与 src/core/version.ts 同一套规则：x.y.z[-pre]，预发布版本小于同号正式版，
+// 与依赖包 parseVersion / compareVersion 同一套规则：x.y.z[-pre]，预发布版本小于同号正式版，
 // 预发布内部 alpha < beta < rc，纯数字段按数值比。
 const VERSION_PATTERN = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
 

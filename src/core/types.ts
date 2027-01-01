@@ -396,7 +396,7 @@ export interface FeatureDefinition {
      * 不写表示桌面端与移动端都适用。
      *
      * 显式写空数组表示**两端都不适用**：用户级补丁用它把一个功能在自己的机器上彻底关掉，
-     * 与「不写」是两件事，判定见 `core/frontend.ts`。
+     * 与「不写」是两件事，判定由依赖包的 `currentFrontends()` / `supportsCurrentFrontend()` 提供。
      */
     frontends?: FeatureFrontend[];
     /**

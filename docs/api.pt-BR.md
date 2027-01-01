@@ -17,7 +17,6 @@ import type {Plugin} from "siyuan";
 
 const TARGET = "some-settings-siyuan";
 const READY_EVENT = "some-settings-siyuan:ready";
-const UNLOAD_EVENT = "some-settings-siyuan:unload";
 
 interface SomeSettingsApi {
     readonly version: number;
@@ -70,7 +69,7 @@ export default class MyPlugin extends Plugin {
     };
 
     onload() {
-        window.addEventListener("some-settings-siyuan:ready", this.onReady);
+        window.addEventListener(READY_EVENT, this.onReady);
         // plugin.api já está disponível mesmo enquanto some-settings-siyuan ainda executa onload;
         // os métodos assíncronos aguardam a inicialização automaticamente.
         const api = getSomeSettingsApi(this);
@@ -90,7 +89,7 @@ export default class MyPlugin extends Plugin {
     }
 
     onunload() {
-        window.removeEventListener("some-settings-siyuan:ready", this.onReady);
+        window.removeEventListener(READY_EVENT, this.onReady);
         getSomeSettingsApi(this)?.releaseAll(this);
     }
 }
@@ -109,7 +108,7 @@ export default class MyPlugin extends Plugin {
 
 * Grava o arquivo de configuração do recurso e aplica imediatamente (montando ou desmontando o recurso).
 * O título, a descrição e o aviso amarelo permanecem nítidos no painel de configurações, enquanto **todos os controles
-  interativos daquele recurso ficam desativados e esmaecidos**.
+  interativos daquele recurso (exceto a seta de recolher/expandir) ficam desativados e esmaecidos**.
 * Uma linha de aviso amarela permanece sempre visível como última linha filha do recurso (mesmo que o valor já fosse o
   mesmo).
 * **O bloqueio existe apenas em memória nesta execução**: seu plugin deve declarar o controle a cada inicialização e
@@ -136,13 +135,13 @@ assíncronos já aguardam essa promessa internamente.
 
 Parâmetros:
 
-| Campo       | Tipo                                               | Obrigatório | Descrição                                                                                    |
-| ----------- | -------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------- |
-| `caller`    | `string \| { name: string; displayName?: string }` | Sim         | Nome do plugin chamador ou instância `Plugin` do SiYuan (`displayName` atual tem prioridade) |
-| `featureId` | `string`                                           | Sim         | ID do recurso alvo (corresponde a `src/features/<id>`, ex.: `"modal-blur"`)                  |
-| `enabled`   | `boolean \| string`                                | Sim         | `true` / `false` para chaves booleanas; `false` ou opção válida para chaves de seleção       |
-| `takeover`  | `boolean`                                          | Não         | Se deve bloquear os controles (padrão `false`)                                               |
-| `reason`    | `string \| Partial<Record<string, string>>`        | Não         | Motivo opcional anexado ao aviso localizado (string ou mapa por idioma)                      |
+| Campo       | Tipo                                               | Obrigatório | Descrição                                                                                                                                                          |
+| ----------- | -------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `caller`    | `string \| { name: string; displayName?: string }` | Sim         | Nome do plugin chamador ou instância `Plugin` do SiYuan (o painel prefere o `displayName` atual do host, depois o `displayName` passado e, por fim, o nome)        |
+| `featureId` | `string`                                           | Sim         | ID do recurso alvo (corresponde a `src/features/<id>`, ex.: `"modal-blur"`)                                                                                        |
+| `enabled`   | `boolean \| string`                                | Sim         | `true` / `false` para chaves booleanas; para chaves de seleção, `false` (desligado), `true` (somente quando existe exatamente uma opção ativa) ou uma opção válida |
+| `takeover`  | `boolean`                                          | Não         | Se deve bloquear os controles (padrão `false`)                                                                                                                     |
+| `reason`    | `string \| Partial<Record<string, string>>`        | Não         | Motivo opcional anexado ao aviso localizado (string ou mapa por idioma)                                                                                            |
 
 Retorno em caso de sucesso:
 
@@ -173,7 +172,7 @@ Retorno em caso de falha:
         | "invalid-value"   // Tipo de valor incorreto ou opção de seleção inválida
         | "readonly"        // SiYuan está em modo somente leitura ou de publicação
         | "conflict"        // Conflita com um controle assumido ativo de outro plugin
-        | "write-failed"    // Falha ao gravar ou verificar a leitura de retorno
+        | "write-failed"    // Falha ao gravar ou verificar a leitura de retorno, ou a alteração foi descartada por uma limpeza/importação em lote em andamento
         | "disposed",       // Este plugin foi descarregado
     message: string,
     holders?: string[],     // Nomes dos detentores ativos quando code é "conflict"
@@ -215,8 +214,9 @@ seleção e valor desligado), valor atual, estado de execução, controles ativo
 4. **Limpeza automática de plugins descarregados**: se um plugin for desativado ou desinstalado sem chamar
    `releaseAll()`, este plugin detecta sua ausência em `app.plugins` ao abrir o painel ou consultar a API e remove o
    bloqueio automaticamente.
-5. **Sincronização ao vivo**: se o painel de configurações estiver aberto durante a chamada ou liberação, os controles e
-   a linha de aviso amarela são atualizados em tempo real.
+5. **Sincronização ao vivo**: se o painel de configurações estiver aberto quando ocorrer uma tomada de controle, uma
+   liberação ou uma alteração externa de configuração, os valores dos controles, o estado desativado e a linha de aviso
+   amarela do recurso afetado são atualizados no lugar.
 6. **Múltiplas janelas e janela independente de configurações**: no desktop, cada subjanela e janela independente de
    configurações possui sua própria instância do plugin; chame a API de controle apenas na janela principal e
    redeclare o controle ao receber `some-settings-siyuan:ready` após sincronizações ou recarregamentos entre janelas.

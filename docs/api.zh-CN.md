@@ -16,7 +16,6 @@ import type {Plugin} from "siyuan";
 
 const TARGET = "some-settings-siyuan";
 const READY_EVENT = "some-settings-siyuan:ready";
-const UNLOAD_EVENT = "some-settings-siyuan:unload";
 
 interface SomeSettingsApi {
     readonly version: number;
@@ -69,7 +68,7 @@ export default class MyPlugin extends Plugin {
     };
 
     onload() {
-        window.addEventListener("some-settings-siyuan:ready", this.onReady);
+        window.addEventListener(READY_EVENT, this.onReady);
         // 即使 some-settings-siyuan 正在异步 onload 中，plugin.api 也已存在，
         // 异步方法内部会自动等待初始化完成。
         const api = getSomeSettingsApi(this);
@@ -90,7 +89,7 @@ export default class MyPlugin extends Plugin {
     }
 
     onunload() {
-        window.removeEventListener("some-settings-siyuan:ready", this.onReady);
+        window.removeEventListener(READY_EVENT, this.onReady);
         getSomeSettingsApi(this)?.releaseAll(this);
     }
 }
@@ -108,7 +107,7 @@ export default class MyPlugin extends Plugin {
 ### 1. 接管模式（`takeover: true`）
 
 * 改写目标功能的配置文件并立即生效（挂载或卸载功能）。
-* 设置页中该功能的标题、说明与黄色提示仍保持清晰可读，但该功能下的**所有操作控件均禁用变灰、不可编辑**。
+* 设置页中该功能的标题、说明与黄色提示仍保持清晰可读，但该功能下的**所有操作控件（折叠箭头除外）均禁用变灰、不可编辑**。
 * 设置页在该功能的最后一行子行常显黄色提示（无论原值是否变化）。
 * **接管状态仅在本次运行有效（内存态）**：你的插件应在每次启动时声明接管，并在 `onunload()` 中调用
   `release()` / `releaseAll()`；若你的插件被停用、卸载或重启后不再调用，本插件会自动解锁控件，
@@ -134,13 +133,13 @@ export default class MyPlugin extends Plugin {
 
 请求参数：
 
-| 字段        | 类型                                               | 必填 | 说明                                                                             |
-| ----------- | -------------------------------------------------- | ---- | -------------------------------------------------------------------------------- |
-| `caller`    | `string \| { name: string; displayName?: string }` | 是   | 调用方插件名，或直接传入思源 `Plugin` 实例（优先实时取宿主插件的 `displayName`） |
-| `featureId` | `string`                                           | 是   | 目标功能 id（与 `src/features/<id>` 目录名一致，如 `"modal-blur"`）              |
-| `enabled`   | `boolean \| string`                                | 是   | 布尔开关功能传 `true` / `false`；下拉型开关传 `false`（关闭）或合法选项值字符串  |
-| `takeover`  | `boolean`                                          | 否   | 是否接管锁定，默认 `false`                                                       |
-| `reason`    | `string \| Partial<Record<string, string>>`        | 否   | 可选补充原因，附在本插件内置多语言提示后；支持字符串或按界面语言映射的对象       |
+| 字段        | 类型                                               | 必填 | 说明                                                                                                                                   |
+| ----------- | -------------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `caller`    | `string \| { name: string; displayName?: string }` | 是   | 调用方插件名，或直接传入思源 `Plugin` 实例（设置页展示时优先取宿主中的实时 `displayName`，其次传入的 `displayName`，最后回退到插件名） |
+| `featureId` | `string`                                           | 是   | 目标功能 id（与 `src/features/<id>` 目录名一致，如 `"modal-blur"`）                                                                    |
+| `enabled`   | `boolean \| string`                                | 是   | 布尔开关功能传 `true` / `false`；下拉型开关传 `false`（关闭）、`true`（仅当只有一个开启档位时可用）或合法选项值字符串                  |
+| `takeover`  | `boolean`                                          | 否   | 是否接管锁定，默认 `false`                                                                                                             |
+| `reason`    | `string \| Partial<Record<string, string>>`        | 否   | 可选补充原因，附在本插件内置多语言提示后；支持字符串或按界面语言映射的对象                                                             |
 
 成功返回：
 
@@ -171,7 +170,7 @@ export default class MyPlugin extends Plugin {
         | "invalid-value"   // 值类型不对或不在下拉合法选项中
         | "readonly"        // 思源处于只读或发布模式
         | "conflict"        // 与其他插件的接管冲突
-        | "write-failed"    // 写盘或读回校验失败
+        | "write-failed"    // 写盘或读回校验失败，或改动被进行中的清空/导入操作丢弃
         | "disposed",       // 本插件已卸载
     message: string,
     holders?: string[],     // code 为 "conflict" 时，当前持有接管的插件名列表

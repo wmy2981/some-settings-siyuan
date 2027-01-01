@@ -72,9 +72,11 @@
   检查脚本里有一份同规则副本。
 * **功能声明只占两个末段**：`feature.<camelId>.title` / `.description`。这两个末段名**不再给任何别的文案用**，
   `settings` 行的 `key` 也不许叫 `title` / `description`。
-* **设置行跟着自己的 `key` 走**：标题 `feature.<camelId>.<key>`，说明（写了才有）`<key>Tip`，
-  输入框占位符 `<key>Placeholder`，`select` 选项标签 `<key>.<option.value>`（与 `value` 逐字一致）。
-  开关行是唯一例外：标题固定 `common.enabled`。
+* **值型设置行（switch / text / textarea / number / select）跟着自己的 `key` 走**：标题 `feature.<camelId>.<key>`，
+  说明（写了才有）`<key>Tip`，输入框占位符 `<key>Placeholder`，`select` 选项标签 `<key>.<option.value>`
+  （与 `value` 逐字一致）。`button` 行的标题与 `note` 行的 `text` 只要求落在本功能的命名空间里。
+  开关行与「适用端」下拉是例外：前者标题固定 `common.enabled`，后者标题与选项整体走
+  `common.scope` / `common.scope.<value>`。
 * **运行期文案**（对话框、toast、按钮）用语义槽位收尾：`…Title` / `…Tip` / `…Placeholder` /
   `…Action` / `…Notice` / `…Label`；状态键用裸词 `loading` / `empty` / `failed` / `copied` / `invalid` / `retry`。
   一个功能里有多个同类对象时才拼成 `<对象><槽位>`（`exportTitle` / `importTip`）。

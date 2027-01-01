@@ -17,7 +17,6 @@ import type {Plugin} from "siyuan";
 
 const TARGET = "some-settings-siyuan";
 const READY_EVENT = "some-settings-siyuan:ready";
-const UNLOAD_EVENT = "some-settings-siyuan:unload";
 
 interface SomeSettingsApi {
     readonly version: number;
@@ -70,7 +69,7 @@ export default class MyPlugin extends Plugin {
     };
 
     onload() {
-        window.addEventListener("some-settings-siyuan:ready", this.onReady);
+        window.addEventListener(READY_EVENT, this.onReady);
         // some-settings-siyuan henüz onload aşamasındayken bile plugin.api mevcuttur;
         // eşzamansız yöntemler başlatmanın tamamlanmasını otomatik olarak bekler.
         const api = getSomeSettingsApi(this);
@@ -90,7 +89,7 @@ export default class MyPlugin extends Plugin {
     }
 
     onunload() {
-        window.removeEventListener("some-settings-siyuan:ready", this.onReady);
+        window.removeEventListener(READY_EVENT, this.onReady);
         getSomeSettingsApi(this)?.releaseAll(this);
     }
 }
@@ -107,9 +106,9 @@ export default class MyPlugin extends Plugin {
 
 ### 1. Devralma Modu (`takeover: true`)
 
-* Hedef özelliğin yapılandırma dosyasını günceller ve anında uygular.
+* Hedef özelliğin yapılandırma dosyasını günceller ve anında uygular (özelliği bağlar veya bağlantısını keser).
 * Ayarlar panelinde başlık, açıklama ve sarı uyarı metni net biçimde görünmeye devam eder; yalnızca o özelliğe ait **tüm
-  etkileşimli denetimler devre dışı bırakılıp grileştirilir**.
+  etkileşimli denetimler (daraltma/genişletme oku hariç) devre dışı bırakılıp grileştirilir**.
 * Özelliğin son alt satırı olarak her zaman sarı uyarı satırı gösterilir (değer değişmemiş olsa bile).
 * **Devralma kilidi yalnızca mevcut oturumda bellekte tutulur**: eklentiniz her açılışta devralmayı yeniden bildirmeli
   ve `onunload()` içinde `release()` / `releaseAll()` çağırmalıdır. Eklentiniz devre dışı bırakılır, kaldırılır veya
@@ -136,13 +135,13 @@ yöntemleri bunu dahili olarak bekler.
 
 Parametreler:
 
-| Alan        | Tür                                                | Zorunlu | Açıklama                                                                                               |
-| ----------- | -------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
-| `caller`    | `string \| { name: string; displayName?: string }` | Evet    | Çağıran eklenti adı veya SiYuan `Plugin` örneği (canlı `displayName` önceliklidir)                     |
-| `featureId` | `string`                                           | Evet    | Hedef özellik kimliği (`src/features/<id>` ile aynı, örn. `"modal-blur"`)                              |
-| `enabled`   | `boolean \| string`                                | Evet    | Mantıksal anahtarlar için `true` / `false`; seçim kutusu anahtarları için `false` veya geçerli seçenek |
-| `takeover`  | `boolean`                                          | Hayır   | Denetimlerin kilitlenip kilitlenmeyeceği (varsayılan `false`)                                          |
-| `reason`    | `string \| Partial<Record<string, string>>`        | Hayır   | Yerelleştirilmiş uyarıya eklenecek isteğe bağlı gerekçe (dize veya dil eşlemesi)                       |
+| Alan        | Tür                                                | Zorunlu | Açıklama                                                                                                                                                                      |
+| ----------- | -------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `caller`    | `string \| { name: string; displayName?: string }` | Evet    | Çağıran eklenti adı veya SiYuan `Plugin` örneği (panel, ana makinenin canlı `displayName` değerini, ardından iletilen `displayName` değerini ve son olarak adı tercih eder)   |
+| `featureId` | `string`                                           | Evet    | Hedef özellik kimliği (`src/features/<id>` ile aynı, örn. `"modal-blur"`)                                                                                                     |
+| `enabled`   | `boolean \| string`                                | Evet    | Mantıksal anahtarlar için `true` / `false`; seçim kutusu anahtarları için `false` (kapalı), `true` (yalnızca tek bir etkin seçenek olduğunda) veya geçerli bir seçenek dizesi |
+| `takeover`  | `boolean`                                          | Hayır   | Denetimlerin kilitlenip kilitlenmeyeceği (varsayılan `false`)                                                                                                                 |
+| `reason`    | `string \| Partial<Record<string, string>>`        | Hayır   | Yerelleştirilmiş uyarıya eklenecek isteğe bağlı gerekçe (dize veya dil eşlemesi)                                                                                              |
 
 Başarılı dönüş:
 
@@ -173,7 +172,7 @@ Hatalı dönüş:
         | "invalid-value"   // Yanlış değer türü veya geçersiz seçim seçeneği
         | "readonly"        // SiYuan salt okunur veya yayınlama modunda
         | "conflict"        // Başka bir eklentinin etkin devralmasıyla çakışıyor
-        | "write-failed"    // Yazma veya geri okuma doğrulaması başarısız
+        | "write-failed"    // Kaydetme veya geri okuma doğrulaması başarısız oldu ya da değişiklik devam eden toplu temizleme/içe aktarma tarafından atıldı
         | "disposed",       // Bu eklenti kaldırılmış
     message: string,
     holders?: string[],     // code "conflict" olduğunda etkin devralma sahiplerinin adları
