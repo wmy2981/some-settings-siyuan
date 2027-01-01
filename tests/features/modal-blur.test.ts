@@ -54,7 +54,7 @@ describe("Modal scrim blur", () => {
         expect(configKeysOf(definition.settings)).toEqual(["enabled", "radius"]);
         expect(definition.settings[0]).toMatchObject({kind: "switch", key: "enabled", default: false});
         expect(definition.settings[1]).toMatchObject({
-            kind: "number",
+            kind: "slider",
             key: "radius",
             default: 10,
             min: 1,

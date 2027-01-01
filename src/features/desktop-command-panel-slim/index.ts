@@ -25,7 +25,7 @@ export default defineFeature({
             default: false,
         },
         {
-            kind: "number",
+            kind: "slider",
             key: "width",
             title: "feature.desktopCommandPanelSlim.width",
             description: "feature.desktopCommandPanelSlim.widthTip",
@@ -34,6 +34,7 @@ export default defineFeature({
             max: 100,
             step: 5,
             unit: "%",
+            showValue: true,
         },
     ],
     mount: mountCommandPanelSlim,

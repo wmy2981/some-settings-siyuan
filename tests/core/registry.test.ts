@@ -139,7 +139,23 @@ describe("Switch conventions", () => {
     });
 
     it("Setting keys are unique and every control kind is known", () => {
-        const kinds = ["switch", "text", "textarea", "number", "select", "note", "button"];
+        const kinds = [
+            "switch",
+            "text",
+            "textarea",
+            "number",
+            "slider",
+            "stepper",
+            "select",
+            "segmented",
+            "chips",
+            "wheel",
+            "date",
+            "color",
+            "carousel",
+            "note",
+            "button",
+        ];
         FEATURES.forEach((feature) => {
             const keys = feature.settings.map((field) => field.key);
             expect(new Set(keys).size, `${feature.id} has duplicate keys`).toBe(keys.length);

@@ -39,7 +39,7 @@ describe("desktop command panel slimming", () => {
         expect(definition.frontends).toEqual(["desktop"]);
         expect(definition.settings[0]).toMatchObject({kind: "switch", key: "enabled", default: false});
         expect(definition.settings[1]).toMatchObject({
-            kind: "number",
+            kind: "slider",
             key: "width",
             default: 50,
             min: 20,

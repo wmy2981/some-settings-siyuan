@@ -52,19 +52,18 @@ describe("indent width of the document tree", () => {
         expect(definition.minAppVersion).toBe("3.8.10-beta.2");
         expect(configKeysOf(definition.settings)).toEqual(["enabled", "indent", "mobileIndent", "hoverFlatten"]);
         expect(definition.settings[0]).toMatchObject({kind: "switch", key: "enabled", default: false});
-        expect(definition.settings[1]).toMatchObject({kind: "number", key: "indent", default: 16, min: 4, max: 32});
+        expect(definition.settings[1]).toMatchObject({kind: "slider", key: "indent", default: 16, min: 4, max: 32});
         expect(definition.settings[2]).toMatchObject({
-            kind: "number",
+            kind: "slider",
             key: "mobileIndent",
             default: 22,
             min: 6,
             max: 40,
         });
         expect(definition.settings[3]).toMatchObject({
-            kind: "select",
+            kind: "switch",
             key: "hoverFlatten",
-            default: "off",
-            options: [{value: "off"}, {value: "on"}],
+            default: false,
         });
     });
 
@@ -103,10 +102,11 @@ describe("indent width of the document tree", () => {
     });
 
     it("hover flatten only goes into the stylesheet when switched on, and only under (hover: hover)", () => {
+        expect(mount({hoverFlatten: false}).css()).not.toContain(HOVER);
         expect(mount({hoverFlatten: "off"}).css()).not.toContain(HOVER);
         expect(mount({hoverFlatten: "yes"}).css()).not.toContain(HOVER);
 
-        const css = mount({hoverFlatten: "on"}).css();
+        const css = mount({hoverFlatten: true}).css();
         expect(css).toContain(`@media (hover: hover) {\n    ${HOVER} {\n        --file-tree-indent: 0px;\n    }\n}`);
         // 抹平规则要排在默认规则之后，否则会被同优先级的默认值盖回去
         expect(css.indexOf(HOVER)).toBeGreaterThan(css.indexOf(DESKTOP));
@@ -118,7 +118,7 @@ describe("indent width of the document tree", () => {
         expect(styleCount()).toBe(1);
 
         harness.config.indent = 10;
-        harness.config.hoverFlatten = "on";
+        harness.config.hoverFlatten = true;
         harness.notifyConfigChange();
 
         expect(styleCount()).toBe(1);
@@ -134,7 +134,7 @@ describe("indent width of the document tree", () => {
         const listeners: (() => void)[] = [];
         const infos: string[] = [];
         const host = {
-            config: {indent: 8, mobileIndent: 18, hoverFlatten: "on"},
+            config: {indent: 8, mobileIndent: 18, hoverFlatten: true},
             addStyle: (css: string) => {
                 styles.push(css);
             },

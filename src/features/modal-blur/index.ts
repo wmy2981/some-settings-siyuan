@@ -31,7 +31,7 @@ export default defineFeature({
             default: false,
         },
         {
-            kind: "number",
+            kind: "slider",
             key: "radius",
             title: "feature.modalBlur.radius",
             default: 10,
@@ -39,6 +39,7 @@ export default defineFeature({
             max: 40,
             step: 1,
             unit: "px",
+            showValue: true,
         },
     ],
     mount: mountModalBlur,

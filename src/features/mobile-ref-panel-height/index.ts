@@ -27,7 +27,7 @@ export default defineFeature({
             default: false,
         },
         {
-            kind: "number",
+            kind: "slider",
             key: "maxHeight",
             title: "feature.mobileRefPanelHeight.maxHeight",
             description: "feature.mobileRefPanelHeight.maxHeightTip",
@@ -36,6 +36,7 @@ export default defineFeature({
             max: 100,
             step: 5,
             unit: "vh",
+            showValue: true,
         },
     ],
     mount: mountRefPanelHeight,

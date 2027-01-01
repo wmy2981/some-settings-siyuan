@@ -32,7 +32,20 @@ const KEY_PATTERN = /^[a-z][A-Za-z0-9]*(\.[A-Za-z][A-Za-z0-9]*)+$/;
 /** 功能声明专用的末段，别的文案键不许占用。 */
 const RESERVED_TAILS = ["title", "description"];
 /** 这些控件存的是值，行文案必须严格跟随自己的 `<设置项 key>`。 */
-const VALUE_KINDS = ["switch", "number", "text", "textarea", "select"];
+const VALUE_KINDS = [
+    "switch",
+    "number",
+    "slider",
+    "stepper",
+    "text",
+    "textarea",
+    "select",
+    "segmented",
+    "chips",
+    "wheel",
+    "date",
+    "color",
+];
 
 /** 把 settings 数组切成一行一段，取出这一行的 kind / key 与各处文案 key。 */
 const parseSettingRows = (settingsSource) => {
@@ -290,7 +303,7 @@ for (const dir of featureDirs) {
         }
         // 「适用端」这类跨功能共用的下拉整体走 common.scope，标题与选项都不进功能命名空间
         const sharedScope = row.title === "common.scope";
-        if (row.kind === "switch") {
+        if (row.kind === "switch" && row.key === "enabled") {
             if (row.title !== "common.enabled") {
                 fail(`feature "${id}" switch row must be titled "common.enabled", but is "${row.title}"`);
             }
@@ -515,7 +528,7 @@ for (const [id, info] of found) {
     const source = fs.readFileSync(path.join(FEATURES_DIR, info.dir, "index.ts"), "utf8");
     const expected = [`${namespace}title`, `${namespace}description`];
     for (const row of parseSettingRows(source.slice(source.indexOf("settings:")))) {
-        if (row.kind !== "switch") {
+        if (row.kind !== "switch" || row.key !== "enabled") {
             expected.push(`${namespace}${row.key}`);
         }
         if (row.description) {

@@ -31,10 +31,11 @@ import {
     setEffectiveFeatures,
 } from "../../src/core/registry";
 import {SettingsPanel} from "../../src/core/setting-dialog";
-import type {
-    FeatureActionContext,
-    FeatureDefinition,
-    SettingField,
+import {
+    defineFeature,
+    type FeatureActionContext,
+    type FeatureDefinition,
+    type SettingField,
 } from "../../src/core/types";
 import SomeSettingsPlugin from "../../src/index";
 import {mockState} from "../mocks/siyuan";
@@ -377,6 +378,106 @@ describe("settings panel external control integration", () => {
         api.releaseAll("synthetic-plugin-b");
         expect(secondView.qa("[data-ss-external-notice]")).toHaveLength(0);
         expect((secondView.q('[data-psp-switch="alpha::enabled"]') as HTMLInputElement).disabled).toBe(false);
+    });
+
+    it("locks and syncs 0.3.0 segmented, slider and stepper controls on external takeover", async () => {
+        const modernFeature = defineFeature({
+            id: "modern-controls",
+            category: "appearance",
+            enabled: true,
+            name: "Modern Controls",
+            isEnabled: (config) => config.mode === "flat",
+            settings: [
+                {
+                    kind: "segmented",
+                    key: "mode",
+                    title: "Mode",
+                    default: "tabs",
+                    layout: "row",
+                    options: [
+                        {value: "tabs", label: "Tabs"},
+                        {value: "flat", label: "Flat"},
+                    ],
+                },
+                {
+                    kind: "slider",
+                    key: "radius",
+                    title: "Radius",
+                    default: 10,
+                    min: 1,
+                    max: 40,
+                    step: 1,
+                    unit: "px",
+                    showValue: true,
+                },
+                {
+                    kind: "stepper",
+                    key: "width",
+                    title: "Width",
+                    default: 1,
+                    min: 1,
+                    max: 10,
+                    step: 1,
+                    unit: "px",
+                },
+                {
+                    kind: "chips",
+                    key: "tags",
+                    title: "Tags",
+                    default: ["a"],
+                    options: [
+                        {value: "a", label: "A"},
+                        {value: "b", label: "B"},
+                    ],
+                },
+            ],
+            mount: () => undefined,
+        });
+
+        const {api, store, showPanel} = await openPanel(modernFeature);
+        const {q} = showPanel();
+
+        const res = await api.enableFeature("plugin-a", "modern-controls", {value: "flat", takeover: true});
+        expect(res.ok).toBe(true);
+        expect(store.get("modern-controls").mode).toBe("flat");
+
+        const segmented = q('[data-psp-segmented="modern-controls::mode"]')!;
+        const sliderWrap = q('[data-psp-slider-wrap="modern-controls::radius"]')!;
+        const slider = q<HTMLInputElement>('[data-psp-slider="modern-controls::radius"]')!;
+        const sliderOutput = sliderWrap.querySelector<HTMLElement>("[data-psp-slider-value]")!;
+        const sliderTooltip = slider.closest<HTMLElement>(".b3-tooltips")!;
+        const stepperWrap = q('[data-psp-stepper-wrap="modern-controls::width"]')!;
+        const decBtn = stepperWrap.querySelector<HTMLButtonElement>('[data-psp-stepper-step="-1"]')!;
+        const incBtn = stepperWrap.querySelector<HTMLButtonElement>('[data-psp-stepper-step="1"]')!;
+        const chipA = q<HTMLButtonElement>('[data-psp-chips="modern-controls::tags"] [data-psp-chip-option="a"]')!;
+        const flatBtn = segmented.querySelector<HTMLButtonElement>('[data-psp-segmented-option="flat"]')!;
+        const tabsBtn = segmented.querySelector<HTMLButtonElement>('[data-psp-segmented-option="tabs"]')!;
+
+        expect(flatBtn.getAttribute("aria-checked")).toBe("true");
+        expect(tabsBtn.getAttribute("aria-checked")).toBe("false");
+        expect(segmented.getAttribute("aria-disabled")).toBe("true");
+        expect(sliderWrap.getAttribute("aria-disabled")).toBe("true");
+        expect(stepperWrap.getAttribute("aria-disabled")).toBe("true");
+        expect(slider.disabled).toBe(true);
+        expect(sliderOutput.textContent).toBe("10px");
+        expect(sliderTooltip.getAttribute("aria-label")).toBe("10px");
+        expect(chipA.getAttribute("aria-checked")).toBe("true");
+        expect(chipA.classList.contains("b3-chip--primary")).toBe(true);
+
+        // 接管期间强行点击分段选项不会改写配置
+        tabsBtn.disabled = false;
+        tabsBtn.click();
+        expect(store.get("modern-controls").mode).toBe("flat");
+        expect(flatBtn.getAttribute("aria-checked")).toBe("true");
+
+        api.release("plugin-a", "modern-controls");
+        expect(segmented.hasAttribute("aria-disabled")).toBe(false);
+        expect(sliderWrap.hasAttribute("aria-disabled")).toBe(false);
+        expect(stepperWrap.hasAttribute("aria-disabled")).toBe(false);
+        expect(slider.disabled).toBe(false);
+        // 解除接管后，处于下界 min=1 的步进器减少按钮仍保持禁用，增加按钮恢复可用
+        expect(decBtn.disabled).toBe(true);
+        expect(incBtn.disabled).toBe(false);
     });
 });
 

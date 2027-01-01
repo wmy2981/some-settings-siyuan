@@ -27,7 +27,7 @@ export default defineFeature({
             default: false,
         },
         {
-            kind: "number",
+            kind: "stepper",
             key: "minutes",
             title: "feature.tabAutoClose.minutes",
             description: "feature.tabAutoClose.minutesTip",
@@ -46,15 +46,11 @@ export default defineFeature({
             default: "",
         },
         {
-            kind: "select",
+            kind: "switch",
             key: "notify",
             title: "feature.tabAutoClose.notify",
             description: "feature.tabAutoClose.notifyTip",
-            default: "off",
-            options: [
-                {value: "off", label: "feature.tabAutoClose.notify.off"},
-                {value: "on", label: "feature.tabAutoClose.notify.on"},
-            ],
+            default: false,
         },
     ],
     mount: mountTabAutoClose,

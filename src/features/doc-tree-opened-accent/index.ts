@@ -32,7 +32,7 @@ export default defineFeature({
             placeholder: "feature.docTreeOpenedAccent.colorPlaceholder",
         },
         {
-            kind: "number",
+            kind: "stepper",
             key: "width",
             title: "feature.docTreeOpenedAccent.width",
             default: 3,

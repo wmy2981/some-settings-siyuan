@@ -1009,3 +1009,49 @@ describe("files that are not feature configurations", () => {
         expect(host.files.get(".patch.yml")).toBe(PATCH);
     });
 });
+
+describe("legacy sub-switch string migration", () => {
+    it("migrates legacy 'on'/'off' values for doc-tree-indent.hoverFlatten and tab-auto-close.notify on load and import", async () => {
+        const host = new FakeHost();
+        host.files.set("feature-doc-tree-indent", {enabled: true, indent: 12, mobileIndent: 20, hoverFlatten: "on"});
+        host.files.set("feature-tab-auto-close", {enabled: true, minutes: 10, keepKeywords: "", notify: "on"});
+        const store = new ConfigStore(host.asPlugin());
+        const docTreeIndent = definitionOf("doc-tree-indent", {
+            settings: [
+                {kind: "switch", key: "enabled", title: "common.enabled", default: false},
+                {kind: "slider", key: "indent", title: "t", default: 16, min: 4, max: 32, step: 1},
+                {kind: "slider", key: "mobileIndent", title: "t", default: 22, min: 6, max: 40, step: 1},
+                {kind: "switch", key: "hoverFlatten", title: "t", default: false},
+            ],
+        });
+        const tabAutoClose = definitionOf("tab-auto-close", {
+            settings: [
+                {kind: "switch", key: "enabled", title: "common.enabled", default: false},
+                {kind: "stepper", key: "minutes", title: "t", default: 5, min: 1, max: 240, step: 1},
+                {kind: "text", key: "keepKeywords", title: "t", default: ""},
+                {kind: "switch", key: "notify", title: "t", default: false},
+            ],
+        });
+
+        await expect(store.register(docTreeIndent)).resolves.toMatchObject({
+            enabled: true,
+            indent: 12,
+            mobileIndent: 20,
+            hoverFlatten: true,
+        });
+        await expect(store.register(tabAutoClose)).resolves.toMatchObject({
+            enabled: true,
+            minutes: 10,
+            notify: true,
+        });
+
+        await expect(
+            store.importMany({
+                "doc-tree-indent": {enabled: true, indent: 16, mobileIndent: 22, hoverFlatten: "off"},
+                "tab-auto-close": {enabled: true, minutes: 5, keepKeywords: "", notify: "on"},
+            }),
+        ).resolves.toMatchObject({applied: ["doc-tree-indent", "tab-auto-close"], skipped: []});
+        expect(store.get("doc-tree-indent").hoverFlatten).toBe(false);
+        expect(store.get("tab-auto-close").notify).toBe(true);
+    });
+});

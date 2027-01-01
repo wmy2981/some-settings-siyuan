@@ -70,10 +70,34 @@ const i18nKeysOfField = (field: SettingField): string[] => {
                 keys.push(field.label);
             }
             break;
+        case "carousel":
+            if (field.title) {
+                keys.push(field.title);
+            }
+            keys.push(...(field.description ? [field.description] : []));
+            field.slides?.forEach((slide) => {
+                if (slide.title) {
+                    keys.push(slide.title);
+                }
+                if (slide.description) {
+                    keys.push(slide.description);
+                }
+                if (slide.badge) {
+                    keys.push(slide.badge);
+                }
+                if (typeof slide.action?.label === "string") {
+                    keys.push(slide.action.label);
+                }
+            });
+            break;
         default:
             keys.push(field.title);
             keys.push(...(field.description ? [field.description] : []));
-            if (field.kind === "select" && field.options) {
+            if (
+                (field.kind === "select" || field.kind === "segmented" || field.kind === "chips" ||
+                    field.kind === "wheel") &&
+                field.options
+            ) {
                 keys.push(...field.options.map((option) => option.label));
             }
             break;
@@ -211,7 +235,8 @@ describe("feature declarations", () => {
             const config = defaultConfig(feature.settings);
             if (feature.defaultOn === true) {
                 const select = feature.settings.find(
-                    (field): field is Extract<SettingField, {kind: "select";}> => field.kind === "select",
+                    (field): field is Extract<SettingField, {kind: "select" | "segmented";}> =>
+                        field.kind === "select" || field.kind === "segmented",
                 );
                 const offOption = select?.options?.find((option) =>
                     option.value === "disabled" || option.value === "off"

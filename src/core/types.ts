@@ -5,10 +5,13 @@
  * 功能之间不互相依赖，跨功能协作一律经由 src/core/。
  */
 import type {
+    ChipOption,
     ConfirmDialogOptions,
+    DatePickerMode,
     DialogOptions,
     InputDialogOptions,
     MobileSheetDialogOptions,
+    SegmentedOption,
 } from "@wmy2981/plugin-settings-panel-siyuan";
 import type {
     Dialog,
@@ -83,6 +86,28 @@ export type FeatureConfig = Record<string, unknown>;
 export interface SettingOption {
     value: string;
     label: string;
+}
+
+export type { ChipOption, DatePickerMode, SegmentedOption };
+
+/** 轮播卡片项声明（动作按钮使用 `FeatureActionContext`）。 */
+export interface FeatureCarouselSlide {
+    value: string;
+    title?: string;
+    description?: string;
+    badge?: string;
+    icon?: string;
+    iconSvg?: string;
+    image?: string;
+    imageAlt?: string;
+    action?: {
+        label: string | ((context: FeatureActionContext) => string);
+        appearance?: "outline" | "block";
+        tone?: "primary" | "pink";
+        icon?: string;
+        iconSvg?: string;
+        onClick: (context: FeatureActionContext) => void | Promise<void>;
+    };
 }
 
 /**
@@ -229,6 +254,34 @@ export type SettingField =
         unit?: string;
     }
     | {
+        /** 原生思源 `.b3-slider` 范围滑块，适合有直观感知边界的视觉/尺寸/时长参数。 */
+        kind: "slider";
+        key: string;
+        title: string;
+        description?: string;
+        default: number;
+        min?: number;
+        max?: number;
+        step?: number;
+        unit?: string;
+        formatValue?: (value: number) => string;
+        showValue?: boolean;
+    }
+    | {
+        /** 原生 28px 步进器（`− / 数值 / +`），适合小范围有界整数参数。 */
+        kind: "stepper";
+        key: string;
+        title: string;
+        description?: string;
+        default: number;
+        min?: number;
+        max?: number;
+        step?: number;
+        unit?: string;
+        editable?: boolean;
+        formatValue?: (value: number) => string;
+    }
+    | {
         kind: "select";
         key: string;
         title: string;
@@ -244,6 +297,93 @@ export type SettingField =
          * 走这条路时不再做白名单校验，失效的值由功能自己兜底。
          */
         optionsProvider?: () => SettingOption[];
+    }
+    | {
+        /** 思源原生分段滑块（集市/代码片段页签栏风格），适合 2~3 个简短互斥模式切换。 */
+        kind: "segmented";
+        key: string;
+        title: string;
+        description?: string;
+        default: string;
+        options?: SegmentedOption[];
+        optionsProvider?: () => SegmentedOption[];
+        layout?: "row" | "block";
+    }
+    | {
+        /** 思源原生多选芯片组（`.b3-chips` / `.b3-chip`）。 */
+        kind: "chips";
+        key: string;
+        title: string;
+        description?: string;
+        default: readonly string[];
+        options?: ChipOption[];
+        optionsProvider?: () => ChipOption[];
+        min?: number;
+        max?: number;
+        layout?: "row" | "block";
+        showCheckIcon?: boolean;
+    }
+    | {
+        /** 滚筒单选器（纵向滚动吸附）。 */
+        kind: "wheel";
+        key: string;
+        title: string;
+        description?: string;
+        default: string;
+        options?: SettingOption[];
+        optionsProvider?: () => SettingOption[];
+        visibleItems?: number;
+        itemHeight?: number;
+        layout?: "row" | "block";
+    }
+    | {
+        /** 思源原生日期/时间选择器。 */
+        kind: "date";
+        key: string;
+        title: string;
+        description?: string;
+        default: string;
+        mode?: DatePickerMode;
+        min?: string;
+        max?: string;
+        step?: string;
+        required?: boolean;
+        pickerTitle?: string;
+        locale?: string;
+        placeholder?: string;
+        formatValue?: (value: string) => string;
+    }
+    | {
+        /** 思源原生 HEX 颜色选择器（仅接受 3/6 位 HEX 或空串）。 */
+        kind: "color";
+        key: string;
+        title: string;
+        description?: string;
+        default: string;
+        allowClear?: boolean;
+        fallbackColor?: string;
+        presets?: readonly string[];
+        pickerTitle?: string;
+        placeholder?: string;
+        onPreview?: (hex: string) => void;
+        onPreviewEnd?: () => void;
+    }
+    | {
+        /** 展示型或选择型卡片轮播。 */
+        kind: "carousel";
+        key: string;
+        title?: string;
+        description?: string;
+        default?: string;
+        selectable?: boolean;
+        slides?: readonly FeatureCarouselSlide[];
+        slidesProvider?: () => readonly FeatureCarouselSlide[];
+        loop?: boolean;
+        showArrows?: boolean;
+        showIndicators?: boolean;
+        autoplay?: boolean;
+        autoplayMs?: number;
+        onSlideChange?: (value: string, index: number, context: FeatureActionContext) => void;
     }
     | {
         /**
@@ -262,6 +402,7 @@ export type SettingField =
         text: string;
         values?: Record<string, string>;
         labels?: Record<string, string>;
+        format?: "rich" | "plain";
         actions?: NoteAction[];
     }
     | {

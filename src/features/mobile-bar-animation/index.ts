@@ -29,7 +29,7 @@ export default defineFeature({
             default: false,
         },
         {
-            kind: "number",
+            kind: "slider",
             key: "duration",
             title: "feature.mobileBarAnimation.duration",
             default: 200,
@@ -37,6 +37,7 @@ export default defineFeature({
             max: 600,
             step: 20,
             unit: "ms",
+            showValue: true,
         },
         {
             kind: "select",

@@ -117,6 +117,20 @@ describe("mountTabAutoClose", () => {
 
         expect(remainingTabs()).toEqual(["active"]);
         expect(closedLogs(host)).toEqual(["closed 2 idle tab(s)"]);
+        expect(host.records.messages).toEqual([]);
+    });
+
+    it("shows a notice message after closing idle tabs when notify is enabled", async () => {
+        renderDesktop(["active", "old", "older"]);
+        harness = mountFeature(tabAutoClose, {
+            config: {minutes: 5, notify: true},
+            i18n: (key) => key === "feature.tabAutoClose.closedNotice" ? "Closed {count} tabs idle {minutes}m" : key,
+        });
+
+        await vi.advanceTimersByTimeAsync(6 * MINUTE);
+
+        expect(remainingTabs()).toEqual(["active"]);
+        expect(harness.records.messages).toEqual(["Closed 2 tabs idle 5m"]);
     });
 
     it("does not close anything while the window is in the background", async () => {

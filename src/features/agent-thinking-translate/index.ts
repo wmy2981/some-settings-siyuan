@@ -29,11 +29,12 @@ export default defineFeature({
             default: false,
         },
         {
-            kind: "select",
+            kind: "segmented",
             key: "provider",
             title: "feature.agentThinkingTranslate.provider",
             description: "feature.agentThinkingTranslate.providerTip",
             default: "bing",
+            layout: "row",
             options: [
                 {value: "bing", label: "feature.agentThinkingTranslate.provider.bing"},
                 {value: "google", label: "feature.agentThinkingTranslate.provider.google"},
@@ -53,7 +54,7 @@ export default defineFeature({
             ],
         },
         {
-            kind: "number",
+            kind: "stepper",
             key: "retries",
             title: "feature.agentThinkingTranslate.retries",
             description: "feature.agentThinkingTranslate.retriesTip",
