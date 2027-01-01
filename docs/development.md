@@ -121,6 +121,13 @@ API 签名、样式类名、文件布局，以及每个功能**为什么**这么
   测试替身里模拟旧宿主时要把 `openMobileSheetDialog` 显式设成 `undefined`，不能删掉这个键（测试框架会对替身上
   缺失的具名导出直接报错）；文件内 `vi.mock` 派生了自己的 `Dialog` 时，要把派生类作为第二个参数传给替身的
   `openMobileSheetDialog`，否则弹窗会绕开那层派生类。
+* **从面板里打开的弹窗必须把 `context.ownerDocument` 当 `target` 传给这两个入口**（`openSheetDialog(options, target)` /
+  `showSheetConfirm(options, target)`）。独立设置窗口下宿主并没有在设置窗口里跑插件：`onload`、动作行回调全在
+  主窗口执行，设置窗口里只有宿主替插件建出来的面板 DOM。于是直接 `new Dialog()` / `confirm()` 一律落在主窗口
+  —— 用户在设置窗口里点「导入」，弹窗却从主窗口冒出来。入口内部按目标文档路由：目标就是当前窗口时照旧走宿主，
+  否则用目标窗口自己的对话框类（从面板那个宿主弹窗上取）或依赖包的手工弹窗，提示同理走 `context.showMessage` /
+  `reportError(…, ownerDocument)`。同理，弹窗里的元素属于另一份文档，`instanceof HTMLTextAreaElement` 这类判断会落空，
+  按 `tagName` 判。
 
 ## 样式
 

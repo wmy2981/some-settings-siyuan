@@ -33,6 +33,7 @@ export default defineFeature({
                 openIconManager({
                     pluginName: context.pluginName,
                     i18n: context.i18n,
+                    ownerDocument: context.ownerDocument,
                     onUnload: context.onUnload,
                     isEnabled: () => context.configOf(context.featureId).enabled === true,
                     enable: () => context.updateConfig(context.featureId, {enabled: true}),

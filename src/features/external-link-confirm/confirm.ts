@@ -117,6 +117,9 @@ export const mountExternalLinkConfirm = (host: FeatureHost): FeatureInstance => 
     };
 
     const ask = (detail: OpenLinkDetail, href: string) => {
+        // 链接在哪个窗口被点，询问框就开在哪个窗口：设置面板开在独立设置窗口时，
+        // 面板里的链接属于另一份文档，弹窗得跟着过去（见 core/dialog.ts 的文件头）
+        const target = (detail.event?.target as Element | null | undefined)?.ownerDocument;
         dialog = openSheetDialog({
             title: host.i18n("feature.externalLinkConfirm.dialogTitle"),
             // 移动端抽屉不用宽度；旧宿主的移动端仍靠 92vw 居中显示（520px 在手机上会整块溢出）
@@ -144,7 +147,7 @@ export const mountExternalLinkConfirm = (host: FeatureHost): FeatureInstance => 
             destroyCallback: () => {
                 dialog = undefined;
             },
-        });
+        }, target);
         preheatDialogLayer(dialog);
         // 按钮一律按自定义属性取：动作区里还有一个复制按钮，按 .b3-button 的下标取会错位
         dialog.element.querySelector<HTMLButtonElement>("[data-ss-copy-link]")?.addEventListener("click", () => {

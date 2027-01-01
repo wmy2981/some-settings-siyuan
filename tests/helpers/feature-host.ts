@@ -303,6 +303,8 @@ export interface ActionContextOptions {
     config?: FeatureConfig;
     i18n?: (key: string) => string;
     pluginName?: string;
+    /** 面板所属文档；给一份别的文档就模拟「面板开在独立设置窗口」。 */
+    ownerDocument?: Document;
     exportConfigs?: () => Promise<Record<string, FeatureConfig>>;
     importConfigs?: (config: Record<string, unknown>) => Promise<{applied: string[]; skipped: string[];}>;
     setAllFeaturesCollapsed?: (collapsed: boolean) => Promise<number>;
@@ -319,6 +321,7 @@ export const createActionContext = (options: ActionContextOptions): ActionContex
         i18n,
         featureId: options.featureId,
         pluginName: options.pluginName ?? "some-settings-siyuan",
+        ownerDocument: options.ownerDocument,
         onUnload: (listener: () => void) => {
             unloads.push(listener);
             return () => {

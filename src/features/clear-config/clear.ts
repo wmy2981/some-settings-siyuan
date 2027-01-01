@@ -27,24 +27,29 @@ const RELOAD_DELAY_MS = 600;
  * 悬停与按下仍旧走内核原本的样式，删除按钮该有的反馈一个都不少。
  *
  * 弹窗是宿主创建的，事先没有给它加类名的机会，所以把这段规则作为 `<style>` 塞进这个弹窗
- * 元素里：弹窗销毁时规则跟着一起消失，不会影响别的确认框。用最后一个匹配：弹窗可以叠加，
- * 最后进 DOM 的那个才是这次 `confirm` 创建的。
+ * 元素里：弹窗销毁时规则跟着一起消失，不会影响别的确认框。
  */
-const flattenFocusedRemoveButton = (): void => {
-    const dialogs = document.querySelectorAll<HTMLElement>('[data-key="dialog-confirm"]');
-    const scope = dialogs[dialogs.length - 1];
-    if (!scope) {
-        return;
-    }
-    const style = document.createElement("style");
+const flattenFocusedRemoveButton = (dialog: HTMLElement): void => {
+    const style = dialog.ownerDocument.createElement("style");
     style.textContent = "#confirmDialogConfirmBtn:focus:not(:hover):not(:active) { background-color: transparent; }";
-    scope.append(style);
+    dialog.append(style);
+};
+
+/**
+ * 旧宿主按位置参数调 `confirm`、拿不到它建的弹窗时，退回面板所属文档里最后一个
+ * `[data-key="dialog-confirm"]`（弹窗可以叠加，最后进 DOM 的才是这次创建的）。
+ */
+const lastConfirmDialog = (ownerDocument: Document): HTMLElement | undefined => {
+    const dialogs = ownerDocument.querySelectorAll<HTMLElement>('[data-key="dialog-confirm"]');
+    return dialogs[dialogs.length - 1];
 };
 
 export const clearAllConfigs = (context: FeatureActionContext): void => {
+    const ownerDocument = context.ownerDocument ?? document;
     // 清除配置是破坏性操作：确认按钮用思源自己的删除按钮（b3-button--remove），
     // 而不是默认的蓝色文字按钮。isDelete 为 true 时内核还会把文案换成「删除」。
-    showSheetConfirm({
+    // 面板开在独立设置窗口时，确认框也要落在那个窗口（见 core/dialog.ts 的文件头）
+    const dialog = showSheetConfirm({
         title: context.i18n("feature.clearConfig.confirmTitle"),
         text: context.i18n("feature.clearConfig.confirmText"),
         confirm: () => {
@@ -54,11 +59,18 @@ export const clearAllConfigs = (context: FeatureActionContext): void => {
                 window.setTimeout(() => window.location.reload(), RELOAD_DELAY_MS);
             }).catch((error: unknown) => {
                 // 有的文件删不掉时不能装作清干净了：重新载入会把没删掉的那份又读回来
-                reportError("clear-config.clear", error);
+                reportError("clear-config.clear", error, true, ownerDocument);
             });
         },
         isDelete: true,
-    });
+    }, ownerDocument);
     // confirm 是同步创建并聚焦的，这一行一定作用在刚打开的那个弹窗上
-    flattenFocusedRemoveButton();
+    if (dialog) {
+        flattenFocusedRemoveButton(dialog.element);
+    } else {
+        const fallback = lastConfirmDialog(ownerDocument);
+        if (fallback) {
+            flattenFocusedRemoveButton(fallback);
+        }
+    }
 };
