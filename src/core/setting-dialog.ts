@@ -274,6 +274,7 @@ export class SettingsPanel {
                 injectCss: true,
                 customCss: EXTERNAL_CONTROL_CSS,
             },
+            disableTextSelection: true,
             logger: log,
             onError: (scope, error) => {
                 reportError(scope, error, true, this.root?.ownerDocument);
