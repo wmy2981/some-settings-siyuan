@@ -32,6 +32,8 @@ export default defineFeature({
             placeholder: "feature.bazaarAuthorBlocklist.authorsPlaceholder",
             default: "",
             rows: 6,
+            clearable: true,
+            monospace: true,
         },
     ],
     mount: mountBazaarAuthorBlocklist,

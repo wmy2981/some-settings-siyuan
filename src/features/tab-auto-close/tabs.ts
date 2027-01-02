@@ -248,7 +248,7 @@ export const mountTabAutoClose = (host: FeatureHost): FeatureInstance => {
             return;
         }
         const idleMs = minutesOf(host.config.minutes) * 60_000;
-        const keywords = parseKeywords(String(host.config.keepKeywords ?? ""));
+        const keywords = parseKeywords(host.config.keepKeywords);
         const candidates = [...desktopCandidates(activity), ...mobileCandidates(activity)];
         const idle = pickIdleTabs(candidates, {now: Date.now(), idleMs, keywords}).slice(0, MAX_CLOSES_PER_ROUND);
         if (idle.length === 0) {

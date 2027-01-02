@@ -8,7 +8,6 @@
 import type {
     FeatureHost,
     FeatureInstance,
-    SettingOption,
 } from "../../core/types";
 
 /** 日记选择弹窗的标识，来自内核的 Constants.DIALOG_DIALYNOTE。 */
@@ -28,19 +27,6 @@ const notebooksOf = (): NotebookLike[] => {
     const notebooks = holder.siyuan?.notebooks;
     return Array.isArray(notebooks) ? notebooks : [];
 };
-
-/**
- * 面板里的笔记本候选项：第一个是「不指定」，其余是当前已打开的笔记本。
- *
- * label 走的是 i18n key 那条路：真正的笔记本名在语言包里查不到，
- * 于是原样显示；「不指定」是真正的 i18n key。
- */
-export const dailyNoteNotebookOptions = (): SettingOption[] => [
-    {value: UNSET, label: "feature.dailyNoteDirect.notebookUnset"},
-    ...notebooksOf()
-        .filter((notebook) => notebook.id && !notebook.closed)
-        .map((notebook) => ({value: notebook.id, label: notebook.name || notebook.id})),
-];
 
 export const mountDailyNoteDirect = (host: FeatureHost): FeatureInstance => {
     /**

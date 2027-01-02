@@ -16,7 +16,6 @@ import {
     it,
     vi,
 } from "vitest";
-import {dailyNoteNotebookOptions} from "../../src/features/daily-note-direct/direct";
 import definition from "../../src/features/daily-note-direct/index";
 import type {HostHarness} from "../helpers/feature-host";
 import {mountFeature} from "../helpers/feature-host";
@@ -91,36 +90,6 @@ afterEach(() => {
 });
 
 describe("direct daily note creation", () => {
-    it("options: the not-specified entry comes first, the rest are the currently open notebooks", () => {
-        setNotebooks([
-            {id: "nb-1", name: "Notebook 1"},
-            {id: "nb-2", name: "Notebook 2", closed: true},
-            {id: "", name: "no id"},
-            {id: "nb-3", name: ""},
-        ]);
-
-        const options = dailyNoteNotebookOptions();
-
-        // 「不指定」必须始终存在：用户要能退回思源自己的询问流程，
-        // 否则关掉功能只能靠改配置文件
-        expect(options[0]).toEqual({value: "", label: "feature.dailyNoteDirect.notebookUnset"});
-        // 已关闭的笔记本列出来会让用户选中一个必然失败的项；
-        // 没有名字时回落 id，至少还能认出来是哪一个
-        expect(options.slice(1)).toEqual([
-            {value: "nb-1", label: "Notebook 1"},
-            {value: "nb-3", label: "nb-3"},
-        ]);
-    });
-
-    it("when the host has no notebook list, only the not-specified entry remains", () => {
-        setNotebooks(undefined);
-        expect(dailyNoteNotebookOptions()).toEqual([{value: "", label: "feature.dailyNoteDirect.notebookUnset"}]);
-
-        // 形状不规则（不是数组）时按同一套兜底处理，不能抛
-        setNotebooks({id: "nb-1"});
-        expect(dailyNoteNotebookOptions()).toHaveLength(1);
-    });
-
     it("notebook configured: sets the select, confirms for the user and drops the dialog synchronously", async () => {
         mount({notebook: "nb-2"});
         const dialog = appendDialog();
@@ -273,19 +242,22 @@ describe("direct daily note creation", () => {
         expect(findDialog()).toBeNull();
     });
 
-    it("declaration: doc-tree category, off by default, the notebook select comes from optionsProvider", () => {
+    it("declaration: doc-tree category, off by default, using the native notebook entity picker", () => {
         expect(definition.id).toBe("daily-note-direct");
         expect(definition.category).toEqual(["doc-tree"]);
         expect(definition.enabled).toBe(true);
         expect(definition.settings).toEqual([
             {kind: "switch", key: "enabled", title: "common.enabled", default: false},
             {
-                kind: "select",
+                kind: "entity",
                 key: "notebook",
                 title: "feature.dailyNoteDirect.notebook",
                 description: "feature.dailyNoteDirect.notebookTip",
+                entityType: "notebook",
                 default: "",
-                optionsProvider: dailyNoteNotebookOptions,
+                includeClosed: false,
+                clearable: true,
+                placeholder: "feature.dailyNoteDirect.notebookPlaceholder",
             },
         ]);
     });

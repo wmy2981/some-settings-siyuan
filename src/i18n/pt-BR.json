@@ -256,7 +256,7 @@
   "feature.dailyNoteDirect.description": "Cria a nota diária no caderno escolhido abaixo, em vez de perguntar qual caderno usar.",
   "feature.dailyNoteDirect.notebook": "Caderno da nota diária",
   "feature.dailyNoteDirect.notebookTip": "Apenas os cadernos abertos no momento são listados; escolher Nenhum mantém a pergunta do próprio SiYuan",
-  "feature.dailyNoteDirect.notebookUnset": "Nenhum (manter a pergunta do SiYuan)",
+  "feature.dailyNoteDirect.notebookPlaceholder": "Nenhum (manter a pergunta do SiYuan)",
   "feature.newDocFixedTarget.title": "Criar novos documentos em um local fixo",
   "feature.newDocFixedTarget.description": "Cria documentos novos comuns na raiz de um caderno escolhido ou sob um documento escolhido, seja qual for a entrada nativa que os inicie (menu, barra de abas, página vazia, pesquisa, atalho ou paleta de comandos); documentos filhos, notas diárias, a criação por referência e a entrada do menu slash que cria um documento como referência de bloco mantêm o comportamento do próprio SiYuan.",
   "feature.newDocFixedTarget.target": "ID do caderno ou documento",

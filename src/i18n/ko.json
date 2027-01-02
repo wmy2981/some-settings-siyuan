@@ -256,7 +256,7 @@
   "feature.dailyNoteDirect.description": "데일리 노트를 만들 때 어느 노트북을 쓸지 묻지 않고 아래에서 고른 노트북에 만듭니다.",
   "feature.dailyNoteDirect.notebook": "데일리 노트 노트북",
   "feature.dailyNoteDirect.notebookTip": "현재 열려 있는 노트북만 표시됩니다. '없음'을 고르면 SiYuan의 확인 창이 그대로 나옵니다",
-  "feature.dailyNoteDirect.notebookUnset": "없음(SiYuan 확인 유지)",
+  "feature.dailyNoteDirect.notebookPlaceholder": "없음(SiYuan 확인 유지)",
   "feature.newDocFixedTarget.title": "새 문서를 고정 위치에 만들기",
   "feature.newDocFixedTarget.description": "일반 새 문서는 메뉴, 탭 바, 빈 페이지, 검색 결과, 단축키, 명령 팔레트 중 어디서 시작하든 선택한 노트북의 루트나 선택한 문서 아래에 만듭니다. 하위 문서, 데일리 노트, 참조 만들기, 슬래시 메뉴에서 문서를 블록 참조로 만드는 항목은 SiYuan의 원래 동작을 유지합니다.",
   "feature.newDocFixedTarget.target": "노트북 또는 문서 ID",

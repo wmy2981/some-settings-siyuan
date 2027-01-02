@@ -117,10 +117,30 @@ describe("pin the icon of a first-time-added document", () => {
         editorState.editors = [];
     });
 
-    it("declares default-off with 📄 as the default icon", () => {
+    it("declares default-off with 📄 as the default emoji icon picker", () => {
         expect(definition.settings[0]).toMatchObject({kind: "switch", key: "enabled", default: false});
-        expect(definition.settings[1]).toMatchObject({kind: "text", key: "emoji", default: "📄"});
+        expect(definition.settings[1]).toMatchObject({
+            kind: "icon",
+            key: "emoji",
+            mode: "emoji",
+            default: "📄",
+            allowCustom: true,
+            clearable: true,
+        });
         expect(definition.category).toEqual(["doc-tree", "editor"]);
+    });
+
+    it("writes custom image emoji paths directly without converting them to code points", () => {
+        const {button, icon} = buildBackground();
+        const row = buildListRow("root-1");
+        mount({emoji: "custom/cat.png"});
+
+        click(button);
+        expect(mockState.fetchPost.mock.calls[0][1]).toEqual({id: "root-1", attrs: {icon: "custom/cat.png"}});
+        expect(icon?.querySelector("img")?.getAttribute("src")).toBe("/emojis/custom/cat.png");
+
+        finishWrite({code: 0});
+        expect(row.querySelector(".b3-list-item__icon img")?.getAttribute("src")).toBe("/emojis/custom/cat.png");
     });
 
     it("first click: intercepts the click and writes the configured emoji as code points", () => {

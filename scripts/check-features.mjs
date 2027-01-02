@@ -37,12 +37,22 @@ const VALUE_KINDS = [
     "number",
     "slider",
     "stepper",
+    "range",
     "text",
+    "password",
     "textarea",
     "select",
     "segmented",
     "chips",
     "wheel",
+    "radio",
+    "tags",
+    "hotkey",
+    "combobox",
+    "kv-list",
+    "entity",
+    "icon",
+    "file",
     "date",
     "color",
 ];
@@ -52,8 +62,10 @@ const parseSettingRows = (settingsSource) => {
     const starts = [...settingsSource.matchAll(/\bkey\s*:\s*"([^"]+)"/g)];
     return starts.map((match, index) => {
         const segment = settingsSource.slice(match.index, starts[index + 1]?.index ?? settingsSource.length);
-        const pick = (field) => new RegExp(`\\b${field}\\s*:\\s*"([^"]+)"`).exec(segment)?.[1];
-        const optionsBlock = /options\s*:\s*\[([\s\S]*?)\]/.exec(segment)?.[1] ?? "";
+        const optionsMatch = /\boptions\s*:\s*\[([\s\S]*?)\]/.exec(segment);
+        const headSegment = optionsMatch ? segment.slice(0, optionsMatch.index) : segment;
+        const pick = (field) => new RegExp(`\\b${field}\\s*:\\s*"([^"]+)"`).exec(headSegment)?.[1];
+        const optionsBlock = optionsMatch?.[1] ?? "";
         // `kind` 写在 `key` 前面，不在这一段里，所以往前找最近的一个
         const kind = [...settingsSource.slice(0, match.index).matchAll(/\bkind\s*:\s*"([^"]+)"/g)].pop()?.[1] ?? "";
         return {
@@ -65,7 +77,7 @@ const parseSettingRows = (settingsSource) => {
             description: pick("description"),
             placeholder: pick("placeholder"),
             text: pick("text"),
-            // 只有按钮行的 label 是文案 key；select 行里的 label 属于选项，另行校验
+            // 只有按钮行的 label 是文案 key；select / radio 等行里的 label 属于选项，另行校验
             label: kind === "button" ? pick("label") : undefined,
         };
     });

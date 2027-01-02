@@ -70,6 +70,32 @@ const i18nKeysOfField = (field: SettingField): string[] => {
                 keys.push(field.label);
             }
             break;
+        case "heading":
+            keys.push(field.title);
+            keys.push(...(field.description ? [field.description] : []));
+            if (field.badge) {
+                keys.push(field.badge);
+            }
+            field.actions?.forEach((action) => {
+                if (typeof action.label === "string") {
+                    keys.push(action.label);
+                }
+            });
+            break;
+        case "divider":
+            if (field.label) {
+                keys.push(field.label);
+            }
+            break;
+        case "status":
+            keys.push(field.title);
+            keys.push(...(field.description ? [field.description] : []));
+            field.actions?.forEach((action) => {
+                if (typeof action.label === "string") {
+                    keys.push(action.label);
+                }
+            });
+            break;
         case "carousel":
             if (field.title) {
                 keys.push(field.title);
@@ -93,9 +119,12 @@ const i18nKeysOfField = (field: SettingField): string[] => {
         default:
             keys.push(field.title);
             keys.push(...(field.description ? [field.description] : []));
+            if ("placeholder" in field && field.placeholder) {
+                keys.push(field.placeholder);
+            }
             if (
                 (field.kind === "select" || field.kind === "segmented" || field.kind === "chips" ||
-                    field.kind === "wheel") &&
+                    field.kind === "wheel" || field.kind === "combobox" || field.kind === "radio") &&
                 field.options
             ) {
                 keys.push(...field.options.map((option) => option.label));
@@ -112,9 +141,12 @@ const i18nKeysOfFeature = (definition: FeatureDefinition): string[] => [
     ...definition.settings.flatMap(i18nKeysOfField),
 ];
 
-/** 只有动作行 / 说明块、没有开关的功能（清理配置、导入导出这类）。 */
+/** 只有动作行 / 说明块 / 排版展示项、没有开关的功能（清理配置、导入导出这类）。 */
 const isActionOnly = (definition: FeatureDefinition): boolean =>
-    definition.settings.every((field) => field.kind === "note" || field.kind === "button");
+    definition.settings.every((field) =>
+        field.kind === "note" || field.kind === "button" || field.kind === "heading" || field.kind === "divider" ||
+        field.kind === "status"
+    );
 
 describe("feature declarations", () => {
     it("the registry matches the folders one to one: no unregistered directory, no entry pointing at a missing one", () => {

@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@wmy2981/plugin-settings-panel-siyuan':
-        specifier: latest
-        version: 0.3.0(siyuan@1.3.1)
+        specifier: 0.4.0
+        version: 0.4.0(siyuan@1.3.1)
     devDependencies:
       '@eslint/eslintrc':
         specifier: ^3.3.5
@@ -774,8 +774,8 @@ packages:
   '@vitest/spy@5.1.2':
     resolution: {integrity: sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==}
 
-  '@wmy2981/plugin-settings-panel-siyuan@0.3.0':
-    resolution: {integrity: sha512-APq3JPk0TBKbo2F0vXMG40zww4MKytJMxw1Vq1CpB5J1bt2QdfngQzCuwSphGCGjt/r+44VVTv/jcRDcNzEbLg==}
+  '@wmy2981/plugin-settings-panel-siyuan@0.4.0':
+    resolution: {integrity: sha512-abyU7HrUACvI84eR2FXTzMeP923mfjZNfUMwHSDZ5r/MPWRY1Mf2TvvrOkaVKB/vG6g+646U9dwbWqWSsf6q9g==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       siyuan: '>=1.3.1'
@@ -2044,7 +2044,7 @@ snapshots:
 
   '@vitest/spy@5.1.2': {}
 
-  '@wmy2981/plugin-settings-panel-siyuan@0.3.0(siyuan@1.3.1)':
+  '@wmy2981/plugin-settings-panel-siyuan@0.4.0(siyuan@1.3.1)':
     dependencies:
       siyuan: 1.3.1
 

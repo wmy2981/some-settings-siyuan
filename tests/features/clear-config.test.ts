@@ -214,6 +214,7 @@ describe("clear this plugin's config", () => {
             key: "clear",
             title: "feature.clearConfig.dialogTitle",
             description: "feature.clearConfig.tip",
+            tone: "danger",
             label: "feature.clearConfig.action",
         });
     });

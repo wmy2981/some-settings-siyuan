@@ -256,7 +256,7 @@
   "feature.dailyNoteDirect.description": "Crea la nota giornaliera nel taccuino scelto qui sotto invece di chiedere quale taccuino usare.",
   "feature.dailyNoteDirect.notebook": "Taccuino della nota giornaliera",
   "feature.dailyNoteDirect.notebookTip": "Sono elencati solo i taccuini attualmente aperti; scegliendo “Nessuno” resta la richiesta di SiYuan",
-  "feature.dailyNoteDirect.notebookUnset": "Nessuno (mantieni la richiesta di SiYuan)",
+  "feature.dailyNoteDirect.notebookPlaceholder": "Nessuno (mantieni la richiesta di SiYuan)",
   "feature.newDocFixedTarget.title": "Crea i nuovi documenti in una posizione fissa",
   "feature.newDocFixedTarget.description": "Crea i nuovi documenti ordinari nella radice di un taccuino scelto o sotto un documento scelto, da qualunque voce nativa vengano avviati (menu, barra delle schede, pagina vuota, ricerca, scorciatoia o pannello dei comandi); i documenti figli, le note giornaliere, la creazione di un riferimento e la voce del menu slash che crea un documento come riferimento a un blocco mantengono il comportamento di SiYuan.",
   "feature.newDocFixedTarget.target": "ID del taccuino o del documento",

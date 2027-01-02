@@ -256,7 +256,7 @@
   "feature.dailyNoteDirect.description": "Pravi dnevnu belešku u dole izabranoj beležnici umesto da pita koju beležnicu da koristi.",
   "feature.dailyNoteDirect.notebook": "Beležnica za dnevnu belešku",
   "feature.dailyNoteDirect.notebookTip": "Prikazuju se samo trenutno otvorene beležnice; izborom opcije Nijedna zadržavate SiYuan-ov upit",
-  "feature.dailyNoteDirect.notebookUnset": "Nijedna (zadrži SiYuan-ov upit)",
+  "feature.dailyNoteDirect.notebookPlaceholder": "Nijedna (zadrži SiYuan-ov upit)",
   "feature.newDocFixedTarget.title": "Pravi nove dokumente na fiksnoj lokaciji",
   "feature.newDocFixedTarget.description": "Pravi obične nove dokumente u korenu izabrane beležnice ili ispod izabranog dokumenta, bez obzira koje ih nativno unosi pokreće (meni, traka kartica, prazna stranica, pretraga, prečica ili paleta komandi); poddokumenti, dnevne beleške, pravljenje referenci i unos u meniju kose crte koji pravi dokument kao referencu bloka zadržavaju SiYuan-ovo ponašanje.",
   "feature.newDocFixedTarget.target": "ID beležnice ili dokumenta",

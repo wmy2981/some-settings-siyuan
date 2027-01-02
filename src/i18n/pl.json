@@ -256,7 +256,7 @@
   "feature.dailyNoteDirect.description": "Tworzy codzienną notatkę w wybranym poniżej notatniku, zamiast pytać, którego notatnika użyć.",
   "feature.dailyNoteDirect.notebook": "Notatnik codziennej notatki",
   "feature.dailyNoteDirect.notebookTip": "Wyświetlane są tylko obecnie otwarte notatniki; wybranie Brak zachowuje własne okno wyboru SiYuan",
-  "feature.dailyNoteDirect.notebookUnset": "Brak (zachowaj okno wyboru SiYuan)",
+  "feature.dailyNoteDirect.notebookPlaceholder": "Brak (zachowaj okno wyboru SiYuan)",
   "feature.newDocFixedTarget.title": "Twórz nowe dokumenty w stałej lokalizacji",
   "feature.newDocFixedTarget.description": "Tworzy zwykłe nowe dokumenty w katalogu głównym wybranego notatnika lub pod wybranym dokumentem, niezależnie od tego, które natywne wejście je uruchomi (menu, pasek kart, pusta strona, wyszukiwanie, skrót lub paleta poleceń); dokumenty podrzędne, codzienne notatki, tworzenie odnośników oraz pozycja menu ukośnikowego tworząca dokument jako odnośnik do bloku zachowują własne zachowanie SiYuan.",
   "feature.newDocFixedTarget.target": "ID notatnika lub dokumentu",

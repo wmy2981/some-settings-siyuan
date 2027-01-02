@@ -1010,11 +1010,16 @@ describe("files that are not feature configurations", () => {
     });
 });
 
-describe("legacy sub-switch string migration", () => {
-    it("migrates legacy 'on'/'off' values for doc-tree-indent.hoverFlatten and tab-auto-close.notify on load and import", async () => {
+describe("legacy config format migration", () => {
+    it("migrates legacy 'on'/'off' sub-switches and string keepKeywords on load and import", async () => {
         const host = new FakeHost();
         host.files.set("feature-doc-tree-indent", {enabled: true, indent: 12, mobileIndent: 20, hoverFlatten: "on"});
-        host.files.set("feature-tab-auto-close", {enabled: true, minutes: 10, keepKeywords: "", notify: "on"});
+        host.files.set("feature-tab-auto-close", {
+            enabled: true,
+            minutes: 10,
+            keepKeywords: "日记, 收集箱",
+            notify: "on",
+        });
         const store = new ConfigStore(host.asPlugin());
         const docTreeIndent = definitionOf("doc-tree-indent", {
             settings: [
@@ -1028,7 +1033,7 @@ describe("legacy sub-switch string migration", () => {
             settings: [
                 {kind: "switch", key: "enabled", title: "common.enabled", default: false},
                 {kind: "stepper", key: "minutes", title: "t", default: 5, min: 1, max: 240, step: 1},
-                {kind: "text", key: "keepKeywords", title: "t", default: ""},
+                {kind: "tags", key: "keepKeywords", title: "t", default: []},
                 {kind: "switch", key: "notify", title: "t", default: false},
             ],
         });
@@ -1042,16 +1047,18 @@ describe("legacy sub-switch string migration", () => {
         await expect(store.register(tabAutoClose)).resolves.toMatchObject({
             enabled: true,
             minutes: 10,
+            keepKeywords: ["日记", "收集箱"],
             notify: true,
         });
 
         await expect(
             store.importMany({
                 "doc-tree-indent": {enabled: true, indent: 16, mobileIndent: 22, hoverFlatten: "off"},
-                "tab-auto-close": {enabled: true, minutes: 5, keepKeywords: "", notify: "on"},
+                "tab-auto-close": {enabled: true, minutes: 5, keepKeywords: "Inbox, Diary", notify: "on"},
             }),
         ).resolves.toMatchObject({applied: ["doc-tree-indent", "tab-auto-close"], skipped: []});
         expect(store.get("doc-tree-indent").hoverFlatten).toBe(false);
+        expect(store.get("tab-auto-close").keepKeywords).toEqual(["Inbox", "Diary"]);
         expect(store.get("tab-auto-close").notify).toBe(true);
     });
 });

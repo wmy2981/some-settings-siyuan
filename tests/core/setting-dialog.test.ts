@@ -203,7 +203,7 @@ const open = async (
     }
     const panel = new SettingsPanel({plugin: host.asPlugin(), store, features: definitions, allFeatures});
     panel.show();
-    const root = mockState.settings[mockState.settings.length - 1]?.dialog?.element;
+    const root = panel.root;
     if (!root) {
         throw new Error("panel did not open");
     }
@@ -1188,16 +1188,15 @@ describe("write on change", () => {
         expect(number.value).toBe("24");
     });
 
-    it("an emptied number counts as 0 and is clamped to min before saving", async () => {
-        // type=number 的输入框拿不到真正的非数字值（非法输入会被浏览器清成空串），
-        // 所以这里覆盖的是「清空」这条真实路径：空串 -> 0 -> 夹到 min
+    it("an emptied number reverts to the stored value instead of overwriting with 0", async () => {
+        // 0.4.0 起清空数字输入框按 NaN 处理，不保存并自动回显磁盘上的原值，避免误删覆盖配置
         const {q, host} = await open();
         const number = q<HTMLInputElement>('[data-psp-number="alpha::size"]')!;
         number.value = "";
         fire(number, "change");
 
-        await vi.waitFor(() => expect(host.files.get("feature-alpha")).toMatchObject({size: 8}));
-        expect(number.value).toBe("8");
+        expect(host.files.get("feature-alpha")).toBeUndefined();
+        expect(number.value).toBe("12");
     });
 
     it("text input coalesces writes within the quiet period, so several keystrokes save once", async () => {
@@ -2475,33 +2474,33 @@ describe("search", () => {
         });
 
         it("updated dynamic text refreshes the index without changing current results, and only a new query after clearing uses it", async () => {
-            let options = [{value: "a", label: "alpha.auto"}];
+            let buttonLabel = "Initial Action";
             const {root, q, qa} = await open([featureOf("alpha", {
                 settings: [
                     {kind: "switch", key: "enabled", title: "alpha.enabled", default: false},
                     {
-                        kind: "select",
-                        key: "mode",
-                        title: "alpha.mode",
-                        default: "a",
-                        optionsProvider: () => options,
+                        kind: "button",
+                        key: "run",
+                        title: "alpha.run",
+                        label: () => buttonLabel,
+                        onClick: () => undefined,
                     },
                 ],
             })]);
             const input = searchBox(root);
 
-            typeQuery(input, "Manual");
+            typeQuery(input, "Updated Action");
             const empty = q(`.${PANEL_CLASS}__search-empty`);
             expect(hidden(empty)).toBe(false);
 
-            // 候选集变了，但查询文本没变：当前命中集合不许被打断
-            options = [{value: "a", label: "alpha.auto"}, {value: "b", label: "alpha.manual"}];
-            typeQuery(input, "Manual");
+            // 动态文案变了，但查询文本没变：当前命中集合不许被打断
+            buttonLabel = "Updated Action";
+            typeQuery(input, "Updated Action");
             expect(hidden(empty)).toBe(false);
 
             // 清空后重新输入：按最新索引重新算
             typeQuery(input, "");
-            typeQuery(input, "Manual");
+            typeQuery(input, "Updated Action");
             expect(hidden(empty)).toBe(true);
             expect(qa('[data-psp-item="alpha"]').every((row) => !hidden(row))).toBe(true);
         });

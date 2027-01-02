@@ -256,7 +256,7 @@
   "feature.dailyNoteDirect.description": "สร้างบันทึกประจำวันในสมุดบันทึกที่เลือกด้านล่าง แทนการถามว่าจะใช้สมุดบันทึกใด",
   "feature.dailyNoteDirect.notebook": "สมุดบันทึกของบันทึกประจำวัน",
   "feature.dailyNoteDirect.notebookTip": "แสดงเฉพาะสมุดบันทึกที่เปิดอยู่ในขณะนี้ หากเลือก ไม่ระบุ จะใช้การถามของ SiYuan เอง",
-  "feature.dailyNoteDirect.notebookUnset": "ไม่ระบุ (ใช้การถามของ SiYuan)",
+  "feature.dailyNoteDirect.notebookPlaceholder": "ไม่ระบุ (ใช้การถามของ SiYuan)",
   "feature.newDocFixedTarget.title": "สร้างเอกสารใหม่ในตำแหน่งที่กำหนด",
   "feature.newDocFixedTarget.description": "สร้างเอกสารใหม่ทั่วไปที่รากของสมุดบันทึกที่เลือก หรือใต้เอกสารที่เลือก ไม่ว่าจะเริ่มจากรายการใดของ SiYuan (เมนู แถบแท็บ หน้าเปล่า การค้นหา ทางลัด หรือพาเลตคำสั่ง) ส่วนเอกสารย่อย บันทึกประจำวัน การสร้างเอกสารอ้างอิง และรายการในเมนูเครื่องหมายทับที่สร้างเอกสารเป็นลิงก์อ้างอิงบล็อก ยังคงทำงานแบบเดิมของ SiYuan",
   "feature.newDocFixedTarget.target": "ID ของสมุดบันทึกหรือเอกสาร",

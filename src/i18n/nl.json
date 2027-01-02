@@ -256,7 +256,7 @@
   "feature.dailyNoteDirect.description": "Maakt de dagnotitie aan in het hieronder gekozen notitieboek in plaats van te vragen welk notitieboek je wilt gebruiken.",
   "feature.dailyNoteDirect.notebook": "Notitieboek voor dagnotities",
   "feature.dailyNoteDirect.notebookTip": "Alleen momenteel geopende notitieboeken worden getoond; bij Geen blijft de eigen vraag van SiYuan behouden",
-  "feature.dailyNoteDirect.notebookUnset": "Geen (vraag van SiYuan behouden)",
+  "feature.dailyNoteDirect.notebookPlaceholder": "Geen (vraag van SiYuan behouden)",
   "feature.newDocFixedTarget.title": "Nieuwe documenten op een vaste locatie aanmaken",
   "feature.newDocFixedTarget.description": "Maakt gewone nieuwe documenten aan in de hoofdmap van een gekozen notitieboek of onder een gekozen document, ongeacht welke native ingang ze start (menu, tabbalk, lege pagina, zoeken, sneltoets of opdrachtenpalet); subdocumenten, dagnotities, het aanmaken van verwijzingen en de vermelding in het slashmenu die een document als blokverwijzing aanmaakt, behouden het eigen gedrag van SiYuan.",
   "feature.newDocFixedTarget.target": "ID van notitieboek of document",

@@ -256,7 +256,7 @@
   "feature.dailyNoteDirect.description": "Skapar den dagliga anteckningen i anteckningsboken som väljs nedan i stället för att fråga vilken anteckningsbok som ska användas.",
   "feature.dailyNoteDirect.notebook": "Anteckningsbok för daglig anteckning",
   "feature.dailyNoteDirect.notebookTip": "Bara anteckningsböcker som är öppna just nu listas; att välja Ingen behåller SiYuans egen fråga",
-  "feature.dailyNoteDirect.notebookUnset": "Ingen (behåll SiYuans fråga)",
+  "feature.dailyNoteDirect.notebookPlaceholder": "Ingen (behåll SiYuans fråga)",
   "feature.newDocFixedTarget.title": "Skapa nya dokument på en fast plats",
   "feature.newDocFixedTarget.description": "Skapar vanliga nya dokument i roten av en vald anteckningsbok eller under ett valt dokument, oavsett vilken inbyggd ingång som startar dem (meny, flikrad, tom sida, sökning, kortkommando eller kommandopalett); underdokument, dagliga anteckningar, referensskapande och snedstrecksmenyns post som skapar ett dokument som blockreferens behåller SiYuans eget beteende.",
   "feature.newDocFixedTarget.target": "Anteckningsbokens eller dokumentets ID",

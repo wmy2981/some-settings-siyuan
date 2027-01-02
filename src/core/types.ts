@@ -5,13 +5,33 @@
  * 功能之间不互相依赖，跨功能协作一律经由 src/core/。
  */
 import type {
+    ButtonConfirmOptions,
+    ButtonTone,
     ChipOption,
+    ColorFormat,
+    ComboboxOption,
     ConfirmDialogOptions,
     DatePickerMode,
     DialogOptions,
+    EntityLoaderContext,
+    EntityOption,
+    FileFieldValue,
+    FileReadMode,
+    IconEmojiOption,
+    IconPickerMode,
     InputDialogOptions,
+    KeyValueEntry,
     MobileSheetDialogOptions,
+    RadioOption,
+    RangeTick,
+    RangeValue,
+    ReadFilePayload,
     SegmentedOption,
+    SiYuanEntityType,
+    SliderAppearance,
+    StatusSnapshot,
+    StatusTone,
+    TextareaHighlightOptions,
 } from "@wmy2981/plugin-settings-panel-siyuan";
 import type {
     Dialog,
@@ -82,13 +102,38 @@ export type FeatureFrontend = "desktop" | "mobile" | "electron-desktop";
 /** 每个功能的配置值。字符串 key 与 SettingField.key 一一对应。 */
 export type FeatureConfig = Record<string, unknown>;
 
-/** 下拉选项。label 是 i18n key，不是字面量。 */
+/** 下拉选项。label 与 group 是 i18n key，不是字面量。 */
 export interface SettingOption {
     value: string;
     label: string;
+    group?: string;
 }
 
-export type { ChipOption, DatePickerMode, SegmentedOption };
+export type {
+    ButtonConfirmOptions,
+    ButtonTone,
+    ChipOption,
+    ColorFormat,
+    ComboboxOption,
+    DatePickerMode,
+    EntityLoaderContext,
+    EntityOption,
+    FileFieldValue,
+    FileReadMode,
+    IconEmojiOption,
+    IconPickerMode,
+    KeyValueEntry,
+    RadioOption,
+    RangeTick,
+    RangeValue,
+    ReadFilePayload,
+    SegmentedOption,
+    SiYuanEntityType,
+    SliderAppearance,
+    StatusSnapshot,
+    StatusTone,
+    TextareaHighlightOptions,
+};
 
 /** 轮播卡片项声明（动作按钮使用 `FeatureActionContext`）。 */
 export interface FeatureCarouselSlide {
@@ -103,7 +148,7 @@ export interface FeatureCarouselSlide {
     action?: {
         label: string | ((context: FeatureActionContext) => string);
         appearance?: "outline" | "block";
-        tone?: "primary" | "pink";
+        tone?: ButtonTone;
         icon?: string;
         iconSvg?: string;
         onClick: (context: FeatureActionContext) => void | Promise<void>;
@@ -195,7 +240,7 @@ export interface NoteAction {
     label: string | ((context: FeatureActionContext) => string);
     /** 与动作行相同的外观选项，见 `SettingField` 的 `button`。 */
     appearance?: "outline" | "block";
-    tone?: "primary" | "pink";
+    tone?: ButtonTone;
     /** 文字前的思源内置 symbol 名（如 `iconGithub`）。 */
     icon?: string;
     /**
@@ -219,6 +264,8 @@ export type SettingField =
         title: string;
         description?: string;
         default: boolean;
+        disabled?: boolean;
+        richText?: boolean;
     }
     | {
         kind: "text";
@@ -227,6 +274,38 @@ export type SettingField =
         description?: string;
         default: string;
         placeholder?: string;
+        inputType?: "text" | "url" | "email" | "tel" | "search";
+        secret?: boolean;
+        revealable?: boolean;
+        copyable?: boolean;
+        clearable?: boolean;
+        monospace?: boolean;
+        maxLength?: number;
+        autocomplete?: string;
+        spellcheck?: boolean;
+        trim?: boolean;
+        validate?: (value: string) => string | null | undefined;
+        disabled?: boolean;
+        richText?: boolean;
+    }
+    | {
+        /** 敏感凭据输入框（默认掩码、支持显隐与一键复制、失焦校验）。 */
+        kind: "password";
+        key: string;
+        title: string;
+        description?: string;
+        default: string;
+        placeholder?: string;
+        revealable?: boolean;
+        copyable?: boolean;
+        clearable?: boolean;
+        monospace?: boolean;
+        maxLength?: number;
+        autocomplete?: string;
+        trim?: boolean;
+        validate?: (value: string) => string | null | undefined;
+        disabled?: boolean;
+        richText?: boolean;
     }
     | {
         /**
@@ -241,6 +320,16 @@ export type SettingField =
         placeholder?: string;
         /** 可见行数，默认 6；写进 `rows` 属性，不随内容自适应。 */
         rows?: number;
+        resize?: "none" | "vertical" | "horizontal" | "both";
+        maxLength?: number;
+        spellcheck?: boolean;
+        copyable?: boolean;
+        clearable?: boolean;
+        monospace?: boolean;
+        validate?: (value: string) => string | null | undefined;
+        highlight?: string | TextareaHighlightOptions;
+        disabled?: boolean;
+        richText?: boolean;
     }
     | {
         kind: "number";
@@ -252,9 +341,15 @@ export type SettingField =
         max?: number;
         step?: number;
         unit?: string;
+        placeholder?: string;
+        clearable?: boolean;
+        monospace?: boolean;
+        validate?: (value: number) => string | null | undefined;
+        disabled?: boolean;
+        richText?: boolean;
     }
     | {
-        /** 原生思源 `.b3-slider` 范围滑块，适合有直观感知边界的视觉/尺寸/时长参数。 */
+        /** 范围滑块（默认丝滑优化版 `"smooth"`，也可切换原生 `"native"` `.b3-slider`）。 */
         kind: "slider";
         key: string;
         title: string;
@@ -265,7 +360,11 @@ export type SettingField =
         step?: number;
         unit?: string;
         formatValue?: (value: number) => string;
+        appearance?: SliderAppearance;
         showValue?: boolean;
+        showTooltip?: boolean;
+        disabled?: boolean;
+        richText?: boolean;
     }
     | {
         /** 原生 28px 步进器（`− / 数值 / +`），适合小范围有界整数参数。 */
@@ -279,7 +378,11 @@ export type SettingField =
         step?: number;
         unit?: string;
         editable?: boolean;
+        repeatOnHold?: boolean;
+        pageStep?: number;
         formatValue?: (value: number) => string;
+        disabled?: boolean;
+        richText?: boolean;
     }
     | {
         kind: "select";
@@ -292,11 +395,15 @@ export type SettingField =
          */
         options?: SettingOption[];
         /**
-         * 运行时生成的选项，面板每次打开时求值。
+         * 运行时生成的选项，面板每次打开时求值（支持同步或异步返回）。
          * 用于「笔记本 / 插件 / 标签」这类只有运行时才知道的候选集；
          * 走这条路时不再做白名单校验，失效的值由功能自己兜底。
          */
-        optionsProvider?: () => SettingOption[];
+        optionsProvider?: () => SettingOption[] | Promise<SettingOption[]>;
+        loadingText?: string;
+        errorText?: string;
+        disabled?: boolean;
+        richText?: boolean;
     }
     | {
         /** 思源原生分段滑块（集市/代码片段页签栏风格），适合 2~3 个简短互斥模式切换。 */
@@ -306,8 +413,11 @@ export type SettingField =
         description?: string;
         default: string;
         options?: SegmentedOption[];
-        optionsProvider?: () => SegmentedOption[];
+        optionsProvider?: () => SegmentedOption[] | Promise<SegmentedOption[]>;
+        animated?: boolean;
         layout?: "row" | "block";
+        disabled?: boolean;
+        richText?: boolean;
     }
     | {
         /** 思源原生多选芯片组（`.b3-chips` / `.b3-chip`）。 */
@@ -317,11 +427,16 @@ export type SettingField =
         description?: string;
         default: readonly string[];
         options?: ChipOption[];
-        optionsProvider?: () => ChipOption[];
+        optionsProvider?: () => ChipOption[] | Promise<ChipOption[]>;
+        loadingText?: string;
+        errorText?: string;
+        retryable?: boolean;
         min?: number;
         max?: number;
         layout?: "row" | "block";
         showCheckIcon?: boolean;
+        disabled?: boolean;
+        richText?: boolean;
     }
     | {
         /** 滚筒单选器（纵向滚动吸附）。 */
@@ -331,10 +446,233 @@ export type SettingField =
         description?: string;
         default: string;
         options?: SettingOption[];
-        optionsProvider?: () => SettingOption[];
+        optionsProvider?: () => SettingOption[] | Promise<SettingOption[]>;
+        loadingText?: string;
+        errorText?: string;
+        retryable?: boolean;
         visibleItems?: number;
         itemHeight?: number;
         layout?: "row" | "block";
+        disabled?: boolean;
+        richText?: boolean;
+    }
+    | {
+        /** 自由标签列表（支持回车/失焦添加、粘贴批量拆分、去重与上限校验）。 */
+        kind: "tags";
+        key: string;
+        title: string;
+        description?: string;
+        default: readonly string[];
+        placeholder?: string;
+        separators?: readonly string[] | RegExp;
+        trim?: boolean;
+        allowDuplicates?: boolean;
+        maxItems?: number;
+        clearable?: boolean;
+        showAddButton?: boolean;
+        addOnBlur?: boolean;
+        backspaceToRemove?: boolean;
+        pasteSplit?: boolean;
+        validate?: (tag: string, existing: readonly string[]) => string | null | undefined;
+        layout?: "row" | "block";
+        disabled?: boolean;
+        richText?: boolean;
+    }
+    | {
+        /** 思源标准快捷键录制控件（`⌃⌥⇧⌘` 规范化）。 */
+        kind: "hotkey";
+        key: string;
+        title: string;
+        description?: string;
+        default: string;
+        placeholder?: string;
+        recordingPlaceholder?: string;
+        allowSingleKey?: boolean;
+        clearable?: boolean;
+        allowClear?: boolean;
+        allowReset?: boolean;
+        validate?: (hotkey: string) => string | null | undefined;
+        disabled?: boolean;
+        richText?: boolean;
+    }
+    | {
+        /** 可搜索组合框（桌面端 Portal 防裁切，移动端原生半屏底部抽屉）。 */
+        kind: "combobox";
+        key: string;
+        title: string;
+        description?: string;
+        default: string | readonly string[];
+        options?: ComboboxOption[];
+        optionsProvider?: () => ComboboxOption[] | Promise<ComboboxOption[]>;
+        multiple?: boolean;
+        allowCustom?: boolean;
+        clearable?: boolean;
+        allowClear?: boolean;
+        searchable?: boolean;
+        searchPlaceholder?: string;
+        searchClearable?: boolean;
+        closeOnSelect?: boolean;
+        maxMenuHeight?: number;
+        loadingText?: string;
+        errorText?: string;
+        retryable?: boolean;
+        placeholder?: string;
+        emptyText?: string;
+        maxItems?: number;
+        layout?: "row" | "block";
+        disabled?: boolean;
+        richText?: boolean;
+    }
+    | {
+        /** 动态键值对列表（支持弹窗增删改、排序、独立开关与敏感值脱敏）。 */
+        kind: "kv-list";
+        key: string;
+        title: string;
+        description?: string;
+        default: readonly KeyValueEntry[];
+        keyLabel?: string;
+        valueLabel?: string;
+        keyPlaceholder?: string;
+        valuePlaceholder?: string;
+        addLabel?: string;
+        emptyText?: string;
+        modalTitleAdd?: string;
+        modalTitleEdit?: string;
+        addable?: boolean;
+        editable?: boolean;
+        deletable?: boolean;
+        confirmDelete?: boolean;
+        confirmDeleteTitle?: string;
+        confirmDeleteText?: string;
+        allowDuplicateKeys?: boolean;
+        allowEmptyValue?: boolean;
+        enableToggle?: boolean;
+        sortable?: boolean;
+        secretValue?: boolean;
+        maxItems?: number;
+        validate?: (
+            entry: KeyValueEntry,
+            entries: readonly KeyValueEntry[],
+            index: number,
+        ) => string | null | undefined;
+        disabled?: boolean;
+        richText?: boolean;
+    }
+    | {
+        /** 思源生态实体选择器（笔记本 / 文档 / 标签）。 */
+        kind: "entity";
+        key: string;
+        title: string;
+        description?: string;
+        entityType: SiYuanEntityType;
+        default: string | readonly string[];
+        multiple?: boolean;
+        minItems?: number;
+        maxItems?: number;
+        includeClosed?: boolean;
+        notebookIds?: readonly string[];
+        excludeNotebooks?: readonly string[];
+        browseMode?: "both" | "tree" | "search";
+        maxListCount?: number;
+        maxDepth?: number;
+        searchLimit?: number;
+        searchDebounceMs?: number;
+        tagSort?: number;
+        showTagCount?: boolean;
+        showPath?: boolean;
+        showId?: boolean;
+        showIcon?: boolean;
+        searchable?: boolean;
+        searchPlaceholder?: string;
+        showRefresh?: boolean;
+        allowManualInput?: boolean;
+        confirmOnSelect?: boolean;
+        clearable?: boolean;
+        placeholder?: string;
+        emptyText?: string;
+        pickerTitle?: string;
+        modalWidth?: string;
+        maxModalHeight?: number;
+        loader?: (context: EntityLoaderContext) => EntityOption[] | Promise<EntityOption[]>;
+        filter?: (entity: EntityOption) => boolean;
+        resolveLabel?: (id: string) => string | Promise<string>;
+        formatDisplay?: (entity: EntityOption) => string;
+        validate?: (value: string | string[]) => string | null | undefined;
+        layout?: "row" | "block";
+        disabled?: boolean;
+        richText?: boolean;
+    }
+    | {
+        /** 思源内置 SVG 图标与原生 Emoji 目录选择器。 */
+        kind: "icon";
+        key: string;
+        title: string;
+        description?: string;
+        default: string;
+        mode?: IconPickerMode;
+        defaultTab?: "siyuan" | "emoji";
+        symbolPrefix?: string;
+        symbols?: readonly string[];
+        replaceScannedSymbols?: boolean;
+        excludeSymbols?: readonly string[];
+        fallbackMainDocument?: boolean;
+        emojis?: readonly (string | IconEmojiOption)[];
+        replaceBuiltinEmojis?: boolean;
+        presets?: readonly string[];
+        showPresetsInline?: boolean;
+        allowCustom?: boolean;
+        searchable?: boolean;
+        searchPlaceholder?: string;
+        clearable?: boolean;
+        showCode?: boolean;
+        showLabelInGrid?: boolean;
+        confirmOnSelect?: boolean;
+        columns?: number;
+        previewSize?: number;
+        maxGridHeight?: number;
+        modalWidth?: string;
+        placeholder?: string;
+        pickerTitle?: string;
+        emptyText?: string;
+        validate?: (value: string) => string | null | undefined;
+        disabled?: boolean;
+        richText?: boolean;
+    }
+    | {
+        /** 纯浏览器本地文件读取 / 拖拽导入控件。 */
+        kind: "file";
+        key: string;
+        title: string;
+        description?: string;
+        default?: string | FileFieldValue | null | readonly (string | FileFieldValue)[] | unknown;
+        persist?: boolean;
+        readAs?: FileReadMode;
+        valueFormat?: "content" | "object";
+        encoding?: string;
+        accept?: string | readonly string[];
+        multiple?: boolean;
+        maxSizeBytes?: number;
+        maxTotalSizeBytes?: number;
+        maxFiles?: number;
+        dragDrop?: boolean;
+        showPreview?: boolean;
+        previewMaxLength?: number;
+        showFileSize?: boolean;
+        copyable?: boolean;
+        downloadable?: boolean;
+        clearable?: boolean;
+        replaceOnSelect?: boolean;
+        buttonLabel?: string;
+        dropHint?: string;
+        placeholder?: string;
+        validate?: (
+            payload: ReadFilePayload,
+            existing: unknown,
+        ) => string | null | undefined | Promise<string | null | undefined>;
+        onSelect?: (files: readonly ReadFilePayload[], context: FeatureActionContext) => void | Promise<void>;
+        layout?: "row" | "block";
+        disabled?: boolean;
+        richText?: boolean;
     }
     | {
         /** 思源原生日期/时间选择器。 */
@@ -348,25 +686,149 @@ export type SettingField =
         max?: string;
         step?: string;
         required?: boolean;
+        clearable?: boolean;
+        showIcon?: boolean;
         pickerTitle?: string;
         locale?: string;
         placeholder?: string;
         formatValue?: (value: string) => string;
+        disabled?: boolean;
+        richText?: boolean;
     }
     | {
-        /** 思源原生 HEX 颜色选择器（仅接受 3/6 位 HEX 或空串）。 */
+        /** 思源原生颜色选择器（支持 Alpha 透明度滑块与 HEX/HEX8/RGBA/HSLA 格式）。 */
         kind: "color";
         key: string;
         title: string;
         description?: string;
         default: string;
+        alpha?: boolean;
+        format?: ColorFormat;
+        alphaStep?: number;
+        omitOpaqueAlpha?: boolean;
+        showAlphaSlider?: boolean;
+        showAlphaPercent?: boolean;
+        useNativePicker?: boolean;
+        clearable?: boolean;
         allowClear?: boolean;
+        copyable?: boolean;
+        showCode?: boolean;
         fallbackColor?: string;
         presets?: readonly string[];
         pickerTitle?: string;
         placeholder?: string;
-        onPreview?: (hex: string) => void;
+        onPreview?: (color: string) => void;
         onPreviewEnd?: () => void;
+        disabled?: boolean;
+        richText?: boolean;
+    }
+    | {
+        /** 带选项说明的单选组（卡片/列表外观与纵/横/网格布局）。 */
+        kind: "radio";
+        key: string;
+        title: string;
+        description?: string;
+        default: string;
+        options?: RadioOption[];
+        optionsProvider?: () => RadioOption[] | Promise<RadioOption[]>;
+        loadingText?: string;
+        errorText?: string;
+        retryable?: boolean;
+        appearance?: "card" | "list";
+        direction?: "vertical" | "horizontal" | "grid";
+        columns?: number;
+        layout?: "block" | "row";
+        showIndicator?: boolean;
+        showDescription?: boolean;
+        allowDeselect?: boolean;
+        disabled?: boolean;
+        richText?: boolean;
+    }
+    | {
+        /** 双端区间滑块（支持最小/最大间距、推动、刻度与双数值输入框）。 */
+        kind: "range";
+        key: string;
+        title: string;
+        description?: string;
+        default: RangeValue;
+        min?: number;
+        max?: number;
+        step?: number;
+        minGap?: number;
+        maxGap?: number;
+        pushable?: boolean;
+        allowCross?: boolean;
+        unit?: string;
+        separator?: string;
+        formatValue?: (value: number, thumb: "start" | "end") => string;
+        formatRange?: (range: [number, number]) => string;
+        showValue?: boolean;
+        showTooltip?: boolean;
+        showInputs?: boolean;
+        showTicks?: boolean;
+        tickCount?: number;
+        ticks?: readonly RangeTick[];
+        draggableTrack?: boolean;
+        layout?: "row" | "block";
+        disabled?: boolean;
+        richText?: boolean;
+    }
+    | {
+        /** 分区标题（非持久化排版元素）。 */
+        kind: "heading";
+        key: string;
+        title: string;
+        description?: string;
+        level?: 1 | 2 | 3;
+        icon?: string;
+        iconSvg?: string;
+        badge?: string;
+        badgeTone?: StatusTone;
+        align?: "left" | "center" | "right";
+        divider?: boolean;
+        compact?: boolean;
+        actions?: NoteAction[];
+        richText?: boolean;
+    }
+    | {
+        /** 分割线（非持久化排版元素）。 */
+        kind: "divider";
+        key: string;
+        label?: string;
+        labelAlign?: "left" | "center" | "right";
+        variant?: "solid" | "dashed" | "dotted";
+        spacing?: "compact" | "normal" | "relaxed";
+        inset?: boolean;
+    }
+    | {
+        /** 只读状态行（非持久化，支持静态/同步/异步状态与进度条）。 */
+        kind: "status";
+        key: string;
+        title: string;
+        description?: string;
+        value?: string | ((context: FeatureActionContext) => string | StatusSnapshot);
+        statusProvider?: (context: FeatureActionContext) => StatusSnapshot | Promise<StatusSnapshot>;
+        tone?: StatusTone;
+        badge?: string;
+        detail?: string;
+        showDot?: boolean;
+        pulse?: boolean;
+        progress?: number;
+        progressMax?: number;
+        progressText?: string;
+        showProgressText?: boolean;
+        indeterminate?: boolean;
+        monospace?: boolean;
+        copyable?: boolean;
+        copyText?: string | ((context: FeatureActionContext) => string);
+        refreshable?: boolean;
+        refreshLabel?: string;
+        loadingText?: string;
+        errorText?: string;
+        actions?: NoteAction[];
+        layout?: "row" | "block";
+        disabled?: boolean;
+        richText?: boolean;
     }
     | {
         /** 展示型或选择型卡片轮播。 */
@@ -381,9 +843,12 @@ export type SettingField =
         loop?: boolean;
         showArrows?: boolean;
         showIndicators?: boolean;
+        swipeable?: boolean;
         autoplay?: boolean;
         autoplayMs?: number;
         onSlideChange?: (value: string, index: number, context: FeatureActionContext) => void;
+        disabled?: boolean;
+        richText?: boolean;
     }
     | {
         /**
@@ -404,6 +869,7 @@ export type SettingField =
         labels?: Record<string, string>;
         format?: "rich" | "plain";
         actions?: NoteAction[];
+        actionsLayout?: "column" | "row";
     }
     | {
         /**
@@ -420,8 +886,8 @@ export type SettingField =
          * 桌面端 200px、窄屏由面板的媒体查询放开到整行。
          */
         appearance?: "outline" | "block";
-        /** `block` 外观的底色：`primary`（默认，思源主题色）或 `pink`（思源捐赠按钮那颗粉）。 */
-        tone?: "primary" | "pink";
+        /** 按钮配色：`primary`（默认主题色）、`pink`（思源捐赠粉）或 `danger`（思源危险红）。 */
+        tone?: ButtonTone;
         /** 按钮文字前的思源内置 symbol 名（如 `iconGithub`）；不写就只有文字。 */
         icon?: string;
         /** 按钮文字前的现成 SVG 标记，原样插入（思源自己那张赞助图标没有对应 symbol）。 */
@@ -432,6 +898,10 @@ export type SettingField =
          * —— 例如「目标插件装了没装」决定按钮是「打开设置」还是「去集市安装」。
          */
         label: string | ((context: FeatureActionContext) => string);
+        /** 点击前可选二次确认弹窗配置。 */
+        confirm?: string | ButtonConfirmOptions;
+        disabled?: boolean;
+        richText?: boolean;
         onClick: (context: FeatureActionContext) => void | Promise<void>;
     };
 

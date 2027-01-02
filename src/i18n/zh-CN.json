@@ -256,7 +256,7 @@
   "feature.dailyNoteDirect.description": "创建日记时直接写入指定的笔记本，不再询问。",
   "feature.dailyNoteDirect.notebook": "日记笔记本",
   "feature.dailyNoteDirect.notebookTip": "只列出当前已打开的笔记本；选「不指定」时仍由思源询问",
-  "feature.dailyNoteDirect.notebookUnset": "不指定（保留思源询问）",
+  "feature.dailyNoteDirect.notebookPlaceholder": "不指定（保留思源询问）",
   "feature.newDocFixedTarget.title": "新建文档到固定位置",
   "feature.newDocFixedTarget.description": "普通「新建文档」不论从菜单、页签栏、空白页、搜索结果、快捷键还是命令面板发起，都建在指定笔记本根目录或指定文档下；新建子文档、日记、引用以及斜杠菜单里的「新建文档（插入块引用）」保持原样。",
   "feature.newDocFixedTarget.target": "笔记本或文档 ID",

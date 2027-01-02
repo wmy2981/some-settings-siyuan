@@ -15,6 +15,7 @@
  *    先写图标、就地显形，再从内核自己的 `open-emoji` 入口把选择面板照常打开 ——
  *    想换随时能换的原生行为保持不变。
  */
+import {isCustomEmojiImagePath} from "@wmy2981/plugin-settings-panel-siyuan";
 import {
     fetchPost,
     getAllEditor,
@@ -35,12 +36,27 @@ const emojiOf = (host: FeatureHost): string => {
     return value || DEFAULT_EMOJI;
 };
 
-/** 字符 → 码点十六进制串，与内核 unicode2Emoji 的解析方式一一对应。 */
-const toCodePoints = (value: string): string =>
-    Array.from(value)
+/** 字符 → 码点十六进制串，与内核 unicode2Emoji 的解析方式一一对应；自定义图片表情原样返回相对路径。 */
+const toIconAttr = (value: string): string => {
+    if (isCustomEmojiImagePath(value)) {
+        return value;
+    }
+    return Array.from(value)
         .map((char) => char.codePointAt(0)?.toString(16) ?? "")
         .filter(Boolean)
         .join("-");
+};
+
+const renderIconInto = (element: HTMLElement, emoji: string): void => {
+    if (isCustomEmojiImagePath(emoji)) {
+        const img = element.ownerDocument.createElement("img");
+        img.src = `/emojis/${emoji}`;
+        img.alt = emoji;
+        element.replaceChildren(img);
+        return;
+    }
+    element.textContent = emoji;
+};
 
 export const mountFirstDocIcon = (host: FeatureHost): FeatureInstance => {
     /**
@@ -52,13 +68,13 @@ export const mountFirstDocIcon = (host: FeatureHost): FeatureInstance => {
         document.querySelectorAll<HTMLElement>(
             `[data-node-id="${rootID}"] .b3-list-item__icon, [data-node-id="${rootID}"] .b3-list-item__graphic`,
         ).forEach((element) => {
-            element.textContent = emoji;
+            renderIconInto(element, emoji);
         });
     };
 
     /** 与"在选择面板里点一个 emoji"等价：写 `icon` 属性，再就地更新列表里的图标。 */
     const applyIcon = (rootID: string, emoji: string) => {
-        const icon = toCodePoints(emoji);
+        const icon = toIconAttr(emoji);
         if (!icon) {
             return;
         }
@@ -106,7 +122,7 @@ export const mountFirstDocIcon = (host: FeatureHost): FeatureInstance => {
         event.stopPropagation();
         applyIcon(rootID, emoji);
         // 图标先就地显形：一是马上能看到，二是下面这步要用它的位置来定位选择面板
-        iconElement.textContent = emoji;
+        renderIconInto(iconElement, emoji);
         iconElement.classList.remove("fn__none");
         button.classList.add("fn__none");
         // 走内核自己的 open-emoji 入口把选择面板打开，保留"想换随时能换"的原生行为

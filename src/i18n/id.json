@@ -256,7 +256,7 @@
   "feature.dailyNoteDirect.description": "Membuat catatan harian di buku catatan yang dipilih di bawah, tanpa menanyakan buku catatan mana yang dipakai.",
   "feature.dailyNoteDirect.notebook": "Buku catatan untuk catatan harian",
   "feature.dailyNoteDirect.notebookTip": "Hanya buku catatan yang sedang dibuka yang ditampilkan; memilih Tidak ada akan mempertahankan dialog SiYuan sendiri",
-  "feature.dailyNoteDirect.notebookUnset": "Tidak ada (pertahankan dialog SiYuan)",
+  "feature.dailyNoteDirect.notebookPlaceholder": "Tidak ada (pertahankan dialog SiYuan)",
   "feature.newDocFixedTarget.title": "Buat dokumen baru di lokasi tetap",
   "feature.newDocFixedTarget.description": "Membuat dokumen baru biasa di akar buku catatan yang dipilih atau di bawah dokumen yang dipilih, dari entri bawaan mana pun yang memulainya (menu, bilah tab, halaman kosong, pencarian, pintasan, atau palet perintah); dokumen anak, catatan harian, pembuatan referensi, dan entri menu slash yang membuat dokumen sebagai referensi blok tetap memakai perilaku SiYuan sendiri.",
   "feature.newDocFixedTarget.target": "ID buku catatan atau dokumen",

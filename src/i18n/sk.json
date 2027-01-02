@@ -256,7 +256,7 @@
   "feature.dailyNoteDirect.description": "Denný záznam vytvorí v nižšie zvolenom zápisníku namiesto pýtania sa, ktorý zápisník použiť.",
   "feature.dailyNoteDirect.notebook": "Zápisník pre denný záznam",
   "feature.dailyNoteDirect.notebookTip": "Zobrazujú sa iba aktuálne otvorené zápisníky; voľba Žiadny ponechá pôvodnú výzvu SiYuanu",
-  "feature.dailyNoteDirect.notebookUnset": "Žiadny (ponechať výzvu SiYuanu)",
+  "feature.dailyNoteDirect.notebookPlaceholder": "Žiadny (ponechať výzvu SiYuanu)",
   "feature.newDocFixedTarget.title": "Vytvárať nové dokumenty na pevnom mieste",
   "feature.newDocFixedTarget.description": "Bežné nové dokumenty vytvára v koreni zvoleného zápisníka alebo pod zvoleným dokumentom, nech ich spustí ktorýkoľvek natívny vstup (menu, lišta kariet, prázdna stránka, vyhľadávanie, skratka alebo paleta príkazov); podradené dokumenty, denné záznamy, vytváranie odkazov a položka lomítkového menu, ktorá vytvorí dokument ako odkaz na blok, si zachovajú správanie SiYuanu.",
   "feature.newDocFixedTarget.target": "ID zápisníka alebo dokumentu",

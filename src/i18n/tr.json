@@ -256,7 +256,7 @@
   "feature.dailyNoteDirect.description": "Günlük notu, hangi not defterinin kullanılacağını sormak yerine aşağıda seçilen not defterinde oluşturur.",
   "feature.dailyNoteDirect.notebook": "Günlük not için not defteri",
   "feature.dailyNoteDirect.notebookTip": "Yalnızca açık not defterleri listelenir; Hiçbiri seçilirse SiYuan'ın kendi sorusu korunur",
-  "feature.dailyNoteDirect.notebookUnset": "Hiçbiri (SiYuan'ın sorusunu koru)",
+  "feature.dailyNoteDirect.notebookPlaceholder": "Hiçbiri (SiYuan'ın sorusunu koru)",
   "feature.newDocFixedTarget.title": "Yeni belgeleri sabit konumda oluştur",
   "feature.newDocFixedTarget.description": "Sıradan yeni belgeleri, onları hangi yerel giriş başlatırsa başlatsın (menü, sekme çubuğu, boş sayfa, arama, kısayol veya komut paleti) seçilen bir not defterinin kökünde ya da seçilen bir belgenin altında oluşturur; alt belgeler, günlük notlar, referans oluşturma ve bir belgeyi blok referansı olarak oluşturan eğik çizgi menüsü girdisi SiYuan'ın kendi davranışını korur.",
   "feature.newDocFixedTarget.target": "Not defteri veya belge kimliği",

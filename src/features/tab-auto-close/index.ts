@@ -38,12 +38,15 @@ export default defineFeature({
             unit: "feature.tabAutoClose.minutesUnit",
         },
         {
-            kind: "text",
+            kind: "tags",
             key: "keepKeywords",
             title: "feature.tabAutoClose.keepKeywords",
             description: "feature.tabAutoClose.keepKeywordsTip",
             placeholder: "feature.tabAutoClose.keepKeywordsPlaceholder",
-            default: "",
+            default: [],
+            separators: /[,，、\s]+/,
+            addOnBlur: true,
+            clearable: true,
         },
         {
             kind: "switch",

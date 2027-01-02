@@ -479,6 +479,61 @@ describe("settings panel external control integration", () => {
         expect(decBtn.disabled).toBe(true);
         expect(incBtn.disabled).toBe(false);
     });
+
+    it("locks and syncs 0.4.0 tags, icon, entity, radio and range controls on external takeover", async () => {
+        const v04Feature = defineFeature({
+            id: "v04-controls",
+            category: "editor",
+            enabled: true,
+            name: "V04 Controls",
+            settings: [
+                {kind: "switch", key: "enabled", title: "common.enabled", default: false},
+                {kind: "tags", key: "keywords", title: "Keywords", default: ["alpha"]},
+                {kind: "icon", key: "emoji", title: "Emoji", mode: "emoji", default: "📄"},
+                {kind: "entity", key: "notebook", title: "Notebook", entityType: "notebook", default: ""},
+                {
+                    kind: "radio",
+                    key: "strategy",
+                    title: "Strategy",
+                    default: "fast",
+                    options: [
+                        {value: "fast", label: "Fast"},
+                        {value: "safe", label: "Safe"},
+                    ],
+                },
+                {kind: "range", key: "bounds", title: "Bounds", default: [20, 80], min: 0, max: 100, step: 10},
+            ],
+            mount: () => undefined,
+        });
+
+        const {api, showPanel} = await openPanel(v04Feature);
+        const {q} = showPanel();
+
+        const res = await api.enableFeature("plugin-a", "v04-controls", {takeover: true});
+        expect(res.ok).toBe(true);
+
+        const tags = q('[data-psp-tags="v04-controls::keywords"]')!;
+        const iconWrap = q('[data-psp-icon-wrap="v04-controls::emoji"]')!;
+        const entity = q('[data-psp-entity="v04-controls::notebook"]')!;
+        const radio = q('[data-psp-radio="v04-controls::strategy"]')!;
+        const rangeWrap = q('[data-psp-range-wrap="v04-controls::bounds"]')!;
+        const startThumb = rangeWrap.querySelector<HTMLButtonElement>('[data-psp-range-thumb="start"]')!;
+
+        expect(tags.getAttribute("aria-disabled")).toBe("true");
+        expect(iconWrap.getAttribute("aria-disabled")).toBe("true");
+        expect(entity.getAttribute("aria-disabled")).toBe("true");
+        expect(radio.getAttribute("aria-disabled")).toBe("true");
+        expect(rangeWrap.getAttribute("aria-disabled")).toBe("true");
+        expect(startThumb.tabIndex).toBe(-1);
+
+        api.release("plugin-a", "v04-controls");
+        expect(tags.hasAttribute("aria-disabled")).toBe(false);
+        expect(iconWrap.hasAttribute("aria-disabled")).toBe(false);
+        expect(entity.hasAttribute("aria-disabled")).toBe(false);
+        expect(radio.hasAttribute("aria-disabled")).toBe(false);
+        expect(rangeWrap.hasAttribute("aria-disabled")).toBe(false);
+        expect(startThumb.tabIndex).toBe(0);
+    });
 });
 
 describe("plugin external api hot-reload and early-unload races", () => {

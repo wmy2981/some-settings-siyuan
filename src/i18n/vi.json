@@ -256,7 +256,7 @@
   "feature.dailyNoteDirect.description": "Tạo ghi chú hằng ngày trong sổ tay đã chọn bên dưới thay vì hỏi chọn sổ tay.",
   "feature.dailyNoteDirect.notebook": "Sổ tay ghi chú hằng ngày",
   "feature.dailyNoteDirect.notebookTip": "Chỉ liệt kê các sổ tay đang mở; chọn Không thì giữ lời nhắc của SiYuan",
-  "feature.dailyNoteDirect.notebookUnset": "Không (giữ lời nhắc của SiYuan)",
+  "feature.dailyNoteDirect.notebookPlaceholder": "Không (giữ lời nhắc của SiYuan)",
   "feature.newDocFixedTarget.title": "Tạo tài liệu mới ở vị trí cố định",
   "feature.newDocFixedTarget.description": "Tạo tài liệu mới thông thường ở gốc một sổ tay đã chọn hoặc dưới một tài liệu đã chọn, bất kể mục gốc nào khởi tạo (menu, thanh tab, trang trống, tìm kiếm, phím tắt hay bảng lệnh); tài liệu con, ghi chú hằng ngày, tạo tham chiếu và mục menu dấu gạch chéo tạo tài liệu dưới dạng tham chiếu khối vẫn theo hành vi gốc của SiYuan.",
   "feature.newDocFixedTarget.target": "ID sổ tay hoặc tài liệu",

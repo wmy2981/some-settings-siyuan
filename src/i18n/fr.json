@@ -256,7 +256,7 @@
   "feature.dailyNoteDirect.description": "Crée la note quotidienne dans le carnet choisi ci-dessous au lieu de demander quel carnet utiliser.",
   "feature.dailyNoteDirect.notebook": "Carnet de la note quotidienne",
   "feature.dailyNoteDirect.notebookTip": "Seuls les carnets actuellement ouverts sont listés ; choisir Aucun conserve l’invite de SiYuan",
-  "feature.dailyNoteDirect.notebookUnset": "Aucun (conserver l’invite de SiYuan)",
+  "feature.dailyNoteDirect.notebookPlaceholder": "Aucun (conserver l’invite de SiYuan)",
   "feature.newDocFixedTarget.title": "Créer les nouveaux documents à un emplacement fixe",
   "feature.newDocFixedTarget.description": "Crée les nouveaux documents ordinaires à la racine d’un carnet choisi ou sous un document choisi, quelle que soit l’entrée native qui les lance (menu, barre d’onglets, page vide, recherche, raccourci ou palette de commandes) ; les documents enfants, les notes quotidiennes, la création de références et l’entrée du menu slash qui crée un document sous forme de référence de bloc conservent le comportement propre à SiYuan.",
   "feature.newDocFixedTarget.target": "ID de carnet ou de document",

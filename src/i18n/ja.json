@@ -256,7 +256,7 @@
   "feature.dailyNoteDirect.description": "どのノートブックを使うか尋ねることなく、下で選んだノートブックにデイリーノートを作成します。",
   "feature.dailyNoteDirect.notebook": "デイリーノートのノートブック",
   "feature.dailyNoteDirect.notebookTip": "現在開いているノートブックだけが一覧に表示されます。「指定しない」を選ぶと SiYuan 自身の確認が残ります",
-  "feature.dailyNoteDirect.notebookUnset": "指定しない（SiYuan の確認を残す）",
+  "feature.dailyNoteDirect.notebookPlaceholder": "指定しない（SiYuan の確認を残す）",
   "feature.newDocFixedTarget.title": "新規ドキュメントを固定の場所に作成",
   "feature.newDocFixedTarget.description": "通常の新規ドキュメントを、選択したノートブックのルートまたは選択したドキュメントの下に作成します。メニュー、タブバー、空ページ、検索、ショートカット、コマンドパレットなど、どのネイティブな入口から作成しても対象です。子ドキュメント、デイリーノート、参照の作成、およびスラッシュメニューからブロック参照としてドキュメントを作成する操作は SiYuan 本来の動作のままです。",
   "feature.newDocFixedTarget.target": "ノートブックまたはドキュメントの ID",

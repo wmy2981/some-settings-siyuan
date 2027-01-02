@@ -256,7 +256,7 @@
   "feature.dailyNoteDirect.description": "Legt die tägliche Notiz im unten gewählten Notizbuch an, statt nach dem Notizbuch zu fragen.",
   "feature.dailyNoteDirect.notebook": "Notizbuch für tägliche Notizen",
   "feature.dailyNoteDirect.notebookTip": "Es werden nur aktuell geöffnete Notizbücher aufgeführt; mit „Keine“ bleibt es bei der Nachfrage von SiYuan",
-  "feature.dailyNoteDirect.notebookUnset": "Keine (Nachfrage von SiYuan beibehalten)",
+  "feature.dailyNoteDirect.notebookPlaceholder": "Keine (Nachfrage von SiYuan beibehalten)",
   "feature.newDocFixedTarget.title": "Neue Dokumente an fester Stelle anlegen",
   "feature.newDocFixedTarget.description": "Legt gewöhnliche neue Dokumente im Stamm des gewählten Notizbuchs oder unter einem gewählten Dokument an, egal über welchen nativen Einstieg sie gestartet werden (Menü, Tab-Leiste, leere Seite, Suche, Tastenkürzel oder Befehlspanel); Unterdokumente, tägliche Notizen, Referenzerstellung und der Eintrag im Schrägstrichmenü, der ein Dokument als Blockreferenz anlegt, behalten das Verhalten von SiYuan.",
   "feature.newDocFixedTarget.target": "Notizbuch- oder Dokument-ID",

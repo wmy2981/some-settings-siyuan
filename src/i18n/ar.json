@@ -256,7 +256,7 @@
   "feature.dailyNoteDirect.description": "ينشئ الملاحظة اليومية في دفتر الملاحظات المختار أدناه بدلًا من السؤال عن دفتر الملاحظات.",
   "feature.dailyNoteDirect.notebook": "دفتر ملاحظات اليومية",
   "feature.dailyNoteDirect.notebookTip": "تُسرد دفاتر الملاحظات المفتوحة حاليًا فقط؛ واختيار «بلا» يُبقي مطالبة SiYuan الأصلية",
-  "feature.dailyNoteDirect.notebookUnset": "بلا (الإبقاء على مطالبة SiYuan)",
+  "feature.dailyNoteDirect.notebookPlaceholder": "بلا (الإبقاء على مطالبة SiYuan)",
   "feature.newDocFixedTarget.title": "إنشاء المستندات الجديدة في موضع ثابت",
   "feature.newDocFixedTarget.description": "ينشئ المستندات الجديدة العادية في جذر دفتر ملاحظات مختار أو تحت مستند مختار، أيًا كان الإدخال الأصلي الذي يبدأها (القائمة، شريط علامات التبويب، الصفحة الفارغة، البحث، الاختصار، أو لوحة الأوامر)؛ أما المستندات الفرعية والملاحظات اليومية وإنشاء المراجع وإدخال قائمة الشرطة المائلة الذي ينشئ مستندًا كمرجع كتلة فتبقى على سلوك SiYuan الأصلي.",
   "feature.newDocFixedTarget.target": "معرّف دفتر الملاحظات أو المستند",

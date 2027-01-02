@@ -256,7 +256,7 @@
   "feature.dailyNoteDirect.description": "יוצר את ההערה היומית במחברת שנבחרה למטה במקום לשאול באיזו מחברת להשתמש.",
   "feature.dailyNoteDirect.notebook": "מחברת ההערה היומית",
   "feature.dailyNoteDirect.notebookTip": "מוצגות רק מחברות שפתוחות כעת; בחירת ״ללא״ משאירה את השאלה של SiYuan עצמו",
-  "feature.dailyNoteDirect.notebookUnset": "ללא (להשאיר את השאלה של SiYuan)",
+  "feature.dailyNoteDirect.notebookPlaceholder": "ללא (להשאיר את השאלה של SiYuan)",
   "feature.newDocFixedTarget.title": "יצירת מסמכים חדשים במיקום קבוע",
   "feature.newDocFixedTarget.description": "יוצר מסמכים חדשים רגילים בשורש של מחברת שנבחרה או תחת מסמך שנבחר, מכל כניסה מקורית שמתחילה אותם (תפריט, שורת כרטיסיות, עמוד ריק, חיפוש, קיצור דרך או פלטת פקודות); מסמכי משנה, הערות יומיות, יצירת הפניות והכניסה בתפריט הלוכסן שיוצרת מסמך כהפניה לבלוק ממשיכים בהתנהגות של SiYuan עצמו.",
   "feature.newDocFixedTarget.target": "מזהה מחברת או מסמך",

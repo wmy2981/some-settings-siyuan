@@ -36,16 +36,45 @@ const LEGACY_SWITCH_KEYS: Readonly<Record<string, readonly string[]>> = {
     "tab-auto-close": ["notify"],
 };
 
-const migrateLegacySwitchObject = (input: unknown, keys: readonly string[]): unknown => {
-    if (!isPlainObject(input) || keys.length === 0) {
+/** 曾从分隔字符串升级为自由标签数组（`kind: "tags"`）的设置项，用于平滑迁移旧配置文件。 */
+const LEGACY_TAGS_KEYS: Readonly<Record<string, readonly string[]>> = {
+    "tab-auto-close": ["keepKeywords"],
+};
+
+const splitLegacyTagString = (raw: string): string[] => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    raw.split(/[,，、\s]+/).forEach((part) => {
+        const item = part.trim();
+        if (item && !seen.has(item)) {
+            seen.add(item);
+            list.push(item);
+        }
+    });
+    return list;
+};
+
+const migrateLegacyConfigObject = (
+    input: unknown,
+    switchKeys: readonly string[],
+    tagsKeys: readonly string[],
+): unknown => {
+    if (!isPlainObject(input) || (switchKeys.length === 0 && tagsKeys.length === 0)) {
         return input;
     }
     let cloned: Record<string, unknown> | undefined;
-    for (const key of keys) {
+    for (const key of switchKeys) {
         const value = input[key];
         if (value === "on" || value === "off") {
             cloned ??= {...input};
             cloned[key] = value === "on";
+        }
+    }
+    for (const key of tagsKeys) {
+        const value = input[key];
+        if (typeof value === "string") {
+            cloned ??= {...input};
+            cloned[key] = splitLegacyTagString(value);
         }
     }
     return cloned ?? input;
@@ -55,7 +84,10 @@ const migrateLegacyBySchema = (settings: readonly SettingField[], input: unknown
     const subSwitchKeys = settings
         .filter((field) => field.kind === "switch" && field.key !== "enabled")
         .map((field) => field.key);
-    return migrateLegacySwitchObject(input, subSwitchKeys);
+    const tagsKeys = settings
+        .filter((field) => field.kind === "tags")
+        .map((field) => field.key);
+    return migrateLegacyConfigObject(input, subSwitchKeys, tagsKeys);
 };
 
 /** 根据 schema 把任意输入归一化成合法配置，非法字段回落默认值。 */
@@ -111,7 +143,7 @@ export class ConfigStore {
     private readonly definitions = new Map<string, FeatureDefinition>();
 
     constructor(plugin: Plugin) {
-        // 透明迁移旧版 `"off"` / `"on"` 子开关配置，避免读盘时被严格布尔校验重置回默认值
+        // 透明迁移旧版 `"off"` / `"on"` 子开关与旧版分隔字符串标签配置，避免读盘时被严格类型校验重置回默认值
         const migratingPlugin = Object.create(plugin) as Plugin;
         migratingPlugin.loadData = async (storageName: string) => {
             const raw = await plugin.loadData(storageName);
@@ -119,8 +151,11 @@ export class ConfigStore {
                 return raw;
             }
             const id = storageName.slice(FILE_PREFIX.length);
-            const legacyKeys = LEGACY_SWITCH_KEYS[id];
-            return legacyKeys ? migrateLegacySwitchObject(raw, legacyKeys) : raw;
+            const switchKeys = LEGACY_SWITCH_KEYS[id] ?? [];
+            const tagsKeys = LEGACY_TAGS_KEYS[id] ?? [];
+            return switchKeys.length > 0 || tagsKeys.length > 0 ?
+                migrateLegacyConfigObject(raw, switchKeys, tagsKeys) :
+                raw;
         };
         this.inner = new MultiFileConfigStore(migratingPlugin, {
             filePrefix: FILE_PREFIX,

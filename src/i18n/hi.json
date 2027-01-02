@@ -256,7 +256,7 @@
   "feature.dailyNoteDirect.description": "दैनिक नोट नीचे चुनी गई नोटबुक में बनाता है, कौन सी नोटबुक उपयोग करनी है यह पूछे बिना।",
   "feature.dailyNoteDirect.notebook": "दैनिक नोट की नोटबुक",
   "feature.dailyNoteDirect.notebookTip": "केवल अभी खुली नोटबुक सूचीबद्ध होती हैं; कोई नहीं चुनने पर SiYuan का अपना प्रॉम्प्ट बना रहता है",
-  "feature.dailyNoteDirect.notebookUnset": "कोई नहीं (SiYuan का प्रॉम्प्ट रखें)",
+  "feature.dailyNoteDirect.notebookPlaceholder": "कोई नहीं (SiYuan का प्रॉम्प्ट रखें)",
   "feature.newDocFixedTarget.title": "नए दस्तावेज़ निश्चित स्थान पर बनाएँ",
   "feature.newDocFixedTarget.description": "सामान्य नए दस्तावेज़ चुनी गई नोटबुक के मूल में या चुने गए दस्तावेज़ के अंतर्गत बनाता है, चाहे उन्हें कोई भी मूल एंट्री शुरू करे (मेनू, टैब बार, खाली पृष्ठ, खोज, शॉर्टकट या कमांड पैलेट); चाइल्ड दस्तावेज़, दैनिक नोट, संदर्भ निर्माण और स्लैश मेनू की वह एंट्री जो दस्तावेज़ को ब्लॉक संदर्भ के रूप में बनाती है, SiYuan का अपना व्यवहार बनाए रखते हैं।",
   "feature.newDocFixedTarget.target": "नोटबुक या दस्तावेज़ ID",

@@ -256,7 +256,7 @@
   "feature.dailyNoteDirect.description": "Crea la nota diaria en el cuaderno elegido abajo en lugar de preguntar qué cuaderno usar.",
   "feature.dailyNoteDirect.notebook": "Cuaderno de la nota diaria",
   "feature.dailyNoteDirect.notebookTip": "Solo se listan los cuadernos abiertos en este momento; si eliges Ninguno se mantiene el cuadro de diálogo de SiYuan",
-  "feature.dailyNoteDirect.notebookUnset": "Ninguno (mantener el diálogo de SiYuan)",
+  "feature.dailyNoteDirect.notebookPlaceholder": "Ninguno (mantener el diálogo de SiYuan)",
   "feature.newDocFixedTarget.title": "Crear los documentos nuevos en una ubicación fija",
   "feature.newDocFixedTarget.description": "Crea los documentos nuevos normales en la raíz de un cuaderno elegido o dentro de un documento elegido, sea cual sea la entrada nativa que los inicie (menú, barra de pestañas, página vacía, búsqueda, atajo o paleta de comandos); los documentos secundarios, las notas diarias, la creación de referencias y la entrada del menú de barra que crea un documento como referencia a bloque mantienen el comportamiento de SiYuan.",
   "feature.newDocFixedTarget.target": "ID de cuaderno o de documento",

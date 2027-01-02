@@ -256,7 +256,7 @@
   "feature.dailyNoteDirect.description": "建立日記時直接寫入指定的筆記本，不再詢問。",
   "feature.dailyNoteDirect.notebook": "日記筆記本",
   "feature.dailyNoteDirect.notebookTip": "只列出目前開啟的筆記本；選「不指定」時仍由思源詢問",
-  "feature.dailyNoteDirect.notebookUnset": "不指定（保留思源詢問）",
+  "feature.dailyNoteDirect.notebookPlaceholder": "不指定（保留思源詢問）",
   "feature.newDocFixedTarget.title": "新建文件到固定位置",
   "feature.newDocFixedTarget.description": "一般「新建文件」不論從選單、分頁欄、空白頁、搜尋結果、快速鍵還是命令面板發起，都建立在指定筆記本根目錄或指定文件下；新建子文件、日記、引用以及斜線選單裡的「新建文件（插入區塊引用）」維持原樣。",
   "feature.newDocFixedTarget.target": "筆記本或文件 ID",

@@ -61,6 +61,8 @@ export const mockState = {
      * 宿主 `openMobileSheetDialog()` 收到的每一次入参，供断言「弹窗有没有走底部抽屉这条路」。
      */
     sheetDialogs: [] as Record<string, unknown>[],
+    /** 当前尚未销毁的宿主 `Dialog` 实例（含移动端 `openMobileSheetDialog` 创建的面板抽屉）。 */
+    dialogs: [] as Dialog[],
     messages: [] as MessageCall[],
     /** 宿主 `Setting.open()` 建出来的对话框实例，供断言「面板有没有打开」。 */
     settings: [] as Setting[],
@@ -108,6 +110,15 @@ export const closeOpenSettings = (): void => {
             void error;
         }
     });
+    const openDialogs = mockState.dialogs.filter((dialog) => !dialog.destroyed);
+    mockState.dialogs = [];
+    openDialogs.forEach((dialog) => {
+        try {
+            dialog.destroy();
+        } catch (error) {
+            void error;
+        }
+    });
 };
 
 /** 复位所有宿主状态；`tests/setup.ts` 在每个测试前调用。 */
@@ -118,6 +129,7 @@ export const resetMockState = (): void => {
     mockState.confirms = [];
     mockState.confirmOptions = [];
     mockState.sheetDialogs = [];
+    mockState.dialogs = [];
     mockState.messages = [];
     mockState.settings = [];
     mockState.settingTitles = [];
@@ -161,23 +173,37 @@ export const dialogMarkup = (
 export class Dialog {
     element: HTMLElement;
     destroyed = false;
+    private readonly destroyCallback?: () => void;
 
-    constructor(options: {content?: string;} = {}) {
+    constructor(options: {content?: string; destroyCallback?: () => void;} = {}) {
+        this.destroyCallback = options.destroyCallback;
         const wrapper = document.createElement("div");
         wrapper.innerHTML = dialogMarkup();
         this.element = wrapper;
         if (options.content) {
-            const content = this.element.querySelector(".b3-dialog__content");
-            if (content) {
-                content.innerHTML = options.content;
+            if (options.content.includes("b3-dialog__content")) {
+                const body = this.element.querySelector(".b3-dialog__body");
+                if (body) {
+                    body.innerHTML = options.content;
+                }
+            } else {
+                const content = this.element.querySelector(".b3-dialog__content");
+                if (content) {
+                    content.innerHTML = options.content;
+                }
             }
         }
         document.body.append(this.element);
+        mockState.dialogs.push(this);
     }
 
     destroy(): void {
+        if (this.destroyed) {
+            return;
+        }
         this.destroyed = true;
         this.element.remove();
+        this.destroyCallback?.();
     }
 }
 

@@ -256,7 +256,7 @@
   "feature.dailyNoteDirect.description": "Создаёт ежедневную заметку в выбранном ниже блокноте, не спрашивая, какой блокнот использовать.",
   "feature.dailyNoteDirect.notebook": "Блокнот ежедневных заметок",
   "feature.dailyNoteDirect.notebookTip": "Показаны только открытые сейчас блокноты; выбор «Нет» сохраняет собственный запрос SiYuan",
-  "feature.dailyNoteDirect.notebookUnset": "Нет (сохранить запрос SiYuan)",
+  "feature.dailyNoteDirect.notebookPlaceholder": "Нет (сохранить запрос SiYuan)",
   "feature.newDocFixedTarget.title": "Создавать новые документы в заданном месте",
   "feature.newDocFixedTarget.description": "Создаёт обычные новые документы в корне выбранного блокнота или внутри выбранного документа, каким бы встроенным способом они ни создавались (меню, панель вкладок, пустая страница, поиск, сочетание клавиш или палитра команд); дочерние документы, ежедневные заметки, создание ссылок и пункт слэш-меню, создающий документ как ссылку на блок, сохраняют поведение SiYuan.",
   "feature.newDocFixedTarget.target": "ID блокнота или документа",
