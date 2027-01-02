@@ -39,14 +39,14 @@ describe("gaussian blur for the mobile floating dock", () => {
         expect(definition.frontends).toEqual(["mobile"]);
         expect(definition.settings[0]).toMatchObject({kind: "switch", key: "enabled", default: false});
         expect(definition.settings[1]).toMatchObject({
-            kind: "number",
+            kind: "slider",
             key: "radius",
             default: 14,
             min: 1,
             max: 40,
         });
         expect(definition.settings[2]).toMatchObject({
-            kind: "number",
+            kind: "slider",
             key: "opacity",
             default: 70,
             min: 0,

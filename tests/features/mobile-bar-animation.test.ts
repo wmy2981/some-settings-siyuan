@@ -50,7 +50,7 @@ describe("mobile bar transition tuning", () => {
         expect(configKeysOf(definition.settings)).toEqual(["enabled", "duration", "easing"]);
         expect(definition.settings[0]).toMatchObject({kind: "switch", key: "enabled", default: false});
         expect(definition.settings[1]).toMatchObject({
-            kind: "number",
+            kind: "slider",
             key: "duration",
             default: 200,
             min: 0,

@@ -47,9 +47,10 @@
   条目并补足插件特有的部分；文中的类名都带本插件的前缀 `some-settings-panel__*`
   （由 `createPanelClasses(PANEL_CLASS)` 生成）。
 * **本插件在 `src/core/` 中仅保留插件特有能力与适配层**：
-  * `src/core/setting-dialog.ts`：包装依赖包的 `SettingsPanel`（保留 `some-settings-panel` 类名前缀与
-    `feature-panel-state` 记忆文件名），把功能声明映射成面板条目（`buildItems()` / `mapField()`），
-    补足 `.patch.yml` 的「已被用户禁用」原因区分、外部控制 API 的
+  * `src/core/setting-dialog.ts`：包装依赖包的 `SettingsPanel`（保留 `some-settings-panel` 类名前缀、
+    `feature-panel-state` 记忆文件名，并按 0.4.0 契约从 `@wmy2981/plugin-settings-panel-siyuan/locales`
+    显式传入 `BUILTIN_LOCALES` 补齐 23 语种内置控件文案），把功能声明映射成面板条目（`buildItems()` /
+    `mapField()`），补足 `.patch.yml` 的「已被用户禁用」原因区分、外部控制 API 的
     接管锁定/捕获拦截/黄色提示行/实时同步与搜索高亮，以及与 6 项面板偏好功能的联动；
   * `src/core/panel-options.ts`：集中管理「插件自身」页签 6 项面板偏好开关状态并驱动依赖包热更新；
   * `src/core/config.ts`：包装依赖包的 `MultiFileConfigStore`，维持本插件小写连字符功能 id 规则与
@@ -306,8 +307,10 @@
     没进 store，按 store 回写会把他正在输入的内容覆盖掉，接着打字还会按被截断的值落盘；
     等那个控件自己的写盘完成再对齐。值没变的控件也不赋值（给 `input.value` 赋值会把光标挪到末尾）。
 * 优先使用思源原生类名，保证与内置设置面板一致；具体用了哪些类看依赖包的行构造器。
-* 设置字段支持 `switch` / `text` / `textarea` / `number` / `select` 五种取值控件，外加两种不取值的行：
-  `button` 动作行与 `note` 说明块：
+* 设置字段完整复用依赖包 0.4.0 的全部声明式控件类型（`switch` / `text` / `password` / `textarea` / `number` /
+  `slider` / `stepper` / `select` / `segmented` / `chips` / `wheel` / `tags` / `hotkey` / `combobox` /
+  `kv-list` / `entity` / `icon` / `file` / `date` / `color` / `radio` / `range` / `carousel`，外加不取值的
+  `heading` / `divider` / `status` / `button` / `note` 行）：
   * `textarea` 与 `text` 存同一种值（字符串），只是控件换成多行输入框，供「一行一项」这类列表型输入
     （例如作者名单）使用；`rows` 控制可见行数（默认 6）。它塞不进「右侧定宽 200px」那一格，
     所以这一行折成上下两段：标题与说明占满一行、输入框整行落在下面，层级引导线的横折对齐标题那一行。

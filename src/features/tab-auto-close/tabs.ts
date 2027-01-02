@@ -248,7 +248,7 @@ export const mountTabAutoClose = (host: FeatureHost): FeatureInstance => {
             return;
         }
         const idleMs = minutesOf(host.config.minutes) * 60_000;
-        const keywords = parseKeywords(String(host.config.keepKeywords ?? ""));
+        const keywords = parseKeywords(host.config.keepKeywords);
         const candidates = [...desktopCandidates(activity), ...mobileCandidates(activity)];
         const idle = pickIdleTabs(candidates, {now: Date.now(), idleMs, keywords}).slice(0, MAX_CLOSES_PER_ROUND);
         if (idle.length === 0) {
@@ -302,7 +302,7 @@ export const mountTabAutoClose = (host: FeatureHost): FeatureInstance => {
             minutes: Math.round(idleMs / 60_000),
             tabs: closed.map((tab) => `${tab.title} (${Math.round((Date.now() - tab.lastActive) / 60_000)} min)`),
         });
-        if (host.config.notify === "on") {
+        if (host.config.notify === true) {
             host.showMessage(
                 host.i18n("feature.tabAutoClose.closedNotice")
                     .replace("{count}", String(closed.length))
@@ -337,7 +337,7 @@ export const mountTabAutoClose = (host: FeatureHost): FeatureInstance => {
     host.onConfigChange(() => {
         host.log.info("configuration changed", {
             minutes: minutesOf(host.config.minutes),
-            notify: host.config.notify === "on",
+            notify: host.config.notify === true,
         });
     });
 

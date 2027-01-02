@@ -23,7 +23,7 @@ export default defineFeature({
             default: false,
         },
         {
-            kind: "number",
+            kind: "stepper",
             key: "attempts",
             title: "feature.kernelAutoReconnect.attempts",
             description: "feature.kernelAutoReconnect.attemptsTip",

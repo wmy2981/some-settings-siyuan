@@ -38,18 +38,30 @@ export interface IdleTabPolicy {
 }
 
 /**
- * 解析保留关键字：逗号（中英文）、顿号、空白都当分隔符，去空、去重、统一小写。
+ * 解析保留关键字：兼容自由标签数组（`string[]`）与旧版分隔字符串，
+ * 逗号（中英文）、顿号、空白都当分隔符，去空、去重、统一小写。
  *
  * 用户在设置里怎么顺手怎么写即可，不必记分隔符规则。
  */
-export const parseKeywords = (raw: string): string[] => {
+export const parseKeywords = (raw: unknown): string[] => {
     const seen = new Set<string>();
-    raw.split(/[,，、\s]+/).forEach((item) => {
-        const keyword = item.trim().toLowerCase();
-        if (keyword) {
-            seen.add(keyword);
-        }
-    });
+    const append = (text: string): void => {
+        text.split(/[,，、\s]+/).forEach((item) => {
+            const keyword = item.trim().toLowerCase();
+            if (keyword) {
+                seen.add(keyword);
+            }
+        });
+    };
+    if (Array.isArray(raw)) {
+        raw.forEach((item) => {
+            if (typeof item === "string") {
+                append(item);
+            }
+        });
+    } else if (typeof raw === "string") {
+        append(raw);
+    }
     return [...seen];
 };
 

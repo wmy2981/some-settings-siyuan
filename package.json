@@ -1,6 +1,6 @@
 {
   "name": "some-settings-siyuan",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "A SiYuan plugin that ships a batch of independently toggleable desktop and mobile enhancements",
   "main": "dist/index.js",
   "private": false,
@@ -55,6 +55,6 @@
     "minimatch@>=7.0.0 <11.0.1": "^11.0.5"
   },
   "dependencies": {
-    "@wmy2981/plugin-settings-panel-siyuan": "latest"
+    "@wmy2981/plugin-settings-panel-siyuan": "0.4.0"
   }
 }

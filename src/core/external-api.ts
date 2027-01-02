@@ -327,7 +327,7 @@ const parseCaller = (caller: unknown): {name: string; displayName?: string;} | u
  *
  * 与设置面板的判定完全同源：
  * - 常规功能是 `kind: "switch", key: "enabled"`；
- * - 声明了 `isEnabled` 的功能拿第一个 `select` 当开关（前提是该 select 有默认关闭值且有选项）。
+ * - 声明了 `isEnabled` 的功能拿第一个 `select` 或 `segmented` 当开关（对外仍沿用 `kind: "select"` 保持 API v1 兼容）。
  * 纯动作项与说明项（如 `clear-config`、`plugin-reminder`）返回 `undefined`。
  */
 export const resolveFeatureSwitch = (definition: FeatureDefinition): FeatureSwitchInfo | undefined => {
@@ -346,7 +346,8 @@ export const resolveFeatureSwitch = (definition: FeatureDefinition): FeatureSwit
         return undefined;
     }
     const select = definition.settings.find(
-        (field): field is Extract<SettingField, {kind: "select";}> => field.kind === "select",
+        (field): field is Extract<SettingField, {kind: "select" | "segmented";}> =>
+            field.kind === "select" || field.kind === "segmented",
     );
     if (!select) {
         return undefined;

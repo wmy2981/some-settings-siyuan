@@ -26,7 +26,7 @@ export default defineFeature({
             default: false,
         },
         {
-            kind: "number",
+            kind: "slider",
             key: "radius",
             title: "feature.mobileDockBlur.radius",
             default: 14,
@@ -34,9 +34,10 @@ export default defineFeature({
             max: 40,
             step: 1,
             unit: "px",
+            showValue: true,
         },
         {
-            kind: "number",
+            kind: "slider",
             key: "opacity",
             title: "feature.mobileDockBlur.opacity",
             default: 70,
@@ -44,6 +45,7 @@ export default defineFeature({
             max: 100,
             step: 1,
             unit: "%",
+            showValue: true,
         },
     ],
     mount: mountMobileDockBlur,

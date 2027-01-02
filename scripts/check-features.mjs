@@ -32,15 +32,40 @@ const KEY_PATTERN = /^[a-z][A-Za-z0-9]*(\.[A-Za-z][A-Za-z0-9]*)+$/;
 /** 功能声明专用的末段，别的文案键不许占用。 */
 const RESERVED_TAILS = ["title", "description"];
 /** 这些控件存的是值，行文案必须严格跟随自己的 `<设置项 key>`。 */
-const VALUE_KINDS = ["switch", "number", "text", "textarea", "select"];
+const VALUE_KINDS = [
+    "switch",
+    "number",
+    "slider",
+    "stepper",
+    "range",
+    "text",
+    "password",
+    "textarea",
+    "select",
+    "segmented",
+    "chips",
+    "wheel",
+    "radio",
+    "tags",
+    "hotkey",
+    "combobox",
+    "kv-list",
+    "entity",
+    "icon",
+    "file",
+    "date",
+    "color",
+];
 
 /** 把 settings 数组切成一行一段，取出这一行的 kind / key 与各处文案 key。 */
 const parseSettingRows = (settingsSource) => {
     const starts = [...settingsSource.matchAll(/\bkey\s*:\s*"([^"]+)"/g)];
     return starts.map((match, index) => {
         const segment = settingsSource.slice(match.index, starts[index + 1]?.index ?? settingsSource.length);
-        const pick = (field) => new RegExp(`\\b${field}\\s*:\\s*"([^"]+)"`).exec(segment)?.[1];
-        const optionsBlock = /options\s*:\s*\[([\s\S]*?)\]/.exec(segment)?.[1] ?? "";
+        const optionsMatch = /\boptions\s*:\s*\[([\s\S]*?)\]/.exec(segment);
+        const headSegment = optionsMatch ? segment.slice(0, optionsMatch.index) : segment;
+        const pick = (field) => new RegExp(`\\b${field}\\s*:\\s*"([^"]+)"`).exec(headSegment)?.[1];
+        const optionsBlock = optionsMatch?.[1] ?? "";
         // `kind` 写在 `key` 前面，不在这一段里，所以往前找最近的一个
         const kind = [...settingsSource.slice(0, match.index).matchAll(/\bkind\s*:\s*"([^"]+)"/g)].pop()?.[1] ?? "";
         return {
@@ -52,7 +77,7 @@ const parseSettingRows = (settingsSource) => {
             description: pick("description"),
             placeholder: pick("placeholder"),
             text: pick("text"),
-            // 只有按钮行的 label 是文案 key；select 行里的 label 属于选项，另行校验
+            // 只有按钮行的 label 是文案 key；select / radio 等行里的 label 属于选项，另行校验
             label: kind === "button" ? pick("label") : undefined,
         };
     });
@@ -290,7 +315,7 @@ for (const dir of featureDirs) {
         }
         // 「适用端」这类跨功能共用的下拉整体走 common.scope，标题与选项都不进功能命名空间
         const sharedScope = row.title === "common.scope";
-        if (row.kind === "switch") {
+        if (row.kind === "switch" && row.key === "enabled") {
             if (row.title !== "common.enabled") {
                 fail(`feature "${id}" switch row must be titled "common.enabled", but is "${row.title}"`);
             }
@@ -515,7 +540,7 @@ for (const [id, info] of found) {
     const source = fs.readFileSync(path.join(FEATURES_DIR, info.dir, "index.ts"), "utf8");
     const expected = [`${namespace}title`, `${namespace}description`];
     for (const row of parseSettingRows(source.slice(source.indexOf("settings:")))) {
-        if (row.kind !== "switch") {
+        if (row.kind !== "switch" || row.key !== "enabled") {
             expected.push(`${namespace}${row.key}`);
         }
         if (row.description) {

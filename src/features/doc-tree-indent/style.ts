@@ -53,7 +53,7 @@ export const mountDocTreeIndent = (host: FeatureHost): FeatureInstance => {
     const apply = (reason: "mounted" | "config changed") => {
         const desktop = indentOf(host.config.indent, DESKTOP_RANGE);
         const mobile = indentOf(host.config.mobileIndent, MOBILE_RANGE);
-        const flatten = host.config.hoverFlatten === "on";
+        const flatten = host.config.hoverFlatten === true;
         host.addStyle(buildCss(desktop, mobile, flatten));
         host.log.info(`${reason}: desktop ${desktop}px, mobile ${mobile}px, hover flatten ${flatten ? "on" : "off"}`);
     };

@@ -13,10 +13,7 @@
  * 替用户确定之后再把弹窗同步摘掉，因此它不会出现在画面上。
  */
 import {defineFeature} from "../../core/types";
-import {
-    dailyNoteNotebookOptions,
-    mountDailyNoteDirect,
-} from "./direct";
+import {mountDailyNoteDirect} from "./direct";
 
 export default defineFeature({
     id: "daily-note-direct",
@@ -32,12 +29,15 @@ export default defineFeature({
             default: false,
         },
         {
-            kind: "select",
+            kind: "entity",
             key: "notebook",
             title: "feature.dailyNoteDirect.notebook",
             description: "feature.dailyNoteDirect.notebookTip",
+            entityType: "notebook",
             default: "",
-            optionsProvider: dailyNoteNotebookOptions,
+            includeClosed: false,
+            clearable: true,
+            placeholder: "feature.dailyNoteDirect.notebookPlaceholder",
         },
     ],
     mount: mountDailyNoteDirect,

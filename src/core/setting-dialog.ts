@@ -8,11 +8,24 @@
  * 3. 本插件「插件自身」页签 6 项面板偏好功能的实时联动。
  */
 import {
+    colorToAlpha,
+    colorToCss,
+    colorToHexRgb,
     createPanelClasses,
     hasCollapsibleSettings,
     isReadonlyHost,
+    normalizeComboboxValue,
+    normalizeEntityValue,
+    normalizeFileValue,
+    normalizeIconValue,
     normalizeItem,
+    normalizeKeyValueList,
+    normalizeRangeValue,
+    normalizeTagsValue,
+    resolveRangeBounds,
+    sameColorValue,
     SettingsPanel as BaseSettingsPanel,
+    type CarouselSlide as PackageCarouselSlide,
     type CollapseStateStore,
     type MessageType,
     type NoteAction as PackageNoteAction,
@@ -24,6 +37,7 @@ import {
     type SettingsGroupItem,
     type SettingsStoreAdapter,
 } from "@wmy2981/plugin-settings-panel-siyuan";
+import {BUILTIN_LOCALES} from "@wmy2981/plugin-settings-panel-siyuan/locales";
 import type {Plugin} from "siyuan";
 import enLocale from "../i18n/en.json";
 import zhLocale from "../i18n/zh-CN.json";
@@ -49,6 +63,7 @@ import {
 import {
     FEATURE_CATEGORIES,
     type FeatureActionContext,
+    type FeatureCarouselSlide,
     type FeatureCategory,
     type FeatureDefinition,
     type SettingField,
@@ -119,9 +134,32 @@ const EXTERNAL_CONTROL_CSS = `
 .${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} .b3-switch:disabled,
 .${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} .b3-select:disabled,
 .${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} .b3-text-field:disabled,
-.${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} .b3-button:disabled {
+.${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} .b3-button:disabled,
+.${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} [data-psp-slider-wrap][aria-disabled="true"],
+.${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} [data-psp-segmented][aria-disabled="true"],
+.${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} [data-psp-stepper-wrap][aria-disabled="true"],
+.${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} [data-psp-chips][aria-disabled="true"],
+.${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} [data-psp-wheel][aria-disabled="true"],
+.${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} [data-psp-date-wrap][aria-disabled="true"],
+.${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} [data-psp-color-wrap][aria-disabled="true"],
+.${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} [data-psp-carousel][aria-disabled="true"],
+.${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} [data-psp-radio][aria-disabled="true"],
+.${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} [data-psp-range-wrap][aria-disabled="true"],
+.${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} [data-psp-tags][aria-disabled="true"],
+.${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} [data-psp-hotkey-wrap][aria-disabled="true"],
+.${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} [data-psp-combobox][aria-disabled="true"],
+.${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} [data-psp-kv-list][aria-disabled="true"],
+.${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} [data-psp-entity][aria-disabled="true"],
+.${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} [data-psp-icon-wrap][aria-disabled="true"],
+.${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} [data-psp-file][aria-disabled="true"],
+.${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} [data-psp-status][aria-disabled="true"] {
     opacity: .5;
     cursor: not-allowed;
+}
+.${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} [aria-disabled="true"] .b3-text-field:disabled,
+.${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} [aria-disabled="true"] .b3-button:disabled,
+.${PANEL_CLASS} .config-item.${TAKEN_OVER_CLASS} [aria-disabled="true"] .b3-switch:disabled {
+    opacity: 1;
 }
 `;
 
@@ -226,6 +264,9 @@ export class SettingsPanel {
                 enabled: true,
                 storageName: "feature-panel-state",
                 verifyWrite: true,
+            },
+            i18n: {
+                locales: BUILTIN_LOCALES,
             },
             style: {
                 classPrefix: PANEL_CLASS,
@@ -412,6 +453,25 @@ export class SettingsPanel {
         };
     }
 
+    private mapNoteActions(
+        featureId: string,
+        actions?: readonly NonNullable<Extract<SettingField, {kind: "note";}>["actions"]>[number][],
+    ): PackageNoteAction[] | undefined {
+        return actions?.map((action) => ({
+            ...action,
+            label: typeof action.label === "function" ?
+                (ctx) => (action.label as (c: FeatureActionContext) => string)(this.toFeatureActionContext(ctx)) :
+                action.label,
+            onClick: (ctx) => {
+                if (this.options.externalControl?.isTakenOver(featureId)) {
+                    log.info(`action "${featureId}::${action.key}" blocked because ${featureId} is taken over`);
+                    return;
+                }
+                return action.onClick(this.toFeatureActionContext(ctx));
+            },
+        }));
+    }
+
     private mapField(featureId: string, field: SettingField): PackageSettingField {
         if (field.kind === "button") {
             return {
@@ -429,22 +489,91 @@ export class SettingsPanel {
             };
         }
         if (field.kind === "note") {
-            const actions: PackageNoteAction[] | undefined = field.actions?.map((action) => ({
-                ...action,
-                label: typeof action.label === "function" ?
-                    (ctx) => (action.label as (c: FeatureActionContext) => string)(this.toFeatureActionContext(ctx)) :
-                    action.label,
-                onClick: (ctx) => {
-                    if (this.options.externalControl?.isTakenOver(featureId)) {
-                        log.info(`action "${featureId}::${action.key}" blocked because ${featureId} is taken over`);
-                        return;
-                    }
-                    return action.onClick(this.toFeatureActionContext(ctx));
-                },
-            }));
             return {
                 ...field,
-                actions,
+                actions: this.mapNoteActions(featureId, field.actions),
+            };
+        }
+        if (field.kind === "heading") {
+            return {
+                ...field,
+                actions: this.mapNoteActions(featureId, field.actions),
+            };
+        }
+        if (field.kind === "status") {
+            return {
+                ...field,
+                value: typeof field.value === "function" ?
+                    (ctx) =>
+                        (field.value as (c: FeatureActionContext) =>
+                            | string
+                            | ReturnType<
+                                & Extract<PackageSettingField, {kind: "status";}>["value"]
+                                & ((...args: never[]) => unknown)
+                            >)(this.toFeatureActionContext(ctx)) :
+                    field.value,
+                statusProvider: field.statusProvider ?
+                    (ctx) => field.statusProvider!(this.toFeatureActionContext(ctx)) :
+                    undefined,
+                copyText: typeof field.copyText === "function" ?
+                    (ctx) => (field.copyText as (c: FeatureActionContext) => string)(this.toFeatureActionContext(ctx)) :
+                    field.copyText,
+                actions: this.mapNoteActions(featureId, field.actions),
+            };
+        }
+        if (field.kind === "file") {
+            return {
+                ...field,
+                onSelect: field.onSelect ?
+                    (files, ctx) => {
+                        if (this.options.externalControl?.isTakenOver(featureId)) {
+                            log.info(`file "${featureId}::${field.key}" blocked because ${featureId} is taken over`);
+                            return;
+                        }
+                        return field.onSelect!(files, this.toFeatureActionContext(ctx));
+                    } :
+                    undefined,
+            };
+        }
+        if (field.kind === "carousel") {
+            const mapSlide = (slide: FeatureCarouselSlide): PackageCarouselSlide => ({
+                ...slide,
+                action: slide.action ?
+                    {
+                        ...slide.action,
+                        label: typeof slide.action.label === "function" ?
+                            (ctx) =>
+                                (slide.action!.label as (c: FeatureActionContext) => string)(
+                                    this.toFeatureActionContext(ctx),
+                                ) :
+                            slide.action.label,
+                        onClick: (ctx) => {
+                            if (this.options.externalControl?.isTakenOver(featureId)) {
+                                log.info(
+                                    `action "${featureId}::${field.key}" blocked because ${featureId} is taken over`,
+                                );
+                                return;
+                            }
+                            return slide.action!.onClick(this.toFeatureActionContext(ctx));
+                        },
+                    } :
+                    undefined,
+            });
+            return {
+                ...field,
+                slides: field.slides?.map(mapSlide),
+                slidesProvider: field.slidesProvider ? () => field.slidesProvider!().map(mapSlide) : undefined,
+                onSlideChange: field.onSlideChange ?
+                    (value, index, ctx) => {
+                        if (this.options.externalControl?.isTakenOver(featureId)) {
+                            log.info(
+                                `carousel "${featureId}::${field.key}" slide change blocked because ${featureId} is taken over`,
+                            );
+                            return;
+                        }
+                        field.onSlideChange!(value, index, this.toFeatureActionContext(ctx));
+                    } :
+                    undefined,
             };
         }
         return field;
@@ -565,7 +694,16 @@ export class SettingsPanel {
             if (!featureId || row.hasAttribute(UNAVAILABLE_ATTR) || !externalControl.isTakenOver(featureId)) {
                 return;
             }
-            if (event.type === "click" && !target.closest?.("input, select, textarea, button, label")) {
+            const interactiveSelector =
+                "input, select, textarea, button, label, [data-psp-segmented], [data-psp-slider-wrap], [data-psp-stepper-wrap], [data-psp-chips], [data-psp-wheel], [data-psp-date-wrap], [data-psp-color-wrap], [data-psp-carousel], [data-psp-radio], [data-psp-range-wrap], [data-psp-tags], [data-psp-hotkey-wrap], [data-psp-combobox], [data-psp-kv-list], [data-psp-entity], [data-psp-icon-wrap], [data-psp-file], [data-psp-input-group], [data-psp-status]";
+            if (event.type === "wheel" && !target.closest?.("[data-psp-wheel]")) {
+                return;
+            }
+            if (
+                (event.type === "click" || event.type === "pointerdown" || event.type === "mousedown" ||
+                    event.type === "keydown") &&
+                !target.closest?.(interactiveSelector)
+            ) {
                 return;
             }
             event.preventDefault();
@@ -575,11 +713,25 @@ export class SettingsPanel {
         panel.addEventListener("change", guardEvent, true);
         panel.addEventListener("input", guardEvent, true);
         panel.addEventListener("click", guardEvent, true);
+        panel.addEventListener("pointerdown", guardEvent, true);
+        panel.addEventListener("mousedown", guardEvent, true);
+        panel.addEventListener("keydown", guardEvent, true);
+        panel.addEventListener("wheel", guardEvent, true);
+        panel.addEventListener("paste", guardEvent, true);
+        panel.addEventListener("drop", guardEvent, true);
+        panel.addEventListener("dragover", guardEvent, true);
         this.currentPanelElement = panel;
         this.takenOverGuardCleanup = () => {
             panel.removeEventListener("change", guardEvent, true);
             panel.removeEventListener("input", guardEvent, true);
             panel.removeEventListener("click", guardEvent, true);
+            panel.removeEventListener("pointerdown", guardEvent, true);
+            panel.removeEventListener("mousedown", guardEvent, true);
+            panel.removeEventListener("keydown", guardEvent, true);
+            panel.removeEventListener("wheel", guardEvent, true);
+            panel.removeEventListener("paste", guardEvent, true);
+            panel.removeEventListener("drop", guardEvent, true);
+            panel.removeEventListener("dragover", guardEvent, true);
         };
     }
 
@@ -610,6 +762,8 @@ export class SettingsPanel {
         readonly: boolean,
     ): void {
         const disabled = readonly || takenOver;
+        const compositeSelector =
+            "[data-psp-segmented], [data-psp-slider-wrap], [data-psp-stepper-wrap], [data-psp-chips], [data-psp-wheel], [data-psp-date-wrap], [data-psp-color-wrap], [data-psp-carousel], [data-psp-radio], [data-psp-range-wrap], [data-psp-tags], [data-psp-hotkey-wrap], [data-psp-combobox], [data-psp-kv-list], [data-psp-entity], [data-psp-icon-wrap], [data-psp-file], [data-psp-status]";
         root.querySelectorAll<HTMLElement>(`.config-item[data-psp-item="${featureId}"]`).forEach((row) => {
             if (row.hasAttribute(UNAVAILABLE_ATTR)) {
                 return;
@@ -620,11 +774,25 @@ export class SettingsPanel {
             >("input, select, textarea, button:not([data-psp-collapse-toggle])").forEach((control) => {
                 control.disabled = disabled;
             });
+            row.querySelectorAll<HTMLElement>(compositeSelector).forEach((wrap) => {
+                if (disabled) {
+                    wrap.setAttribute("aria-disabled", "true");
+                } else {
+                    wrap.removeAttribute("aria-disabled");
+                }
+            });
+            row.querySelectorAll<HTMLElement>(
+                "[data-psp-wheel], [data-psp-carousel], [data-psp-stepper-display], [data-psp-range-thumb], [data-psp-file-dropzone]",
+            )
+                .forEach((el) => {
+                    el.tabIndex = disabled ? -1 : 0;
+                });
         });
     }
 
     private syncFeatureControlsDom(root: HTMLElement, featureId: string): void {
         const config = this.options.store.get(featureId);
+        const feature = this.allDeclarations().find((item) => item.id === featureId);
         const prefix = `${featureId}::`;
         root.querySelectorAll<HTMLInputElement>(`[data-psp-switch^="${prefix}"]`).forEach((input) => {
             const key = input.dataset.pspSwitch?.slice(prefix.length);
@@ -638,13 +806,430 @@ export class SettingsPanel {
                 select.value = String(config[key] ?? "");
             }
         });
+        root.querySelectorAll<HTMLElement>(`[data-psp-segmented^="${prefix}"]`).forEach((container) => {
+            const key = container.dataset.pspSegmented?.slice(prefix.length);
+            if (key) {
+                this.inner.syncSegmentedValue(container, String(config[key] ?? ""), true);
+            }
+        });
+        root.querySelectorAll<HTMLInputElement>(`[data-psp-slider^="${prefix}"]`).forEach((slider) => {
+            const key = slider.dataset.pspSlider?.slice(prefix.length);
+            if (!key) {
+                return;
+            }
+            const raw = config[key];
+            const num = typeof raw === "number" ? raw : Number(raw);
+            if (!Number.isFinite(num)) {
+                return;
+            }
+            slider.value = String(num);
+            const label = this.inner.formatSliderValue(featureId, key, num);
+            slider.setAttribute("aria-valuetext", label);
+            const tooltip = slider.closest<HTMLElement>(".b3-tooltips");
+            if (tooltip) {
+                tooltip.setAttribute("aria-label", label);
+            }
+            const wrap = slider.closest<HTMLElement>("[data-psp-slider-wrap]");
+            if (wrap && wrap.dataset.pspSliderAppearance !== "native") {
+                const min = Number(slider.min);
+                const max = Number(slider.max);
+                const progress = Number.isFinite(min) && Number.isFinite(max) && max > min ?
+                    Math.max(0, Math.min(1, (num - min) / (max - min))) :
+                    0;
+                wrap.style.setProperty("--psp-slider-progress", String(progress));
+            }
+            const output = wrap?.querySelector<HTMLElement>("[data-psp-slider-value]");
+            if (output) {
+                output.textContent = label;
+            }
+        });
+        root.querySelectorAll<HTMLElement>(`[data-psp-stepper-wrap^="${prefix}"]`).forEach((wrap) => {
+            const key = wrap.dataset.pspStepperWrap?.slice(prefix.length);
+            if (!key) {
+                return;
+            }
+            const raw = config[key];
+            const num = typeof raw === "number" ? raw : Number(raw);
+            if (!Number.isFinite(num)) {
+                return;
+            }
+            const field = feature?.settings.find(
+                (item): item is Extract<SettingField, {kind: "stepper";}> =>
+                    item.kind === "stepper" && item.key === key,
+            );
+            const label = this.inner.formatStepperValue(featureId, key, num);
+            const containerDisabled = wrap.getAttribute("aria-disabled") === "true";
+            const input = wrap.querySelector<HTMLInputElement>("[data-psp-stepper]");
+            if (input) {
+                input.value = String(num);
+                input.setAttribute("aria-valuetext", label);
+            }
+            const display = wrap.querySelector<HTMLElement>("[data-psp-stepper-display]");
+            if (display) {
+                display.textContent = label;
+                display.setAttribute("aria-valuenow", String(num));
+                display.setAttribute("aria-valuetext", label);
+            }
+            const decBtn = wrap.querySelector<HTMLButtonElement>('[data-psp-stepper-step="-1"]');
+            if (decBtn) {
+                decBtn.disabled = containerDisabled || (field?.min !== undefined && num <= field.min);
+            }
+            const incBtn = wrap.querySelector<HTMLButtonElement>('[data-psp-stepper-step="1"]');
+            if (incBtn) {
+                incBtn.disabled = containerDisabled || (field?.max !== undefined && num >= field.max);
+            }
+        });
+        root.querySelectorAll<HTMLElement>(`[data-psp-chips^="${prefix}"]`).forEach((container) => {
+            const key = container.dataset.pspChips?.slice(prefix.length);
+            if (!key) {
+                return;
+            }
+            const selected = new Set(Array.isArray(config[key]) ? config[key].map(String) : []);
+            const groupDisabled = container.getAttribute("aria-disabled") === "true";
+            const min = container.dataset.pspChipsMin ? Number(container.dataset.pspChipsMin) : 0;
+            const maxRaw = container.dataset.pspChipsMax;
+            const max = maxRaw !== undefined && maxRaw !== "" ? Number(maxRaw) : undefined;
+            container.querySelectorAll<HTMLButtonElement>("[data-psp-chip-option]").forEach((btn) => {
+                const active = selected.has(btn.dataset.pspChipOption ?? "");
+                const limitLocked = (!active && max !== undefined && Number.isFinite(max) && selected.size >= max) ||
+                    (active && Number.isFinite(min) && min > 0 && selected.size <= min);
+                const btnDisabled = groupDisabled || limitLocked;
+                btn.classList.toggle("b3-chip--primary", active);
+                btn.classList.toggle(PANEL_CLASSES.chipActive, active);
+                btn.setAttribute("aria-checked", active ? "true" : "false");
+                btn.disabled = btnDisabled;
+                if (btnDisabled) {
+                    btn.setAttribute("aria-disabled", "true");
+                } else {
+                    btn.removeAttribute("aria-disabled");
+                }
+            });
+        });
+        root.querySelectorAll<HTMLElement>(`[data-psp-wheel^="${prefix}"]`).forEach((container) => {
+            const key = container.dataset.pspWheel?.slice(prefix.length);
+            if (key) {
+                this.inner.syncWheelValue(container, String(config[key] ?? ""), true);
+            }
+        });
+        root.querySelectorAll<HTMLElement>(`[data-psp-date-wrap^="${prefix}"]`).forEach((wrap) => {
+            const key = wrap.dataset.pspDateWrap?.slice(prefix.length);
+            if (!key) {
+                return;
+            }
+            const value = String(config[key] ?? "");
+            const isEmpty = value === "";
+            wrap.dataset.pspDateValue = value;
+            const textEl = wrap.querySelector<HTMLElement>("[data-psp-date-text]");
+            if (textEl) {
+                textEl.textContent = this.inner.formatDateValue(featureId, key, value);
+                textEl.classList.toggle(PANEL_CLASSES.datePlaceholder, isEmpty);
+            }
+            const clearBtn = wrap.querySelector<HTMLButtonElement>("[data-psp-date-clear]");
+            if (clearBtn) {
+                clearBtn.classList.toggle("fn__none", isEmpty);
+            }
+        });
+        root.querySelectorAll<HTMLElement>(`[data-psp-color-wrap^="${prefix}"]`).forEach((wrap) => {
+            const key = wrap.dataset.pspColorWrap?.slice(prefix.length);
+            if (!key) {
+                return;
+            }
+            const value = String(config[key] ?? "");
+            const isEmpty = value === "";
+            const alphaEnabled = wrap.dataset.pspColorAlphaEnabled === "1";
+            wrap.dataset.pspColorValue = value;
+            const swatch = wrap.querySelector<HTMLElement>("[data-psp-color-swatch]");
+            if (swatch) {
+                swatch.classList.toggle(PANEL_CLASSES.colorSwatchEmpty, isEmpty);
+                const cssColor = isEmpty ? "" : (colorToCss(value) || value);
+                if (alphaEnabled) {
+                    const fill = swatch.querySelector<HTMLElement>("[data-psp-color-swatch-fill]");
+                    if (fill) {
+                        if (isEmpty) {
+                            fill.style.removeProperty("background-color");
+                        } else {
+                            fill.style.backgroundColor = cssColor;
+                        }
+                    }
+                } else if (isEmpty) {
+                    swatch.style.removeProperty("background-color");
+                } else {
+                    swatch.style.backgroundColor = value;
+                }
+            }
+            const code = wrap.querySelector<HTMLElement>("[data-psp-color-code]");
+            if (code) {
+                code.textContent = isEmpty ? this.inner.colorPlaceholderOf(featureId, key) : value;
+                code.classList.toggle(PANEL_CLASSES.datePlaceholder, isEmpty);
+            }
+            const clearBtn = wrap.querySelector<HTMLButtonElement>("[data-psp-color-clear]");
+            if (clearBtn) {
+                clearBtn.classList.toggle("fn__none", isEmpty);
+            }
+            const copyBtn = wrap.querySelector<HTMLButtonElement>("[data-psp-color-copy]");
+            if (copyBtn) {
+                copyBtn.classList.toggle("fn__none", isEmpty);
+            }
+            if (alphaEnabled) {
+                const field = feature?.settings.find(
+                    (item): item is Extract<SettingField, {kind: "color";}> =>
+                        item.kind === "color" && item.key === key,
+                );
+                const fallback = field?.fallbackColor ?? "#3575f0";
+                const alpha = isEmpty ? 1 : colorToAlpha(value, 1);
+                const rgbHex = colorToHexRgb(isEmpty ? fallback : value, fallback);
+                const alphaPct = Math.round(alpha * 100);
+                const alphaWrap = wrap.querySelector<HTMLElement>("[data-psp-color-alpha-wrap]");
+                if (alphaWrap) {
+                    alphaWrap.style.setProperty("--psp-color-rgb", rgbHex);
+                    alphaWrap.style.setProperty("--psp-color-alpha", String(alpha));
+                }
+                const alphaInput = wrap.querySelector<HTMLInputElement>("[data-psp-color-alpha]");
+                if (alphaInput) {
+                    alphaInput.value = String(alpha);
+                    alphaInput.setAttribute("aria-valuetext", `${alphaPct}%`);
+                }
+                const alphaValueEl = wrap.querySelector<HTMLElement>("[data-psp-color-alpha-value]");
+                if (alphaValueEl) {
+                    alphaValueEl.textContent = `${alphaPct}%`;
+                }
+            }
+            wrap.querySelectorAll<HTMLButtonElement>("[data-psp-color-preset]").forEach((btn) => {
+                const presetVal = btn.dataset.pspColorPreset ?? "";
+                const active = !isEmpty && (alphaEnabled ? sameColorValue(presetVal, value) : presetVal === value);
+                btn.classList.toggle(PANEL_CLASSES.colorPresetActive, active);
+                btn.setAttribute("aria-pressed", active ? "true" : "false");
+            });
+        });
+        root.querySelectorAll<HTMLElement>(`[data-psp-radio^="${prefix}"]`).forEach((container) => {
+            const key = container.dataset.pspRadio?.slice(prefix.length);
+            if (!key) {
+                return;
+            }
+            const value = String(config[key] ?? "");
+            const groupDisabled = container.getAttribute("aria-disabled") === "true";
+            const field = feature?.settings.find(
+                (item): item is Extract<SettingField, {kind: "radio";}> => item.kind === "radio" && item.key === key,
+            );
+            const disabledOptions = new Set(
+                (field?.options ?? []).filter((opt) => opt.disabled).map((opt) => opt.value),
+            );
+            container.querySelectorAll<HTMLButtonElement>("[data-psp-radio-option]").forEach((btn) => {
+                const optVal = btn.dataset.pspRadioOption ?? "";
+                const active = optVal === value;
+                btn.classList.toggle(PANEL_CLASSES.radioOptionActive, active);
+                btn.setAttribute("aria-checked", active ? "true" : "false");
+                btn.disabled = groupDisabled || disabledOptions.has(optVal);
+            });
+        });
+        root.querySelectorAll<HTMLElement>(`[data-psp-range-wrap^="${prefix}"]`).forEach((wrap) => {
+            const key = wrap.dataset.pspRangeWrap?.slice(prefix.length);
+            if (!key) {
+                return;
+            }
+            const field = feature?.settings.find(
+                (item): item is Extract<SettingField, {kind: "range";}> => item.kind === "range" && item.key === key,
+            );
+            const bounds = field ?
+                resolveRangeBounds(field) :
+                resolveRangeBounds({
+                    min: Number(wrap.dataset.pspRangeMin),
+                    max: Number(wrap.dataset.pspRangeMax),
+                    step: Number(wrap.dataset.pspRangeStep),
+                    minGap: Number(wrap.dataset.pspRangeMinGap),
+                    maxGap: wrap.dataset.pspRangeMaxGap !== undefined ? Number(wrap.dataset.pspRangeMaxGap) : undefined,
+                });
+            const [start, end] = normalizeRangeValue(config[key], bounds).value;
+            wrap.dataset.pspRangeStart = String(start);
+            wrap.dataset.pspRangeEnd = String(end);
+            const span = bounds.max - bounds.min;
+            const startPct = span > 0 ? Math.max(0, Math.min(1, (start - bounds.min) / span)) : 0;
+            const endPct = span > 0 ? Math.max(0, Math.min(1, (end - bounds.min) / span)) : 1;
+            wrap.style.setProperty("--psp-range-start", String(startPct));
+            wrap.style.setProperty("--psp-range-end", String(endPct));
+            const startText = this.inner.formatRangeThumb(featureId, key, start, "start");
+            const endText = this.inner.formatRangeThumb(featureId, key, end, "end");
+            const summaryText = this.inner.formatRangeSummary(featureId, key, [start, end]);
+            const startThumb = wrap.querySelector<HTMLButtonElement>('[data-psp-range-thumb="start"]');
+            if (startThumb) {
+                startThumb.setAttribute("aria-valuenow", String(start));
+                startThumb.setAttribute("aria-valuetext", startText);
+                const tip = startThumb.querySelector<HTMLElement>('[data-psp-range-tooltip="start"]');
+                if (tip) {
+                    tip.textContent = startText;
+                }
+            }
+            const endThumb = wrap.querySelector<HTMLButtonElement>('[data-psp-range-thumb="end"]');
+            if (endThumb) {
+                endThumb.setAttribute("aria-valuenow", String(end));
+                endThumb.setAttribute("aria-valuetext", endText);
+                const tip = endThumb.querySelector<HTMLElement>('[data-psp-range-tooltip="end"]');
+                if (tip) {
+                    tip.textContent = endText;
+                }
+            }
+            const output = wrap.querySelector<HTMLElement>("[data-psp-range-value]");
+            if (output) {
+                output.textContent = summaryText;
+            }
+            const startInput = wrap.querySelector<HTMLInputElement>('[data-psp-range-input="start"]');
+            if (startInput) {
+                startInput.value = String(start);
+            }
+            const endInput = wrap.querySelector<HTMLInputElement>('[data-psp-range-input="end"]');
+            if (endInput) {
+                endInput.value = String(end);
+            }
+        });
+        root.querySelectorAll<HTMLElement>(`[data-psp-tags^="${prefix}"]`).forEach((container) => {
+            const key = container.dataset.pspTags?.slice(prefix.length);
+            if (!key) {
+                return;
+            }
+            const field = feature?.settings.find(
+                (item): item is Extract<SettingField, {kind: "tags";}> => item.kind === "tags" && item.key === key,
+            );
+            const rawTags = Array.isArray(config[key]) ?
+                config[key].filter((entry): entry is string => typeof entry === "string") :
+                [];
+            const tags = field ? normalizeTagsValue(rawTags, field) : rawTags;
+            const disabled = container.getAttribute("aria-disabled") === "true";
+            const addBtn = container.querySelector<HTMLButtonElement>("[data-psp-tags-add]");
+            if (addBtn) {
+                const maxRaw = container.dataset.pspTagsMax;
+                const maxItems = maxRaw !== undefined && maxRaw !== "" ? Number(maxRaw) : undefined;
+                const atMax = maxItems !== undefined && Number.isFinite(maxItems) && tags.length >= maxItems;
+                addBtn.disabled = disabled || atMax;
+            }
+        });
+        root.querySelectorAll<HTMLElement>(`[data-psp-hotkey-wrap^="${prefix}"]`).forEach((wrap) => {
+            const encoded = wrap.dataset.pspHotkeyWrap;
+            const key = encoded?.slice(prefix.length);
+            if (encoded && key) {
+                this.inner.syncHotkeyValue(wrap, encoded, String(config[key] ?? ""));
+            }
+        });
+        root.querySelectorAll<HTMLElement>(`[data-psp-combobox^="${prefix}"]`).forEach((container) => {
+            const encoded = container.dataset.pspCombobox;
+            const key = encoded?.slice(prefix.length);
+            if (!encoded || !key) {
+                return;
+            }
+            const field = feature?.settings.find(
+                (item): item is Extract<SettingField, {kind: "combobox";}> =>
+                    item.kind === "combobox" && item.key === key,
+            );
+            const val = field ?
+                normalizeComboboxValue(config[key], field).value :
+                (Array.isArray(config[key]) ? (config[key] as string[]) : String(config[key] ?? ""));
+            this.inner.syncComboboxValue(container, encoded, val);
+        });
+        root.querySelectorAll<HTMLElement>(`[data-psp-kv-list^="${prefix}"]`).forEach((container) => {
+            const key = container.dataset.pspKvList?.slice(prefix.length);
+            if (!key) {
+                return;
+            }
+            const field = feature?.settings.find(
+                (item): item is Extract<SettingField, {kind: "kv-list";}> =>
+                    item.kind === "kv-list" && item.key === key,
+            );
+            const rawVal = config[key];
+            const entries = field ?
+                normalizeKeyValueList(Array.isArray(rawVal) ? rawVal : field.default, field) :
+                [];
+            const disabled = container.getAttribute("aria-disabled") === "true";
+            const addBtn = container.querySelector<HTMLButtonElement>("[data-psp-kv-add]");
+            if (addBtn) {
+                const maxItems = typeof field?.maxItems === "number" && Number.isFinite(field.maxItems) ?
+                    Math.floor(field.maxItems) :
+                    undefined;
+                addBtn.disabled = disabled || (maxItems !== undefined && entries.length >= maxItems);
+            }
+            container.querySelectorAll<HTMLElement>("[data-psp-kv-row]").forEach((row, index) => {
+                const entry = entries[index];
+                if (!entry) {
+                    return;
+                }
+                const toggle = row.querySelector<HTMLInputElement>("[data-psp-kv-toggle]");
+                if (toggle) {
+                    toggle.checked = entry.enabled !== false;
+                    toggle.disabled = disabled;
+                }
+                const upBtn = row.querySelector<HTMLButtonElement>('[data-psp-kv-move="-1"]');
+                if (upBtn) {
+                    upBtn.disabled = disabled || index === 0;
+                }
+                const downBtn = row.querySelector<HTMLButtonElement>('[data-psp-kv-move="1"]');
+                if (downBtn) {
+                    downBtn.disabled = disabled || index === entries.length - 1;
+                }
+            });
+        });
+        root.querySelectorAll<HTMLElement>(`[data-psp-entity^="${prefix}"]`).forEach((container) => {
+            const encoded = container.dataset.pspEntity;
+            const key = encoded?.slice(prefix.length);
+            if (!encoded || !key) {
+                return;
+            }
+            const field = feature?.settings.find(
+                (item): item is Extract<SettingField, {kind: "entity";}> => item.kind === "entity" && item.key === key,
+            );
+            const val = field ?
+                normalizeEntityValue(config[key], field).value :
+                (Array.isArray(config[key]) ? (config[key] as string[]) : String(config[key] ?? ""));
+            this.inner.syncEntityValue(container, encoded, val);
+        });
+        root.querySelectorAll<HTMLElement>(`[data-psp-icon-wrap^="${prefix}"]`).forEach((wrap) => {
+            const encoded = wrap.dataset.pspIconWrap;
+            const key = encoded?.slice(prefix.length);
+            if (!encoded || !key) {
+                return;
+            }
+            const field = feature?.settings.find(
+                (item): item is Extract<SettingField, {kind: "icon";}> => item.kind === "icon" && item.key === key,
+            );
+            const val = field ? normalizeIconValue(config[key], field).value : String(config[key] ?? "");
+            this.inner.syncIconValue(wrap, encoded, val);
+        });
+        root.querySelectorAll<HTMLElement>(`[data-psp-file^="${prefix}"]`).forEach((container) => {
+            const encoded = container.dataset.pspFile;
+            const key = encoded?.slice(prefix.length);
+            if (!encoded || !key) {
+                return;
+            }
+            const field = feature?.settings.find(
+                (item): item is Extract<SettingField, {kind: "file";}> => item.kind === "file" && item.key === key,
+            );
+            const val = field ? normalizeFileValue(config[key], field).value : config[key];
+            this.inner.syncFileValue(container, encoded, val);
+        });
+        root.querySelectorAll<HTMLElement>(`[data-psp-carousel^="${prefix}"][data-psp-carousel-selectable="1"]`)
+            .forEach((carousel) => {
+                const key = carousel.dataset.pspCarousel?.slice(prefix.length);
+                if (key) {
+                    this.inner.syncCarouselValue(carousel, String(config[key] ?? ""));
+                }
+            });
         root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
             `[data-psp-number^="${prefix}"], [data-psp-text^="${prefix}"], [data-psp-textarea^="${prefix}"]`,
         ).forEach((input) => {
             const encoded = input.dataset.pspNumber ?? input.dataset.pspText ?? input.dataset.pspTextarea;
             const key = encoded?.slice(prefix.length);
-            if (key) {
-                input.value = String(config[key] ?? "");
+            if (encoded && key) {
+                const nextValue = String(config[key] ?? "");
+                input.value = nextValue;
+                if (input instanceof HTMLTextAreaElement) {
+                    this.inner.syncCodeEditor(input);
+                }
+                const group = input.closest<HTMLElement>("[data-psp-input-group]");
+                const copyBtn = group?.querySelector<HTMLButtonElement>("[data-psp-input-copy]");
+                if (copyBtn) {
+                    copyBtn.disabled = input.disabled || nextValue === "";
+                }
+                const clearBtn = group?.querySelector<HTMLButtonElement>("[data-psp-input-clear]");
+                if (clearBtn) {
+                    clearBtn.classList.toggle("fn__none", nextValue === "");
+                }
             }
         });
     }
@@ -666,8 +1251,8 @@ export class SettingsPanel {
 
         for (const feature of targets) {
             const takenOver = this.options.externalControl?.isTakenOver(feature.id) === true;
-            this.syncFeatureControlsDom(root, feature.id);
             this.applyTakenOverToRows(root, feature.id, takenOver, readonly);
+            this.syncFeatureControlsDom(root, feature.id);
             const lines = this.externalNoticeLinesOf(feature);
 
             root.querySelectorAll<HTMLElement>("[data-psp-tab-panel]").forEach((pane) => {
@@ -886,13 +1471,15 @@ export class SettingsPanel {
 
     private selectValueLabelOf(feature: FeatureDefinition, fieldKey: string, value: string): string {
         const field = feature.settings.find(
-            (item): item is Extract<SettingField, {kind: "select";}> => item.kind === "select" && item.key === fieldKey,
+            (item): item is Extract<SettingField, {kind: "select" | "segmented";}> =>
+                (item.kind === "select" || item.kind === "segmented") && item.key === fieldKey,
         );
         if (!field) {
             return value;
         }
         const raw = field.optionsProvider ? field.optionsProvider() : (field.options ?? []);
-        const option = raw.find((item) => item.value === value);
+        const list = Array.isArray(raw) ? raw : (field.options ?? []);
+        const option = list.find((item) => item.value === value);
         return option ? this.t(option.label) : value;
     }
 }

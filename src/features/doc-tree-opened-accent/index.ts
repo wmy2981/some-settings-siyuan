@@ -30,9 +30,12 @@ export default defineFeature({
             description: "feature.docTreeOpenedAccent.colorTip",
             default: "",
             placeholder: "feature.docTreeOpenedAccent.colorPlaceholder",
+            clearable: true,
+            monospace: true,
+            trim: true,
         },
         {
-            kind: "number",
+            kind: "stepper",
             key: "width",
             title: "feature.docTreeOpenedAccent.width",
             default: 3,

@@ -49,9 +49,9 @@ describe("settings panel layout", () => {
         expect(getPanelOption("layout")).toBe("tabs");
     });
 
-    it("its single select is the switch: only the flat value counts as enabled", () => {
+    it("its single segmented control is the switch: only the flat value counts as enabled", () => {
         expect(definition.settings).toHaveLength(1);
-        expect(definition.settings[0]).toMatchObject({kind: "select", key: "layout", default: "tabs"});
+        expect(definition.settings[0]).toMatchObject({kind: "segmented", key: "layout", default: "tabs"});
         const isEnabled = definition.isEnabled as (config: Record<string, unknown>) => boolean;
         expect(isEnabled({layout: "tabs"})).toBe(false);
         expect(isEnabled({layout: "flat"})).toBe(true);

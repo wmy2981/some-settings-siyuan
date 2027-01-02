@@ -50,7 +50,7 @@ describe("accent color for the opened note in the document tree", () => {
         expect(definition.settings[0]).toMatchObject({kind: "switch", key: "enabled", default: false});
         expect(definition.settings[1]).toMatchObject({kind: "text", key: "color", default: ""});
         expect(definition.settings[2]).toMatchObject({
-            kind: "number",
+            kind: "stepper",
             key: "width",
             default: 3,
             min: 1,

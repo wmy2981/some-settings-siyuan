@@ -66,7 +66,15 @@ const buildIndex = (): SearchIndex => {
                 fields.push(fieldOf(...Object.values(field.values ?? {}), ...Object.values(field.labels ?? {})));
                 return;
             }
-            fields.push(staticField(field.title));
+            if (field.kind === "divider") {
+                if (field.label) {
+                    fields.push(staticField(field.label));
+                }
+                return;
+            }
+            if (field.title) {
+                fields.push(staticField(field.title));
+            }
             if (field.description) {
                 fields.push(staticField(field.description));
             }

@@ -31,6 +31,11 @@ export default defineFeature({
             description: "feature.newDocFixedTarget.targetTip",
             default: "",
             placeholder: "feature.newDocFixedTarget.targetPlaceholder",
+            clearable: true,
+            monospace: true,
+            trim: true,
+            validate: (value) =>
+                !value || /^\d{14}-[a-z0-9]{7}$/.test(value) ? null : "feature.newDocFixedTarget.invalid",
         },
     ],
     mount: mountNewDocFixedTarget,

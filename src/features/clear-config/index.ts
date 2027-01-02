@@ -22,6 +22,7 @@ export default defineFeature({
             key: "clear",
             title: "feature.clearConfig.dialogTitle",
             description: "feature.clearConfig.tip",
+            tone: "danger",
             label: "feature.clearConfig.action",
             onClick: clearAllConfigs,
         },

@@ -38,6 +38,12 @@ describe("parseKeywords", () => {
         expect(parseKeywords(" 日记, Inbox、收集 箱 ")).toEqual(["日记", "inbox", "收集", "箱"]);
     });
 
+    it("accepts tag arrays as well as legacy comma/space separated strings", () => {
+        expect(parseKeywords([" 日记 ", "Inbox", "inbox", "收集 箱"])).toEqual(["日记", "inbox", "收集", "箱"]);
+        expect(parseKeywords([])).toEqual([]);
+        expect(parseKeywords(undefined)).toEqual([]);
+    });
+
     it("drops empty entries and duplicates", () => {
         expect(parseKeywords(",,  Diary ,, diary ,,")).toEqual(["diary"]);
         expect(parseKeywords("   ")).toEqual([]);

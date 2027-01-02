@@ -1,7 +1,7 @@
 /**
  * 设置面板布局。
  *
- * 位于「插件自身」页签，只有一个下拉，它就是开关（声明了 `isEnabled`）：
+ * 位于「插件自身」页签，只有一个分段选择器，它就是开关（声明了 `isEnabled`）：
  * - 多页签（默认）：分类各占一个页签，与加这个功能之前完全一样；
  * - 扁平化：不分页签，全部功能按分类顺序平铺在一列里，分类名作为分组小标题 ——
  *   就是搜索结果的排布，只是不过滤。
@@ -25,11 +25,12 @@ export default defineFeature({
     isEnabled: (config) => config.layout === "flat",
     settings: [
         {
-            kind: "select",
+            kind: "segmented",
             key: "layout",
             title: "feature.settingsPanelLayout.layout",
             description: "feature.settingsPanelLayout.layoutTip",
             default: "tabs",
+            layout: "row",
             options: [
                 {value: "tabs", label: "feature.settingsPanelLayout.layout.tabs"},
                 {value: "flat", label: "feature.settingsPanelLayout.layout.flat"},
